@@ -1,0 +1,8 @@
+.DS_Store
+.idea/
+*.iml
+
+# Local environment settings
+.env
+.env.*
+!.env.example
