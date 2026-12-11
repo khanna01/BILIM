@@ -1,0 +1,33 @@
+name: 기능 요청
+description: 구현할 기능과 할 일을 정리합니다.
+title: "[FEAT] "
+body:
+  - type: textarea
+    id: overview
+    attributes:
+      label: 개요
+      description: 무엇을 구현하고 왜 필요한지 짧게 적어 주세요.
+      placeholder: 회원이 대여 가능한 물품을 즉시 빌릴 수 있는 API를 구현합니다.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: 할 일
+      description: 필요한 작업만 남기고 구체화해 주세요. 아래 체크는 완료 여부를 표시하는 용도입니다.
+      value: |
+        - [ ] Controller
+        - [ ] Service
+        - [ ] Mapper · SQL
+        - [ ] 화면
+        - [ ] 동작 확인
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 참고
+      description: 관련 요구사항 ID·화면 번호·선행 이슈를 적어 주세요. 없으면 비워 두세요.
+      placeholder: "요구사항: RNT-01 / 화면: 물품 상세 / 선행 이슈: #12"
+    validations:
+      required: false
