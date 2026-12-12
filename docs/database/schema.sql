@@ -92,7 +92,7 @@ CREATE TABLE member_status_history (
 CREATE TABLE items (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '내부 식별자; 변경하지 않음',
   name VARCHAR(200) NOT NULL COMMENT '실물 물품명',
-  category_name VARCHAR(100) NOT NULL COMMENT '고정 분류명; 별도 분류번호와 관리 기능 없음',
+  category_name VARCHAR(100) NULL COMMENT '선택 분류명; 미선택은 NULL, 화면에는 미분류 표시',
   description TEXT NULL COMMENT '실물 설명',
   available_from DATETIME(6) NULL COMMENT '시각 오픈 시각 UTC; NULL은 즉시 공개 대여',
   management_code VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '중복 불가 관리번호; trim 및 대문자 정규화; 변경 금지',
