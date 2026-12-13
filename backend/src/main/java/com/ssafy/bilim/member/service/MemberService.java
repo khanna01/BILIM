@@ -1,5 +1,7 @@
 package com.ssafy.bilim.member.service;
 
+import com.ssafy.bilim.global.exception.BusinessException;
+import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.member.domain.Member;
 import com.ssafy.bilim.member.dto.SignupRequest;
 import com.ssafy.bilim.member.dto.SignupResponse;
@@ -24,7 +26,7 @@ public class MemberService {
     public SignupResponse signup(SignupRequest request) {
         // 1. 이메일 중복 확인
         if (memberMapper.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("이미 가입된 이메일입니다.");
+            throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
 
         // 2. 비밀번호 해시 생성
@@ -42,7 +44,7 @@ public class MemberService {
             }
 
         } catch (DuplicateKeyException e) {
-            throw new IllegalArgumentException("이미 가입된 이메일입니다.");
+            throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
 
         // 5. 회원가입 처리 응답 반환
