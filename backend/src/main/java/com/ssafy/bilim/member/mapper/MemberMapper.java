@@ -1,0 +1,12 @@
+package com.ssafy.bilim.member.mapper;
+
+import com.ssafy.bilim.member.domain.Member;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+@Mapper
+public interface MemberMapper {
+    boolean existsByEmail(@Param("email") String email);
+
+    int insert(Member member);
+}
