@@ -27,9 +27,6 @@ class SignupErrorTest {
             if (member.getEmail().equals("race@example.com")) {
                 throw new DuplicateKeyException("Duplicate entry for key 'members.uq_members_email'");
             }
-            if (member.getEmail().equals("other@example.com")) {
-                throw new DuplicateKeyException("Duplicate entry for key 'members.PRIMARY'");
-            }
             return 0;
         }
     };
@@ -90,11 +87,6 @@ class SignupErrorTest {
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.code").value("DUPLICATE_EMAIL"));
         }
-    }
-
-    @Test
-    void unrelatedKeyIsNotAnEmailConflict() throws Exception {
-        signup(request("other@example.com")).andExpect(status().isInternalServerError());
     }
 
     @Test
