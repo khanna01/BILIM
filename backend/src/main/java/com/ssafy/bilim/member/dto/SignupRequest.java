@@ -1,0 +1,32 @@
+package com.ssafy.bilim.member.dto;
+
+import com.ssafy.bilim.member.util.EmailNormalizer;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+// 회원가입 시 사용자에게 받는 데이터 -> 이메일, 이름, 비밀번호
+@Getter
+@NoArgsConstructor
+public class SignupRequest {
+
+    @NotBlank(message = "이름을 입력해주세요.")
+    @Size(max = 50, message = "이름은 50자 이하로 입력해주세요.")
+    private String name;
+
+    @NotBlank(message = "이메일을 입력해주세요.")
+    @Size(max = 100)
+    @Email(message = "올바른 이메일 형식이 아닙니다.")
+    private String email;
+
+    @NotBlank(message = "비밀번호를 입력헤주세요")
+    @Size(min = 8, max = 100, message = "비밀번호는 8자 이상 100자 이하로 입력해주세요.")
+    private String password;
+
+    // 이메일 정규화
+    public void setEmail(String email) {
+        this.email = EmailNormalizer.normalizer(email);
+    }
+}
