@@ -1,0 +1,105 @@
+package com.ssafy.bilim.member;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.ssafy.bilim.global.exception.GlobalExceptionHandler;
+import com.ssafy.bilim.member.controller.MemberController;
+import com.ssafy.bilim.member.domain.Member;
+import com.ssafy.bilim.member.mapper.MemberMapper;
+import com.ssafy.bilim.member.service.MemberService;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+class SignupErrorTest {
+
+    private final MemberMapper mapper = new MemberMapper() {
+        public boolean existsByEmail(String email) {
+            return email.equals("used@example.com");
+        }
+
+        public int insert(Member member) {
+            if (member.getEmail().equals("race@example.com")) {
+                throw new DuplicateKeyException("Duplicate entry for key 'members.uq_members_email'");
+            }
+            if (member.getEmail().equals("other@example.com")) {
+                throw new DuplicateKeyException("Duplicate entry for key 'members.PRIMARY'");
+            }
+            return 0;
+        }
+    };
+
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new MemberController(
+            new MemberService(mapper, new BCryptPasswordEncoder(4))))
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
+
+    private ResultActions signup(String body) throws Exception {
+        return mvc.perform(post("/api/v1/members").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private String request(String email) {
+        return """
+                {"name":"테스트","email":"%s","password":"test-only-password"}
+                """.formatted(email);
+    }
+
+    @Test
+    void invalidInputReturns400() throws Exception {
+        for (String body : new String[]{"", "{", "{}", request("bad-email")}) {
+            signup(body).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                    .andExpect(jsonPath("$.message").isNotEmpty());
+        }
+    }
+
+    @Test
+    void validationDoesNotEchoPassword() throws Exception {
+        signup(request("new@example.com").replace("test-only-password", "secret"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("비밀번호는 8자 이상 20자 이하로 입력해주세요."))
+                .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void bothDuplicatePathsReturn409() throws Exception {
+        for (String email : new String[]{" USED@example.com ", "race@example.com"}) {
+            signup(request(email)).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("DUPLICATE_EMAIL"))
+                    .andExpect(jsonPath("$.message").value("이미 가입된 이메일입니다."));
+        }
+    }
+
+    @Test
+    void rejectsInvalidPasswords() throws Exception {
+        for (String password : new String[]{"a".repeat(7), "a".repeat(21), "abcdefg한", "abc defg", "abcdefg😀"}) {
+            signup(request("new@example.com").replace("test-only-password", password))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+    }
+
+    @Test
+    void validPasswordsReachDuplicateCheck() throws Exception {
+        for (String password : new String[]{"abcdefgh", "1".repeat(20), "!~@#$%^&", "Abc123!~"}) {
+            signup(request("used@example.com").replace("test-only-password", password))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("DUPLICATE_EMAIL"));
+        }
+    }
+
+    @Test
+    void unrelatedKeyIsNotAnEmailConflict() throws Exception {
+        signup(request("other@example.com")).andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void failedInsertReturns500() throws Exception {
+        signup(request("new@example.com")).andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+    }
+}

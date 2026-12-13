@@ -9,6 +9,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
+
 @EnableWebSecurity
 @Configuration
 public class SecurityConfig {
@@ -21,24 +23,28 @@ public class SecurityConfig {
 
     // HTTP 요청 접근 권한 설정
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
-
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .authorizeHttpRequests(auth -> auth
-                        // Swagger 접근 허용
-                        .requestMatchers(
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**"
-                        ).permitAll()
+            .authorizeHttpRequests(auth -> auth
+                // Swagger 접근 허용
+                .requestMatchers(
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/v3/api-docs/**"
+                ).permitAll()
 
-                        // 회원가입 접근 허용
-                        .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
+                // 회원가입 접근 허용
+                .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
 
-                        // 나머지 요청은 인증 필요
-                        .anyRequest().authenticated()
-                );
+                // 나머지 요청은 인증 필요
+                .anyRequest().authenticated()
+            );
+
+        http.csrf(csrf -> csrf
+            .ignoringRequestMatchers(
+                pathPattern(HttpMethod.POST, "/api/v1/members")
+            )
+        );
 
         return http.build();
     }
