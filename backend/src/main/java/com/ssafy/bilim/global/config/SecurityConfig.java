@@ -5,11 +5,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-
-import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
 
 @EnableWebSecurity
 @Configuration
@@ -41,11 +40,10 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             );
 
-//        http.csrf(csrf -> csrf
-//            .ignoringRequestMatchers(
-//                pathPattern(HttpMethod.POST, "/api/v1/members")
-//            )
-//        );
+        // STATELESS 설정
+        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+
+        // csrf 비활성화
         http.csrf(csrf -> csrf.disable());
 
         return http.build();

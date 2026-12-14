@@ -1,6 +1,6 @@
 package com.ssafy.bilim.auth.dto;
 
-import com.ssafy.bilim.member.util.EmailNormalizer;
+import com.ssafy.bilim.global.util.EmailNormalizer;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
@@ -17,6 +17,6 @@ public class LoginRequest {
 
     // 이메일 정규화
     public void setEmail(String email) {
-        this.email = EmailNormalizer.normalizer(email);
+        this.email = EmailNormalizer.normalize(email);
     }
 }
