@@ -22,7 +22,7 @@ Spring Boot의 기본 설정과 별개로, 이름·계층별 책임·예외·응
 | C07 | 클래스 역할 이름 | `RentalController`, `RentalService`, `RentalMapper`처럼 역할 접미사 사용 | `RentalController`, `RentalService`, `RentalMapper`처럼 역할 접미사 사용 | 확정 |
 | C08 | DTO 이름 | `CreateRentalRequest`, `RentalDetailResponse`처럼 동작·용도와 방향 표시. DB 객체를 그대로 API 응답으로 반환하지 않음 | `CreateRentalRequest`, `RentalDetailResponse`처럼 동작·용도와 방향 표시. DB 객체를 그대로 API 응답으로 반환하지 않음 | 확정 |
 | C09 | 주석·이름 | 의미 없는 축약어 지양. 주석은 코드 반복 설명보다 업무상 이유·제약을 설명. TODO에는 관련 이슈 표시 | 의미 없는 축약어 지양. 주석은 코드 반복 설명보다 업무상 이유·제약을 설명. TODO에는 관련 이슈 표시 | 확정 |
-| C10 | Lombok·불변성 | 생성자 주입, 필요한 범위에 `@RequiredArgsConstructor`·`@Getter` 사용. `@Data`·전체 setter 자동 생성은 필요성을 검토. DTO record 사용 여부는 Java 버전과 함께 결정 | 생성자 주입, 필요한 범위에 `@RequiredArgsConstructor`·`@Getter` 사용. `@Data`·전체 setter 자동 생성은 필요성을 검토. DTO record 사용 여부는 Java 버전과 함께 결정 | 확정 |
+| C10 | Lombok·불변성 | 생성자 주입, 필요한 범위에 `@RequiredArgsConstructor`·`@Getter` 사용. `@Data`·전체 setter 자동 생성은 필요성을 검토. DTO는 record 사용 | 생성자 주입, 필요한 범위에 `@RequiredArgsConstructor`·`@Getter` 사용. `@Data`·전체 setter 자동 생성은 필요성을 검토. DTO는 record 사용 | 확정 |
 
 ## 구조·계층·트랜잭션
 

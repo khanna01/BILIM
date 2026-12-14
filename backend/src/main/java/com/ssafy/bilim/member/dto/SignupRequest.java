@@ -1,6 +1,6 @@
 package com.ssafy.bilim.member.dto;
 
-import com.ssafy.bilim.member.util.EmailNormalizer;
+import com.ssafy.bilim.global.util.EmailNormalizer;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -14,11 +14,11 @@ import lombok.NoArgsConstructor;
 public class SignupRequest {
 
     @NotBlank(message = "이름을 입력해주세요.")
-    @Size(max = 50, message = "이름은 50자 이하로 입력해주세요.")
+    @Size(max = 100, message = "이름은 100자 이하로 입력해주세요.")
     private String name;
 
     @NotBlank(message = "이메일을 입력해주세요.")
-    @Size(max = 100, message = "이메일은 100자 이하로 입력해주세요.")
+    @Size(max = 254, message = "이메일은 254자 이하로 입력해주세요.")
     @Email(message = "올바른 이메일 형식이 아닙니다.")
     private String email;
 
@@ -29,6 +29,6 @@ public class SignupRequest {
 
     // 이메일 정규화
     public void setEmail(String email) {
-        this.email = EmailNormalizer.normalizer(email);
+        this.email = EmailNormalizer.normalize(email);
     }
 }

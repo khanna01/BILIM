@@ -12,11 +12,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class SignupErrorTest {
+
+    private static final String MAX_EMAIL = "a".repeat(64) + "@"
+            + ("b".repeat(63) + ".").repeat(2) + "c".repeat(57) + ".com";
 
     private final MemberMapper mapper = new MemberMapper() {
         public boolean existsByEmail(String email) {
@@ -26,6 +30,10 @@ class SignupErrorTest {
         public int insert(Member member) {
             if (member.getEmail().equals("race@example.com")) {
                 throw new DuplicateKeyException("Duplicate entry for key 'members.uq_members_email'");
+            }
+            if ("success@example.com".equals(member.getEmail()) || MAX_EMAIL.equals(member.getEmail())) {
+                ReflectionTestUtils.setField(member, "id", 42L);
+                return 1;
             }
             return 0;
         }
@@ -43,6 +51,36 @@ class SignupErrorTest {
         return """
                 {"name":"테스트","email":"%s","password":"test-only-password"}
                 """.formatted(email);
+    }
+
+    @Test
+    void successfulSignupReturns201WithoutPassword() throws Exception {
+        signup(request(" Success@Example.com "))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(42))
+                .andExpect(jsonPath("$.name").value("테스트"))
+                .andExpect(jsonPath("$.email").value("success@example.com"))
+                .andExpect(jsonPath("$.password").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.passwordHash").doesNotHaveJsonPath());
+    }
+
+    @Test
+    void acceptsNameAndEmailAtLimits() throws Exception {
+        String name = "가".repeat(100);
+        signup(request(" " + MAX_EMAIL + " ").replace("테스트", name))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value(name))
+                .andExpect(jsonPath("$.email").value(MAX_EMAIL));
+    }
+
+    @Test
+    void rejectsNameAndEmailOverLimits() throws Exception {
+        signup(request(MAX_EMAIL).replace("테스트", "가".repeat(101)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("이름은 100자 이하로 입력해주세요."));
+        signup(request(MAX_EMAIL + "x"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("이메일은 254자 이하로 입력해주세요."));
     }
 
     @Test
