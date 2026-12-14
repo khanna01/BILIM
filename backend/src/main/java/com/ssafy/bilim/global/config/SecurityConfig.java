@@ -33,18 +33,20 @@ public class SecurityConfig {
                     "/v3/api-docs/**"
                 ).permitAll()
 
-                // 회원가입 접근 허용
+                // 회원가입 및 로그인 접근 허용
                 .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
 
                 // 나머지 요청은 인증 필요
                 .anyRequest().authenticated()
             );
 
-        http.csrf(csrf -> csrf
-            .ignoringRequestMatchers(
-                pathPattern(HttpMethod.POST, "/api/v1/members")
-            )
-        );
+//        http.csrf(csrf -> csrf
+//            .ignoringRequestMatchers(
+//                pathPattern(HttpMethod.POST, "/api/v1/members")
+//            )
+//        );
+        http.csrf(csrf -> csrf.disable());
 
         return http.build();
     }

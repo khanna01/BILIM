@@ -37,6 +37,11 @@ class SignupErrorTest {
             }
             return 0;
         }
+
+        @Override
+        public Member findByEmail(String email) {
+            return null;
+        }
     };
 
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new MemberController(
