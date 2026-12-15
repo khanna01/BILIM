@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// 로그인, 토큰 갱신, 로그아웃 서비스
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)

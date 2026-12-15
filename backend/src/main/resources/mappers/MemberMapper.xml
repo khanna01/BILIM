@@ -44,4 +44,11 @@
         FROM members
         WHERE email = #{email}
     </select>
+
+    <!-- id로 회원 정보 가져오기 -->
+    <select id="findById" resultMap="memberMap">
+        SELECT id, role, status
+        FROM members
+        WHERE id = #{id}
+    </select>
 </mapper>

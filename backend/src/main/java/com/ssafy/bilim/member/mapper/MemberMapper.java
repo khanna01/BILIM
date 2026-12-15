@@ -12,4 +12,7 @@ public interface MemberMapper {
 
     // 이메일로 회원 정보 가져오기!
     Member findByEmail(@Param("email") String email);
+
+    // 회원 id로 회원 정보 가져오기
+    Member findById(@Param("id") Long id);
 }
