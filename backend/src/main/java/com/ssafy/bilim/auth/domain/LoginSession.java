@@ -3,7 +3,6 @@ package com.ssafy.bilim.auth.domain;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.LocalDateTime;
 
@@ -24,5 +23,15 @@ public class LoginSession {
         this.memberId = memberId;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
+    }
+
+    // 유효한가
+    public boolean isExpired(LocalDateTime now) {
+        return !this.expiresAt.isAfter(now);
+    }
+
+    // 폐기됐는가
+    public boolean isRevoked() {
+        return this.revokedAt != null;
     }
 }

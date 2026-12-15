@@ -15,4 +15,10 @@
             #{expiresAt}
         )
     </insert>
+
+    <select id="findByIdAndMemberId" resultType="LoginSession">
+        SELECT id, member_id, expires_at, revoked_at
+        FROM refresh_sessions
+        WHERE id = #{sessionId} AND member_id = #{memberId}
+    </select>
 </mapper>
