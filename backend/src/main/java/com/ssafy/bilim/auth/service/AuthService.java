@@ -29,7 +29,7 @@ public class AuthService {
     @Transactional
     public LoginResponse login(LoginRequest request) {
         // 회원 정보 가져오기
-        Member member = memberMapper.findByEmail(request.getEmail());
+        Member member = memberMapper.findByEmail(request.email());
         // 회원이 존재하지 않으면
         if (member == null) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
@@ -39,14 +39,14 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
         // 비밀번호가 일치하는지 - matches로
-        if (!passwordEncoder.matches(request.getPassword(), member.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.password(), member.getPasswordHash())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
         LoginSessionResult loginSessionResult = loginSessionService.createSession(member.getId());
         // access token 생성하고 응답으로 반환 - 생성위해 member id, session id 넘기기
-        String accessToken = jwtTokenProvider.createAccessToken(member.getId(), loginSessionResult.getSessionId());
+        String accessToken = jwtTokenProvider.createAccessToken(member.getId(), loginSessionResult.sessionId());
         // 로그인 성공 응답으로 access token, refresh token 원문 응답
-        return new LoginResponse(accessToken, loginSessionResult.getRefreshToken());
+        return new LoginResponse(accessToken, loginSessionResult.refreshToken());
     }
 }

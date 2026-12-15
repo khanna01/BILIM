@@ -25,15 +25,15 @@ public class MemberService {
     @Transactional
     public SignupResponse signup(SignupRequest request) {
         // 1. 이메일 중복 확인
-        if (memberMapper.existsByEmail(request.getEmail())) {
+        if (memberMapper.existsByEmail(request.email())) {
             throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);
         }
 
         // 2. 비밀번호 해시 생성
-        String passwordHash = passwordEncoder.encode(request.getPassword());
+        String passwordHash = passwordEncoder.encode(request.password());
 
         // 3. 회원 객체 생성
-        Member member = new Member(request.getName(), request.getEmail(), passwordHash);
+        Member member = new Member(request.name(), request.email(), passwordHash);
 
         // 4. 멤버 DB에 저장
         try {
