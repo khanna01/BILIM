@@ -71,4 +71,15 @@ public class ItemService {
         // 6. 등록 결과 응답 반환
         return ItemResponse.from(item);
     }
+
+    // 회원용 물품 상세 (LOST 및 DISPOSED는 404)
+    public ItemResponse getItem(Long id) {
+        Item item = itemMapper.findById(id);
+
+        if (item == null || item.getStatus().isHiddenFromMember()) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+
+        return ItemResponse.from(item);
+    }
 }

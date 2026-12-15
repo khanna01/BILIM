@@ -17,4 +17,6 @@ public interface ItemMapper {
                             @Param("toStatus") ItemStatus toStatus,
                             @Param("reason") String reason,
                             @Param("actorId") Long actorId);
+
+    Item findById(@Param("id") Long id);
 }

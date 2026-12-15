@@ -45,4 +45,19 @@
             #{actorId}
         )
     </insert>
+
+    <!-- 물품 단건 조회 -->
+    <select id="findById" resultType="com.ssafy.bilim.item.domain.Item">
+        SELECT
+            id,
+            name,
+            category_name,
+            description,
+            management_code,
+            status,
+            created_at,
+            updated_at
+        FROM items
+        WHERE id = #{id}
+    </select>
 </mapper>

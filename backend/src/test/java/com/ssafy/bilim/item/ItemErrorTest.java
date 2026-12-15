@@ -3,6 +3,7 @@ package com.ssafy.bilim.item;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-// DB 없이 가짜 Mapper로 물품 등록 API의 응답과 오류 코드를 확인
+// DB 없이 가짜 Mapper로 물품 등록·상세 조회 API의 응답과 오류 코드를 확인
 class ItemErrorTest {
 
     // 가짜 Mapper가 받은 이력 기록 호출
@@ -58,6 +59,22 @@ class ItemErrorTest {
             }
             histories.add(new History(itemId, fromStatus, toStatus, reason, actorId));
             return 1;
+        }
+
+        // id 1~3은 상태별 저장된 물품, 그 외는 없는 물품
+        public Item findById(Long id) {
+            ItemStatus status = switch (id.intValue()) {
+                case 1 -> ItemStatus.RENTED;
+                case 2 -> ItemStatus.LOST;
+                case 3 -> ItemStatus.DISPOSED;
+                default -> null;
+            };
+            if (status == null) {
+                return null;
+            }
+            Item item = new Item("전동드릴", null, "18V 충전식", "DR-0" + id, status);
+            ReflectionTestUtils.setField(item, "id", id);
+            return item;
         }
     };
 
@@ -155,6 +172,28 @@ class ItemErrorTest {
                     .andExpect(jsonPath("$.message").value("이미 등록된 관리번호입니다."));
         }
         assertTrue(histories.isEmpty());
+    }
+
+    @Test
+    void visibleItemDetailReturns200() throws Exception {
+        mvc.perform(get("/api/v1/items/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("전동드릴"))
+                .andExpect(jsonPath("$.categoryName").value(nullValue()))
+                .andExpect(jsonPath("$.managementCode").value("DR-01"))
+                .andExpect(jsonPath("$.status").value("RENTED"));
+    }
+
+    @Test
+    void hiddenOrMissingItemDetailReturns404() throws Exception {
+        // 2: LOST, 3: DISPOSED, 99: 없는 물품 — 회원에게는 모두 같은 404
+        for (String id : new String[]{"2", "3", "99"}) {
+            mvc.perform(get("/api/v1/items/" + id))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"))
+                    .andExpect(jsonPath("$.message").value("물품을 찾을 수 없습니다."));
+        }
     }
 
     @Test
