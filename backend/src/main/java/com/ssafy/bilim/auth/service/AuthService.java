@@ -1,8 +1,11 @@
 package com.ssafy.bilim.auth.service;
 
 import com.ssafy.bilim.auth.dto.LoginRequest;
+import com.ssafy.bilim.auth.dto.LoginResponse;
+import com.ssafy.bilim.auth.dto.LoginSessionResult;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.global.security.JwtTokenProvider;
 import com.ssafy.bilim.member.domain.Member;
 import com.ssafy.bilim.member.domain.MemberStatus;
 import com.ssafy.bilim.member.mapper.MemberMapper;
@@ -18,10 +21,12 @@ public class AuthService {
 
     private final MemberMapper memberMapper;
     private final PasswordEncoder passwordEncoder;
+    private final LoginSessionService loginSessionService;
+    private final JwtTokenProvider jwtTokenProvider;
 
     // 로그인 처리
     @Transactional
-    public void login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request) {
         // 회원 정보 가져오기
         Member member = memberMapper.findByEmail(request.getEmail());
         // 회원이 존재하지 않으면
@@ -37,5 +42,10 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
+        LoginSessionResult loginSessionResult = loginSessionService.createSession(member.getId());
+        // access token 생성하고 응답으로 반환 - 생성위해 member id, session id 넘기기
+        String accessToken = jwtTokenProvider.createAccessToken(member.getId(), loginSessionResult.getSessionId());
+        // 로그인 성공 응답으로 access token, refresh token 원문 응답
+        return new LoginResponse(accessToken, loginSessionResult.getRefreshToken());
     }
 }
