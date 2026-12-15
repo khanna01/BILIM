@@ -63,4 +63,9 @@ public class AuthService {
         // access token, refresh token 원문 반환
         return new TokenRefreshResponse(accessToken, result.refreshToken());
     }
+
+    @Transactional
+    public void logout(Long memberId, Long sessionId) {
+        loginSessionService.revokeSession(memberId, sessionId);
+    }
 }

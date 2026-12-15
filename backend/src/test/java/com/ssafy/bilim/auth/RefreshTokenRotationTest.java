@@ -23,6 +23,8 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
@@ -146,10 +148,80 @@ class RefreshTokenRotationTest {
             assertRejected(original.refreshToken(), ErrorCode.INVALID_REFRESH_TOKEN);
             assertStored(winner);
         } finally {
-            transactions.executeWithoutResult(status -> {
-                db.update("DELETE FROM refresh_sessions WHERE member_id=?", member.getId());
-                db.update("DELETE FROM members WHERE id=? AND email=?", member.getId(), member.getEmail());
+            removeCommittedMember(member);
+        }
+    }
+
+    private void removeCommittedMember(Member member) {
+        transactions.executeWithoutResult(status -> {
+            db.update("DELETE FROM refresh_sessions WHERE member_id=?", member.getId());
+            db.update("DELETE FROM members WHERE id=? AND email=?", member.getId(), member.getEmail());
+        });
+    }
+
+    @Test
+    void revokeAllAllowsZeroSessionsAndPreservesOriginalRevocationTime() {
+        Long id = createMember().getId();
+        sessions.revokeAllSessions(id);
+        var first = sessions.createSession(id);
+        db.update("UPDATE refresh_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE id=?", first.sessionId());
+        String sql = "SELECT revoked_at FROM refresh_sessions WHERE id=?";
+        var initial = db.queryForObject(sql, LocalDateTime.class, first.sessionId());
+        sessions.createSession(id);
+        sessions.revokeAllSessions(id);
+        sessions.revokeAllSessions(id);
+        assertEquals(initial, db.queryForObject(sql, LocalDateTime.class, first.sessionId()));
+    }
+
+    @Test
+    void cannotRevokeAnotherMembersSession() {
+        var original = sessions.createSession(createMember().getId());
+        Long otherId = createMember().getId();
+        var error = assertThrows(BusinessException.class,
+                () -> sessions.revokeSession(otherId, original.sessionId()));
+        assertEquals(ErrorCode.INVALID_SESSION, error.getErrorCode());
+        assertEquals(1, db.queryForObject(
+                "SELECT COUNT(*) FROM refresh_sessions WHERE id=? AND revoked_at IS NULL",
+                Integer.class, original.sessionId()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void concurrentRefreshCannotUndoRevocation(boolean allSessions) throws Exception {
+        Member member = createMember();
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var original = sessions.createSession(member.getId());
+            var start = new CyclicBarrier(2);
+            var rotation = pool.submit(() -> {
+                start.await(5, TimeUnit.SECONDS);
+                try {
+                    return Optional.of(sessions.rotateRefreshToken(original.refreshToken()));
+                } catch (BusinessException e) {
+                    assertEquals(ErrorCode.INVALID_SESSION, e.getErrorCode());
+                    return Optional.<LoginSessionResult>empty();
+                }
             });
+            var revocation = pool.submit(() -> {
+                start.await(5, TimeUnit.SECONDS);
+                if (allSessions) {
+                    sessions.revokeAllSessions(member.getId());
+                } else {
+                    sessions.revokeSession(member.getId(), original.sessionId());
+                }
+                return null;
+            });
+            revocation.get(15, TimeUnit.SECONDS);
+            var rotated = rotation.get(15, TimeUnit.SECONDS);
+            assertEquals(1, db.queryForObject(
+                    "SELECT COUNT(*) FROM refresh_sessions WHERE id=? AND revoked_at IS NOT NULL",
+                    Integer.class, original.sessionId()));
+            // 갱신이 먼저 끝나도 새 토큰으로 세션을 되살릴 수 없어야 한다.
+            assertRejected(original.refreshToken(), rotated.isPresent()
+                    ? ErrorCode.INVALID_REFRESH_TOKEN : ErrorCode.INVALID_SESSION);
+            rotated.ifPresent(pair -> assertRejected(pair.refreshToken(), ErrorCode.INVALID_SESSION));
+        } finally {
+            removeCommittedMember(member);
         }
     }
 }

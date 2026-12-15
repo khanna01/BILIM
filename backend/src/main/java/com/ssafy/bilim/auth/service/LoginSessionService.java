@@ -134,11 +134,23 @@ public class LoginSessionService {
     }
 
     // 특정 세션 폐기
-    public void revokeSession() {
-
+    @Transactional
+    public void revokeSession(Long memberId, Long sessionId) {
+        Member member = memberMapper.findByIdForUpdate(memberId);
+        if (member == null) {
+            throw new BusinessException(ErrorCode.INVALID_SESSION);
+        }
+        int result = loginSessionMapper.revokeSession(memberId, sessionId);
+        if (result != 1) {
+            throw new BusinessException(ErrorCode.INVALID_SESSION);
+        }
     }
 
     // 전체 세션 페기
-    public void revokeAllSessions() {
+    @Transactional
+    public void revokeAllSessions(Long memberId) {
+        Member member = memberMapper.findByIdForUpdate(memberId);
+
+        loginSessionMapper.revokeAllSessions(memberId);
     }
 }

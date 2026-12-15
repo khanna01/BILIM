@@ -1,6 +1,8 @@
 package com.ssafy.bilim.auth;
 
+import com.ssafy.bilim.auth.dto.LoginResponse;
 import com.ssafy.bilim.auth.service.AuthenticationService;
+import com.ssafy.bilim.auth.service.LoginSessionService;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.member.domain.MemberRole;
@@ -42,6 +44,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class LoginIntegrationTest {
     @Autowired AuthenticationService authentication;
+    @Autowired LoginSessionService sessions;
     @Autowired SqlSession sqlSession;
     @Autowired MockMvc mvc;
     @Autowired MemberMapper members;
@@ -272,5 +275,57 @@ class LoginIntegrationTest {
         mvc.perform(post(REFRESH).contentType("application/json").content(refreshBody(" ")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    private static final String LOGOUT = "/api/v1/auth/logout";
+
+    private LoginResponse loginTokens() throws Exception {
+        var response = login(email, password).andExpect(status().isOk()).andReturn().getResponse();
+        return json.readValue(response.getContentAsByteArray(), LoginResponse.class);
+    }
+
+    private void assertSessionClosed(LoginResponse pair) throws Exception {
+        assertRejected("Bearer " + pair.accessToken(), ErrorCode.INVALID_SESSION);
+        mvc.perform(post(REFRESH).contentType("application/json").content(refreshBody(pair.refreshToken())))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_SESSION"));
+    }
+
+    @Test
+    void logoutRequiresAuthentication() throws Exception {
+        mvc.perform(post(LOGOUT)).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void logoutOnlyClosesTheCurrentDevice() throws Exception {
+        var current = loginTokens();
+        var other = loginTokens();
+        mvc.perform(post(LOGOUT).header("Authorization", "Bearer " + current.accessToken()))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        assertSessionClosed(current);
+        mvc.perform(get(PROTECTED).header("Authorization", "Bearer " + other.accessToken()))
+                .andExpect(status().isOk());
+        mvc.perform(post(REFRESH).contentType("application/json").content(refreshBody(other.refreshToken())))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void revokeAllClosesBothDevicesButKeepsOtherMembersSignedIn() throws Exception {
+        var first = loginTokens();
+        var second = loginTokens();
+        Member other = new Member("다른회원", UUID.randomUUID() + "@example.invalid", null);
+        members.insert(other);
+        var independent = sessions.createSession(other.getId());
+        String access = jwt.createAccessToken(other.getId(), independent.sessionId());
+
+        sessions.revokeAllSessions(member.getId());
+
+        assertSessionClosed(first);
+        assertSessionClosed(second);
+        mvc.perform(get(PROTECTED).header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.memberId").value(other.getId()));
+        mvc.perform(post(REFRESH).contentType("application/json").content(refreshBody(independent.refreshToken())))
+                .andExpect(status().isOk());
     }
 }

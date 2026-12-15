@@ -21,4 +21,8 @@ public interface LoginSessionMapper {
 
     // refresh token 해시 변경
     int updateTokenHash(@Param("tokenHash") byte[]  tokenHash, @Param("newTokenHash") byte[] newTokenHash);
+
+    int revokeSession(@Param("memberId") Long memberId, @Param("sessionId") Long sessionId);
+
+    int revokeAllSessions(@Param("memberId") Long memberId);
 }
