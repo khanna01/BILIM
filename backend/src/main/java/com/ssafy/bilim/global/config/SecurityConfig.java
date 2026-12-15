@@ -41,6 +41,7 @@ public class SecurityConfig {
                 // 회원가입 및 로그인 접근 허용
                 .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
 
                 // 나머지 요청은 인증 필요
                 .anyRequest().authenticated()

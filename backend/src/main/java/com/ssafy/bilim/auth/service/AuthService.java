@@ -3,6 +3,8 @@ package com.ssafy.bilim.auth.service;
 import com.ssafy.bilim.auth.dto.LoginRequest;
 import com.ssafy.bilim.auth.dto.LoginResponse;
 import com.ssafy.bilim.auth.dto.LoginSessionResult;
+import com.ssafy.bilim.auth.dto.TokenRefreshRequest;
+import com.ssafy.bilim.auth.dto.TokenRefreshResponse;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.global.security.JwtTokenProvider;
@@ -48,5 +50,17 @@ public class AuthService {
         String accessToken = jwtTokenProvider.createAccessToken(member.getId(), loginSessionResult.sessionId());
         // 로그인 성공 응답으로 access token, refresh token 원문 응답
         return new LoginResponse(accessToken, loginSessionResult.refreshToken());
+    }
+
+    @Transactional
+    public TokenRefreshResponse refresh(TokenRefreshRequest request) {
+        // refresh token 변경
+        LoginSessionResult result = loginSessionService.rotateRefreshToken(request.refreshToken());
+
+        // 새로운 access token 발급
+        String accessToken = jwtTokenProvider.createAccessToken(result.memberId(), result.sessionId());
+
+        // access token, refresh token 원문 반환
+        return new TokenRefreshResponse(accessToken, result.refreshToken());
     }
 }

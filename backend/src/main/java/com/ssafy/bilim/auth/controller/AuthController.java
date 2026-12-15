@@ -8,7 +8,6 @@ import com.ssafy.bilim.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,15 +23,15 @@ public class AuthController {
     // 로그인
     @Operation(summary = "로그인")
     @PostMapping("/login")
-    public LoginResponse login (@Valid @RequestBody LoginRequest request) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
 
     // refresh token 갱신
-    @Operation(summary = "refresh token 갱신")
+    @Operation(summary = "토큰 갱신",
+            description = "Authorization 헤더를 제외하고 JSON 본문에 refreshToken을 보냅니다. 갱신 후에는 새 토큰을 사용합니다.")
     @PostMapping("/refresh")
-    public ResponseEntity<TokenRefreshResponse> refresh(@Valid @RequestBody TokenRefreshRequest request) {
-        // TODO #2: 토큰 갱신 서비스 연결
-        return ResponseEntity.status(501).build();
+    public TokenRefreshResponse refresh(@Valid @RequestBody TokenRefreshRequest request) {
+        return authService.refresh(request);
     }
 }

@@ -218,4 +218,59 @@ class LoginIntegrationTest {
         sqlSession.clearCache();
         assertRejected("Bearer " + token, ErrorCode.INVALID_SESSION);
     }
+
+    private static final String REFRESH = "/api/v1/auth/refresh";
+
+    private String refreshBody(String refreshToken) throws Exception {
+        return json.writeValueAsString(java.util.Map.of("refreshToken", refreshToken));
+    }
+
+    @Test
+    void refreshWithoutAuthorizationRotatesTokenAndKeepsSession() throws Exception {
+        var login = login(email, password).andExpect(status().isOk()).andReturn().getResponse();
+        var original = json.readTree(login.getContentAsByteArray());
+        String oldToken = original.get("refreshToken").asString();
+        Long sid = jwt.getClaims(original.get("accessToken").asString()).get("sid", Long.class);
+
+        var response = mvc.perform(post(REFRESH).contentType("application/json").content(refreshBody(oldToken)))
+                .andExpect(status().isOk()).andExpect(header().doesNotExist("Set-Cookie"))
+                .andReturn().getResponse();
+        var body = json.readTree(response.getContentAsByteArray());
+        assertEquals(2, body.size());
+        String next = body.get("refreshToken").asString();
+        assertFalse(next.equals(oldToken));
+        mvc.perform(get(PROTECTED).header("Authorization", "Bearer " + body.get("accessToken").asString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberId").value(member.getId()))
+                .andExpect(jsonPath("$.sessionId").value(sid));
+        mvc.perform(post(REFRESH).contentType("application/json").content(refreshBody(next)))
+                .andExpect(status().isOk());
+        assertEquals(1, sessionCount());
+        mvc.perform(post(REFRESH).contentType("application/json").content(refreshBody(oldToken)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"));
+    }
+
+    @Test
+    void expiredAuthorizationRejectsRequestWithoutConsumingRefreshToken(
+            @Value("${bilim.jwt.secret-string}") String secret) throws Exception {
+        var session = login(email, password).andExpect(status().isOk()).andReturn().getResponse();
+        var body = json.readTree(session.getContentAsByteArray());
+        String request = refreshBody(body.get("refreshToken").asString());
+        Long sid = jwt.getClaims(body.get("accessToken").asString()).get("sid", Long.class);
+        String expired = new JwtTokenProvider(-1, secret).createAccessToken(member.getId(), sid);
+        mvc.perform(post(REFRESH).header("Authorization", "Bearer " + expired)
+                        .contentType("application/json").content(request))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("EXPIRED_ACCESS_TOKEN"));
+        mvc.perform(post(REFRESH).contentType("application/json").content(request))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void blankRefreshTokenIsRejected() throws Exception {
+        mvc.perform(post(REFRESH).contentType("application/json").content(refreshBody(" ")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
 }
