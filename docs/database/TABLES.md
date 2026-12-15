@@ -137,7 +137,7 @@ KEY ix_items_search (category_name, status, id)
 KEY ix_items_name (name)
 KEY ix_items_open (available_from, status, id)
 KEY ix_items_status (status, id)
-CONSTRAINT ck_asset_status CHECK (status IN ('AVAILABLE','RENTED','REPAIR','LOST','DISPOSED'))
+CONSTRAINT ck_item_status CHECK (status IN ('AVAILABLE','RENTED','REPAIR','LOST','DISPOSED'))
 ```
 
 ## item_images — 물품 사진
@@ -187,10 +187,10 @@ CONSTRAINT ck_image_mime CHECK (mime_type IN ('image/jpeg','image/png'))
 PRIMARY KEY (id)
 FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE RESTRICT ON UPDATE RESTRICT
 FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT ON UPDATE RESTRICT
-UNIQUE KEY uq_rental_active_asset (active_item_id)
+UNIQUE KEY uq_rental_active_item (active_item_id)
 KEY ix_rental_member (member_id, returned_at, due_at)
 KEY ix_rental_overdue (returned_at, due_at, member_id)
-KEY ix_rental_asset_history (item_id, rented_at)
+KEY ix_rental_item_history (item_id, rented_at)
 KEY ix_rental_period (rented_at, item_id)
 KEY ix_rental_returned (returned_at)
 KEY ix_rental_effective (return_effective_at)
@@ -267,8 +267,8 @@ PRIMARY KEY (id)
 FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE RESTRICT ON UPDATE RESTRICT
 FOREIGN KEY (actor_id) REFERENCES members(id) ON DELETE RESTRICT ON UPDATE RESTRICT
 FOREIGN KEY (rental_id) REFERENCES rentals(id) ON DELETE RESTRICT ON UPDATE RESTRICT
-KEY ix_asset_history (item_id, created_at)
-CONSTRAINT ck_asset_history_states CHECK (to_status IN ('AVAILABLE','RENTED','REPAIR','LOST','DISPOSED') AND (from_status IS NULL OR (from_status IN ('AVAILABLE','RENTED','REPAIR','LOST','DISPOSED') AND from_status <> to_status)))
+KEY ix_item_history (item_id, created_at)
+CONSTRAINT ck_item_history_states CHECK (to_status IN ('AVAILABLE','RENTED','REPAIR','LOST','DISPOSED') AND (from_status IS NULL OR (from_status IN ('AVAILABLE','RENTED','REPAIR','LOST','DISPOSED') AND from_status <> to_status)))
 ```
 
 ## rental_queue — 시각 오픈 대여 대기열

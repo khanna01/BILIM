@@ -16,7 +16,7 @@
 |---|---|---|
 | feat | 기능 추가 | `feat/12-rental-create` |
 | fix | 버그 수정 | `fix/23-return-duplicate` |
-| refactor | 구조 개선 | `refactor/31-asset-validation` |
+| refactor | 구조 개선 | `refactor/31-item-validation` |
 | docs | 문서 변경 | `docs/7-api-spec` |
 | chore | 설정·도구 변경 | `chore/9-test-config` |
 
