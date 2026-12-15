@@ -1,11 +1,23 @@
 package com.ssafy.bilim.auth;
 
+import com.ssafy.bilim.auth.service.AuthenticationService;
+import com.ssafy.bilim.global.exception.BusinessException;
+import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.member.domain.MemberRole;
 import com.ssafy.bilim.auth.util.RefreshTokenGenerator;
+import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.global.security.JwtTokenProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import com.ssafy.bilim.member.domain.Member;
 import com.ssafy.bilim.member.mapper.MemberMapper;
 import java.util.Arrays;
 import java.util.UUID;
+import org.apache.ibatis.session.SqlSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,13 +32,17 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@Import(LoginIntegrationTest.ProtectedController.class)
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Transactional
 class LoginIntegrationTest {
+    @Autowired AuthenticationService authentication;
+    @Autowired SqlSession sqlSession;
     @Autowired MockMvc mvc;
     @Autowired MemberMapper members;
     @Autowired PasswordEncoder encoder;
@@ -109,5 +125,97 @@ class LoginIntegrationTest {
         login("invalid", password).andExpect(status().isBadRequest());
         login(email, "").andExpect(status().isBadRequest());
         assertEquals(0, sessionCount());
+    }
+
+    private void assertInvalidSession(String token) {
+        var error = assertThrows(BusinessException.class, () -> authentication.authenticate(token));
+        assertEquals(ErrorCode.INVALID_SESSION, error.getErrorCode());
+    }
+
+    @Test
+    void verifiesSessionOwnerAndRejectsRevokedSession() throws Exception {
+        long sid = loginAndCheckSession(email);
+        String token = jwt.createAccessToken(member.getId(), sid);
+        var principal = authentication.authenticate(token);
+        assertEquals(member.getId(), principal.getMemberId());
+        assertEquals(sid, principal.getSessionId());
+        assertEquals(MemberRole.MEMBER, principal.getRole());
+        assertInvalidSession(jwt.createAccessToken(member.getId() + 1, sid));
+
+        db.update("UPDATE refresh_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE id=?", sid);
+        // JdbcTemplate 변경은 같은 테스트 트랜잭션의 MyBatis 캐시를 무효화하지 않는다.
+        sqlSession.clearCache();
+        assertInvalidSession(token);
+    }
+
+    @Test
+    void rejectsWithdrawalAfterLoginButAllowsSuspension() throws Exception {
+        long sid = loginAndCheckSession(email);
+        String token = jwt.createAccessToken(member.getId(), sid);
+        db.update("UPDATE members SET status='SUSPENDED' WHERE id=?", member.getId());
+        assertEquals(member.getId(), authentication.authenticate(token).getMemberId());
+        db.update("UPDATE members SET status='WITHDRAWN', withdrawn_at=UTC_TIMESTAMP() WHERE id=?",
+                member.getId());
+        sqlSession.clearCache();
+        assertInvalidSession(token);
+    }
+
+    private static final String PROTECTED = "/test/auth/me";
+
+    @RestController
+    static class ProtectedController {
+        @GetMapping(PROTECTED)
+        java.util.Map<String, Object> me(@AuthenticationPrincipal AuthenticatedMember member,
+                Authentication authentication) {
+            return java.util.Map.of("memberId", member.getMemberId(), "sessionId", member.getSessionId(),
+                    "authority", authentication.getAuthorities().iterator().next().getAuthority());
+        }
+    }
+
+    private String loginAccessToken() throws Exception {
+        var response = login(email, password).andExpect(status().isOk()).andReturn().getResponse();
+        return json.readTree(response.getContentAsByteArray()).get("accessToken").asString();
+    }
+
+    private void assertRejected(String header, ErrorCode expected) throws Exception {
+        var request = get(PROTECTED);
+        if (header != null) {
+            request.header("Authorization", header);
+        }
+        mvc.perform(request).andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.code").value(expected.name()))
+                .andExpect(jsonPath("$.message").value(expected.getMessage()));
+    }
+
+    @Test
+    void authenticatesOnlyTheRequestCarryingTheToken() throws Exception {
+        String token = loginAccessToken();
+        Long sid = jwt.getClaims(token).get("sid", Long.class);
+        mvc.perform(get(PROTECTED).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.memberId").value(member.getId()))
+                .andExpect(jsonPath("$.sessionId").value(sid))
+                .andExpect(jsonPath("$.authority").value("ROLE_MEMBER"))
+                .andExpect(header().doesNotExist("Set-Cookie"));
+        assertRejected(null, ErrorCode.UNAUTHORIZED);
+    }
+
+    @Test
+    void filterRejectsInvalidHeadersAndExpiredTokens(
+            @Value("${bilim.jwt.secret-string}") String secret) throws Exception {
+        assertRejected("Basic abc", ErrorCode.INVALID_ACCESS_TOKEN);
+        assertRejected("Bearer ", ErrorCode.INVALID_ACCESS_TOKEN);
+        assertRejected("Bearer broken", ErrorCode.INVALID_ACCESS_TOKEN);
+        var expired = new JwtTokenProvider(-1, secret).createAccessToken(member.getId(), 1L);
+        assertRejected("Bearer " + expired, ErrorCode.EXPIRED_ACCESS_TOKEN);
+    }
+
+    @Test
+    void filterRejectsRevokedSessionEvenWithSignedToken() throws Exception {
+        String token = loginAccessToken();
+        db.update("UPDATE refresh_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE member_id=?", member.getId());
+        sqlSession.clearCache();
+        assertRejected("Bearer " + token, ErrorCode.INVALID_SESSION);
     }
 }
