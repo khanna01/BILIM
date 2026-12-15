@@ -15,4 +15,7 @@ public interface MemberMapper {
 
     // 회원 id로 회원 정보 가져오기
     Member findById(@Param("id") Long id);
+
+    // 회원 잠금 조회
+    Member findByIdForUpdate(@Param("id") Long id);
 }

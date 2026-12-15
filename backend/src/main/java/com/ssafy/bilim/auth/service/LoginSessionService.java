@@ -2,15 +2,20 @@ package com.ssafy.bilim.auth.service;
 
 import com.ssafy.bilim.auth.domain.LoginSession;
 import com.ssafy.bilim.auth.dto.LoginSessionResult;
+import com.ssafy.bilim.auth.dto.TokenRefreshResponse;
 import com.ssafy.bilim.auth.mapper.LoginSessionMapper;
 import com.ssafy.bilim.auth.util.RefreshTokenGenerator;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.member.domain.Member;
+import com.ssafy.bilim.member.domain.MemberStatus;
+import com.ssafy.bilim.member.mapper.MemberMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
@@ -21,6 +26,7 @@ import java.time.ZoneOffset;
 public class LoginSessionService {
 
     private final LoginSessionMapper loginSessionMapper;
+    private final MemberMapper memberMapper;
     private final RefreshTokenGenerator refreshTokenGenerator;
     @Value("${bilim.jwt.refresh-expmin}")
     private long refreshExpireTime;
@@ -44,7 +50,7 @@ public class LoginSessionService {
             throw new IllegalStateException("로그인에 실패했습니다.");
         }
         // 세션 id와 토큰 원문을 가지도록
-        return new LoginSessionResult(loginSession.getId(), refreshToken);
+        return new LoginSessionResult(loginSession.getId(), refreshToken, memberId);
     }
 
     // 세션 유효성 검증
@@ -75,8 +81,56 @@ public class LoginSessionService {
     }
 
     // 토큰 교체
-    public void rotateRefreshToken(LoginSession loginSession) {
+    @Transactional
+    public LoginSessionResult rotateRefreshToken(String refreshToken) {
 
+        // 1. 전달받은 Refresh Token 해시 계산
+        byte[] tokenHash = refreshTokenGenerator.hashRefreshToken(refreshToken);
+
+        // 2. 해시값으로 세션 ID와 회원 ID 조회
+        LoginSession loginSession = loginSessionMapper.findByTokenHash(tokenHash);
+
+        // 3. 조회 결과가 없다면 예외 발생
+        if (loginSession == null) {
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+
+        // 4. 회원 ID로 회원 잠금 조회
+        Member member = memberMapper.findByIdForUpdate(loginSession.getMemberId());
+
+        // 5. 회원 존재 여부 및 탈퇴 상태 확인
+        if (member == null || member.getStatus() == MemberStatus.WITHDRAWN) {
+            throw new BusinessException(ErrorCode.INVALID_SESSION);
+        }
+
+        // 6. 회원 ID와 세션 ID로 로그인 세션 잠금 조회
+        LoginSession lockedSession = loginSessionMapper.findByIdAndMemberIdForUpdate(loginSession.getId(), member.getId());
+
+        // 7. 세션 존재 여부, 만료 및 폐기 확인
+        if (!validateSession(lockedSession)) {
+            throw new BusinessException(ErrorCode.INVALID_SESSION);
+        }
+
+        // 8. 현재 저장된 해시와 요청 토큰 해시 재검증
+        if (!MessageDigest.isEqual(tokenHash, lockedSession.getTokenHash())) {
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+        // 9. 새로운 Refresh Token 원문 생성
+        String newToken = refreshTokenGenerator.createRefreshToken();
+
+        // 10. 새로운 Refresh Token 해시 계산
+        byte[] newTokenHash = refreshTokenGenerator.hashRefreshToken(newToken);
+
+        // 11. 기존 세션의 토큰 해시 UPDATE
+        int result = loginSessionMapper.updateTokenHash(tokenHash, newTokenHash);
+
+        // 12. UPDATE 결과 확인
+        if (result != 1) {
+            throw new BusinessException(ErrorCode.INVALID_SESSION);
+        }
+
+        // 13. 회원 ID, 세션 ID, 새로운 Refresh Token 원문 반환
+        return new LoginSessionResult(loginSession.getId(), newToken, member.getId());
     }
 
     // 특정 세션 폐기

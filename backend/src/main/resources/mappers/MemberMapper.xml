@@ -51,4 +51,12 @@
         FROM members
         WHERE id = #{id}
     </select>
+
+    <!-- 회원 잠금 조회-->
+    <select id="findByIdForUpdate" resultType="member">
+        SELECT id, status, role
+        FROM members
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
 </mapper>
