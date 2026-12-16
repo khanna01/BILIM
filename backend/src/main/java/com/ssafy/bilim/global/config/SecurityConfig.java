@@ -1,6 +1,7 @@
 package com.ssafy.bilim.global.config;
 
 import com.ssafy.bilim.auth.service.AuthenticationService;
+import com.ssafy.bilim.global.security.JwtAccessDeniedHandler;
 import com.ssafy.bilim.global.security.JwtAuthenticationEntryPoint;
 import com.ssafy.bilim.global.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
@@ -27,23 +28,28 @@ public class SecurityConfig {
     // HTTP 요청 접근 권한 설정
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
-            AuthenticationService authenticationService,
-            JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint) throws Exception {
+                                                   AuthenticationService authenticationService,
+                                                   JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
+                                                   JwtAccessDeniedHandler jwtAccessDeniedHandler) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                // Swagger 접근 허용
+                // 1. 공개 API
                 .requestMatchers(
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/v3/api-docs/**"
                 ).permitAll()
-
-                // 회원가입 및 로그인 접근 허용
                 .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
 
-                // 나머지 요청은 인증 필요
+                // 2. 관리자 전용 API
+                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+
+                // 3. 회원 전용 API
+                .requestMatchers("/api/v1/rentals/**").hasRole("MEMBER")
+
+                // 4. 회원·관리자 공통 API
                 .anyRequest().authenticated()
             );
 
@@ -53,7 +59,10 @@ public class SecurityConfig {
         // csrf 비활성화
         http.csrf(csrf -> csrf.disable());
 
-        http.exceptionHandling(exception -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint));
+        // 인증, 인가 실패 예외 처리 객체 등록
+        http.exceptionHandling(exception -> exception
+                .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                .accessDeniedHandler(jwtAccessDeniedHandler));
 
         // 접근 권한 검사 전에 JWT 기반 사용자 인증을 처리하도록 필터 등록
         var jwtFilter = new JwtAuthenticationFilter(authenticationService, jwtAuthenticationEntryPoint);
