@@ -4,6 +4,7 @@ import com.ssafy.bilim.auth.service.AuthenticationService;
 import com.ssafy.bilim.global.security.JwtAccessDeniedHandler;
 import com.ssafy.bilim.global.security.JwtAuthenticationEntryPoint;
 import com.ssafy.bilim.global.security.JwtAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -14,6 +15,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.Arrays;
+import java.util.List;
 
 @EnableWebSecurity
 @Configuration
@@ -30,7 +37,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    AuthenticationService authenticationService,
                                                    JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
-                                                   JwtAccessDeniedHandler jwtAccessDeniedHandler) throws Exception {
+                                                   JwtAccessDeniedHandler jwtAccessDeniedHandler,
+                                                   CorsConfigurationSource corsConfigurationSource) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
                 // 1. 공개 API
@@ -56,6 +64,9 @@ public class SecurityConfig {
         // STATELESS 설정
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
+        // cors 설정
+        http.cors(cors -> cors.configurationSource(corsConfigurationSource));
+
         // csrf 비활성화
         http.csrf(csrf -> csrf.disable());
 
@@ -68,5 +79,38 @@ public class SecurityConfig {
         var jwtFilter = new JwtAuthenticationFilter(authenticationService, jwtAuthenticationEntryPoint);
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    // CORS 설정
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(@Value("${bilim.cors.allowed-origins}") String allowedOrigins) {
+        CorsConfiguration configuration = new CorsConfiguration();
+
+        // 허용할 프론트엔드 origin
+        configuration.setAllowedOrigins(
+                Arrays.stream(allowedOrigins.split(","))
+                        .map(String::trim)
+                        .filter(origin -> !origin.isBlank())
+                        .toList());
+
+        // 허용할 HTTP Method
+        configuration.setAllowedMethods(
+                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+
+        // 허용할 요청 헤더
+        configuration.setAllowedHeaders(
+                List.of("Authorization", "Content-Type"));
+
+        // 인증 쿠키 미사용으로 비활성화
+        configuration.setAllowCredentials(false);
+
+        // preflight 요청 결과 캐싱 시간 - 1시간까지 캐싱
+        configuration.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/api/**", configuration);
+
+        return source;
     }
 }
