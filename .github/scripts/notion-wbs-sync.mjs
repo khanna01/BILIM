@@ -11,7 +11,7 @@
 //
 // 환경변수
 //   GITHUB_TOKEN   이슈·PR 읽기용 (Actions에서는 github.token, 로컬은 `gh auth token`)
-//   NOTION_TOKEN   노션 connection 토큰 (없으면 아무것도 하지 않고 끝낸다 — 포크 PR 등)
+//   NOTION_TOKEN   노션 connection 토큰 (없으면 아무것도 하지 않고 끝낸다 — secret 미설정)
 //   DRY_RUN        "true"면 노션에 쓰지 않고 바뀔 내용만 출력한다
 //   NOTION_FIXTURE 로컬 검증용: 노션 대신 읽을 WBS 행 JSON 파일 경로 (항상 dry-run으로 동작)
 //
@@ -297,7 +297,7 @@ async function main() {
   const dataSourceId = process.env.NOTION_WBS_DATA_SOURCE_ID || DEFAULT_DATA_SOURCE_ID;
 
   if (!fixture && !notionToken) {
-    console.log('NOTION_TOKEN이 없어 건너뜁니다 (포크 PR이거나 secret 미설정).');
+    console.log('NOTION_TOKEN이 없어 건너뜁니다 (레포 secret 미설정).');
     return;
   }
 
