@@ -5,26 +5,39 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.bilim.global.exception.GlobalExceptionHandler;
+import com.ssafy.bilim.global.security.AuthenticatedMember;
+import com.ssafy.bilim.item.controller.AdminItemController;
 import com.ssafy.bilim.item.controller.ItemController;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.item.service.ItemService;
+import com.ssafy.bilim.member.domain.MemberRole;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-// DB 없이 가짜 Mapper로 물품 등록·상세 조회 API의 응답과 오류 코드를 확인
+// DB 없이 가짜 Mapper로 물품 API(회원·관리자)의 응답과 오류 코드를 확인
+// 보안 필터 없이 컨트롤러만 띄우므로 권한 검사(/api/v1/admin/** → ADMIN)는 AccessControlTest 몫
 class ItemErrorTest {
 
     // 가짜 Mapper가 받은 이력 기록 호출
@@ -32,6 +45,19 @@ class ItemErrorTest {
 
     private final List<Item> savedItems = new ArrayList<>();
     private final List<History> histories = new ArrayList<>();
+
+    // 가짜 Mapper가 받은 목록 검색 조건
+    private record Search(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {}
+
+    private final List<Search> searches = new ArrayList<>();
+
+    // 가짜 Mapper가 받은 상태 변경 호출
+    private record StatusChange(Long id, ItemStatus fromStatus, ItemStatus toStatus) {}
+
+    private final List<StatusChange> statusChanges = new ArrayList<>();
+
+    // 가짜 Mapper가 수정한 물품 (id → 수정 후 물품)
+    private final Map<Long, Item> updatedItems = new HashMap<>();
 
     private final ItemMapper mapper = new ItemMapper() {
         public boolean existsByManagementCode(String managementCode) {
@@ -63,6 +89,9 @@ class ItemErrorTest {
 
         // id 1~3은 상태별 저장된 물품, 그 외는 없는 물품
         public Item findById(Long id) {
+            if (updatedItems.containsKey(id)) {
+                return updatedItems.get(id);
+            }
             ItemStatus status = switch (id.intValue()) {
                 case 1 -> ItemStatus.RENTED;
                 case 2 -> ItemStatus.LOST;
@@ -76,13 +105,88 @@ class ItemErrorTest {
             ReflectionTestUtils.setField(item, "id", id);
             return item;
         }
+
+        // 받은 검색 조건을 기록하고 id 1번 물품 하나를 돌려줌
+        public List<Item> findItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
+            searches.add(new Search(keyword, categoryName, status, visibleOnly));
+            return List.of(findById(1L));
+        }
+
+        // 폐기용 물품: 10 AVAILABLE, 11 REPAIR, 12 LOST, 13 RENTED, 14 DISPOSED,
+        // 15 LOST(대여 중 분실 — 미종료 대여 있음), 16 AVAILABLE(WAITING 대기열 있음), 17 AVAILABLE(그 사이 상태가 바뀜)
+        public Item findByIdForUpdate(Long id) {
+            ItemStatus status = switch (id.intValue()) {
+                case 10, 16, 17 -> ItemStatus.AVAILABLE;
+                case 11 -> ItemStatus.REPAIR;
+                case 12, 15 -> ItemStatus.LOST;
+                case 13 -> ItemStatus.RENTED;
+                case 14 -> ItemStatus.DISPOSED;
+                default -> null;
+            };
+            if (status == null) {
+                return findById(id);
+            }
+            Item item = new Item("전동드릴", null, "18V 충전식", "DR-" + id, status);
+            ReflectionTestUtils.setField(item, "id", id);
+            return item;
+        }
+
+        public boolean existsActiveRentalOrWaitingQueue(Long itemId) {
+            return itemId == 15L || itemId == 16L;
+        }
+
+        public int updateStatus(Long id, ItemStatus fromStatus, ItemStatus toStatus) {
+            if (id == 17L) {
+                return 0;
+            }
+            statusChanges.add(new StatusChange(id, fromStatus, toStatus));
+            // 바뀐 상태로 다시 읽히도록 저장
+            Item before = findByIdForUpdate(id);
+            Item after = new Item(before.getName(), before.getCategoryName(), before.getDescription(),
+                    before.getManagementCode(), toStatus);
+            ReflectionTestUtils.setField(after, "id", id);
+            updatedItems.put(id, after);
+            return 1;
+        }
+
+        // id 1~3만 수정 성공(1행), 그 외는 없는 물품(0행). 관리번호·상태는 원래 값 유지
+        public int updateInfo(Long id, String name, String categoryName, String description) {
+            Item before = findById(id);
+            if (before == null) {
+                return 0;
+            }
+            Item after = new Item(name, categoryName, description, before.getManagementCode(), before.getStatus());
+            ReflectionTestUtils.setField(after, "id", id);
+            updatedItems.put(id, after);
+            return 1;
+        }
     };
 
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ItemController(new ItemService(mapper)))
+    // 로그인한 관리자 (처리자 id가 상수 1이 아니라 로그인 회원 id로 넘어가는지 보려고 5로 둠)
+    private static final Long ADMIN_ID = 5L;
+
+    private final ItemService service = new ItemService(mapper);
+
+    // @AuthenticationPrincipal이 SecurityContext의 로그인 회원을 꺼내도록 resolver 등록
+    private final MockMvc mvc = MockMvcBuilders
+            .standaloneSetup(new ItemController(service), new AdminItemController(service))
+            .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
             .setControllerAdvice(new GlobalExceptionHandler()).build();
 
+    @BeforeEach
+    void loginAsAdmin() {
+        AuthenticatedMember admin = new AuthenticatedMember(ADMIN_ID, 1L, MemberRole.ADMIN);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                admin, null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+    }
+
+    @AfterEach
+    void logout() {
+        SecurityContextHolder.clearContext();
+    }
+
     private ResultActions register(String body) throws Exception {
-        return mvc.perform(post("/api/v1/items").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(post("/api/v1/admin/items").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private String request(String name, String managementCode, String status) {
@@ -105,7 +209,7 @@ class ItemErrorTest {
                 .andExpect(jsonPath("$.managementCode").value("DR-01"))
                 .andExpect(jsonPath("$.status").value("REPAIR"));
 
-        assertEquals(List.of(new History(7L, null, ItemStatus.REPAIR, "물품 등록", 1L)), histories);
+        assertEquals(List.of(new History(7L, null, ItemStatus.REPAIR, "물품 등록", ADMIN_ID)), histories);
     }
 
     @Test
@@ -204,5 +308,160 @@ class ItemErrorTest {
                     .andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
         }
         assertTrue(histories.isEmpty());
+    }
+    @Test
+    void oldRegisterPathIsNoLongerAvailable() throws Exception {
+        // 등록은 /api/v1/admin/items로 이동 — 회원 경로에는 GET만 남음
+        mvc.perform(post("/api/v1/items").contentType(MediaType.APPLICATION_JSON)
+                        .content(request("전동드릴", "DR-01", "AVAILABLE")))
+                .andExpect(status().isMethodNotAllowed());
+        assertTrue(savedItems.isEmpty());
+    }
+
+    @Test
+    void memberListUsesVisibleOnlyAndBlankConditionsBecomeNull() throws Exception {
+        mvc.perform(get("/api/v1/items").param("keyword", "   ").param("categoryName", " 공구 ")
+                        .param("status", "RENTED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].status").value("RENTED"));
+
+        assertEquals(List.of(new Search(null, "공구", ItemStatus.RENTED, true)), searches);
+    }
+
+    @Test
+    void adminListShowsAllStatusesWithoutConditions() throws Exception {
+        mvc.perform(get("/api/v1/admin/items"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1));
+
+        assertEquals(List.of(new Search(null, null, null, false)), searches);
+    }
+
+    @Test
+    void unknownStatusFilterReturns400() throws Exception {
+        for (String path : new String[]{"/api/v1/items", "/api/v1/admin/items"}) {
+            mvc.perform(get(path).param("status", "BROKEN"))
+                    .andExpect(status().isBadRequest());
+        }
+        assertTrue(searches.isEmpty());
+    }
+
+    @Test
+    void adminDetailShowsHiddenStatusesButMissingIs404() throws Exception {
+        // 2: LOST, 3: DISPOSED — 회원에게는 404였지만 관리자에게는 보임
+        mvc.perform(get("/api/v1/admin/items/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("LOST"));
+        mvc.perform(get("/api/v1/admin/items/3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DISPOSED"));
+        mvc.perform(get("/api/v1/admin/items/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
+    }
+    private ResultActions update(String id, String body) throws Exception {
+        return mvc.perform(put("/api/v1/admin/items/" + id).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void updateChangesOnlyNameCategoryAndDescription() throws Exception {
+        // 관리번호·상태를 같이 보내도 무시되고, 공백 분류명은 미분류(null)
+        String body = """
+                {"name":"충전 드릴","categoryName":"  ","description":"배터리 2개","managementCode":"HACK-99","status":"AVAILABLE"}
+                """;
+        update("2", body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(2))
+                .andExpect(jsonPath("$.name").value("충전 드릴"))
+                .andExpect(jsonPath("$.categoryName").value(nullValue()))
+                .andExpect(jsonPath("$.description").value("배터리 2개"))
+                .andExpect(jsonPath("$.managementCode").value("DR-02"))
+                .andExpect(jsonPath("$.status").value("LOST"));
+    }
+
+    @Test
+    void updateWithInvalidInputReturns400() throws Exception {
+        for (String body : new String[]{"", "{}", "{\"name\":\" \"}",
+                "{\"name\":\"%s\"}".formatted("가".repeat(201))}) {
+            update("1", body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+        assertTrue(updatedItems.isEmpty());
+    }
+
+    @Test
+    void updateMissingItemReturns404() throws Exception {
+        update("99", "{\"name\":\"전동드릴\"}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
+    }
+    private ResultActions dispose(String id, String body) throws Exception {
+        return mvc.perform(post("/api/v1/admin/items/" + id + "/dispose")
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void disposableStatusesBecomeDisposedWithHistory() throws Exception {
+        // 10 AVAILABLE, 11 REPAIR, 12 LOST → DISPOSED, 사유는 앞뒤 공백 제거, 처리자는 로그인 관리자
+        String[][] cases = {{"10", "AVAILABLE"}, {"11", "REPAIR"}, {"12", "LOST"}};
+        for (String[] c : cases) {
+            dispose(c[0], "{\"reason\":\"  수리 불가 파손  \"}")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(Long.parseLong(c[0])))
+                    .andExpect(jsonPath("$.status").value("DISPOSED"));
+        }
+
+        assertEquals(List.of(
+                new StatusChange(10L, ItemStatus.AVAILABLE, ItemStatus.DISPOSED),
+                new StatusChange(11L, ItemStatus.REPAIR, ItemStatus.DISPOSED),
+                new StatusChange(12L, ItemStatus.LOST, ItemStatus.DISPOSED)), statusChanges);
+        assertEquals(List.of(
+                new History(10L, ItemStatus.AVAILABLE, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID),
+                new History(11L, ItemStatus.REPAIR, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID),
+                new History(12L, ItemStatus.LOST, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID)), histories);
+    }
+
+    @Test
+    void rentedOrDisposedItemCannotBeDisposed() throws Exception {
+        // 13 RENTED, 14 DISPOSED, 17 확인 뒤 그 사이 상태가 바뀜(UPDATE 0행)
+        for (String id : new String[]{"13", "14", "17"}) {
+            dispose(id, "{\"reason\":\"파손\"}")
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("ITEM_NOT_DISPOSABLE"))
+                    .andExpect(jsonPath("$.message").value("폐기할 수 없는 물품 상태입니다."));
+        }
+        assertTrue(histories.isEmpty());
+    }
+
+    @Test
+    void itemWithActiveRentalOrWaitingQueueCannotBeDisposed() throws Exception {
+        // 15 LOST(대여 중 분실 — 미종료 대여), 16 AVAILABLE(WAITING 대기열)
+        for (String id : new String[]{"15", "16"}) {
+            dispose(id, "{\"reason\":\"파손\"}")
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("ITEM_IN_USE"));
+        }
+        assertTrue(statusChanges.isEmpty());
+        assertTrue(histories.isEmpty());
+    }
+
+    @Test
+    void disposeWithoutValidReasonReturns400() throws Exception {
+        for (String body : new String[]{"", "{}", "{\"reason\":\"   \"}",
+                "{\"reason\":\"%s\"}".formatted("가".repeat(1001))}) {
+            dispose("10", body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+        assertTrue(statusChanges.isEmpty());
+    }
+
+    @Test
+    void disposeMissingItemReturns404() throws Exception {
+        dispose("99", "{\"reason\":\"파손\"}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
     }
 }

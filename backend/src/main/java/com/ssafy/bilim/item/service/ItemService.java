@@ -3,13 +3,18 @@ package com.ssafy.bilim.item.service;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.Item;
+import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
+import com.ssafy.bilim.item.dto.DisposeItemRequest;
 import com.ssafy.bilim.item.dto.ItemResponse;
+import com.ssafy.bilim.item.dto.UpdateItemRequest;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -82,4 +87,107 @@ public class ItemService {
 
         return ItemResponse.from(item);
     }
+
+    // 회원용 물품 목록 (LOST, DISPOSED 제외)
+    public List<ItemResponse> getItems(String keyword, String categoryName, ItemStatus status) {
+        return searchItems(keyword, categoryName, status, true);
+    }
+
+    // 관리자용 물품 목록 (LOST, DISPOSED 포함 전체 상태)
+    public List<ItemResponse> getItemsForAdmin(String keyword, String categoryName, ItemStatus status) {
+        return searchItems(keyword, categoryName, status, false);
+    }
+
+    // 관리자용 물품 상세
+    public ItemResponse getItemForAdmin(Long id) {
+        Item item = itemMapper.findById(id);
+
+        if (item == null) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+
+        return ItemResponse.from(item);
+    }
+
+    // 물품 정보 수정
+    @Transactional
+    public ItemResponse update(Long id, UpdateItemRequest request) {
+        int result = itemMapper.updateInfo(
+                id,
+                request.getName(),
+                request.getCategoryName(),
+                request.getDescription()
+        );
+
+        if (result == 0) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+
+        // 수정된 값을 DB에서 다시 읽어 응답
+        return ItemResponse.from(itemMapper.findById(id));
+    }
+
+    // 물품 폐기
+    // AVAILABLE·REPAIR·LOST → DISPOSED
+    // 폐기 사유 & 처리 유저 기록
+    @Transactional
+    public ItemResponse dispose(Long id, DisposeItemRequest request, Long actorId) {
+
+        // 1. 물품 행 lock 조회
+        Item item = itemMapper.findByIdForUpdate(id);
+
+        if (item == null) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+
+        // 2. 폐기 가능한 상태인지 확인
+        if (!item.getStatus().isDisposable()) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_DISPOSABLE);
+        }
+
+        // 3. 미종료 대여 & WAITING 대기 요청 있나 확인
+        if (itemMapper.existsActiveRentalOrWaitingQueue(id)) {
+            throw new BusinessException(ErrorCode.ITEM_IN_USE);
+        }
+
+        // 4. 상태 변경
+        int result = itemMapper.updateStatus(id, item.getStatus(), ItemStatus.DISPOSED);
+
+        if (result == 0) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_DISPOSABLE);
+        }
+
+        // 5. 폐기 이력 기록
+        int historyResult = itemMapper.insertStatusHistory(
+                id,
+                item.getStatus(),
+                ItemStatus.DISPOSED,
+                request.getReason(),
+                actorId
+        );
+
+        if (historyResult != 1) {
+            throw new IllegalStateException("물품 이력 기록에 실패했습니다.");
+        }
+
+        // 6. 폐기된 물품 응답
+        return ItemResponse.from(itemMapper.findById(id));
+    }
+
+    // blankToNull 메서드 이용 : 공백뿐인 검색어 & 분류명은 -> 조건 없음(null)으로 바꿔 조회
+    private List<ItemResponse> searchItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
+        return itemMapper.findItems(blankToNull(keyword), blankToNull(categoryName), status, visibleOnly)
+                .stream()
+                .map(ItemResponse::from)
+                .toList();
+    }
+
+    // blankToNull 메서드
+    private String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
 }

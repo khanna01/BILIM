@@ -25,7 +25,8 @@ public enum ErrorCode {
     INVALID_ITEM_STATUS(HttpStatus.BAD_REQUEST, "등록할 수 없는 물품 상태입니다."),
     DUPLICATE_MANAGEMENT_CODE(HttpStatus.CONFLICT, "이미 등록된 관리번호입니다."),
     ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "물품을 찾을 수 없습니다."),
-
+    ITEM_NOT_DISPOSABLE(HttpStatus.CONFLICT, "폐기할 수 없는 물품 상태입니다."),
+    ITEM_IN_USE(HttpStatus.CONFLICT, "진행 중인 대여나 대기 요청이 있어 폐기할 수 없습니다."),
     //
 
     ;

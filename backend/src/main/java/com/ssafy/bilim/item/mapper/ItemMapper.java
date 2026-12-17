@@ -5,6 +5,8 @@ import com.ssafy.bilim.item.domain.ItemStatus;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 @Mapper
 public interface ItemMapper {
     boolean existsByManagementCode(@Param("managementCode") String managementCode);
@@ -19,4 +21,25 @@ public interface ItemMapper {
                             @Param("actorId") Long actorId);
 
     Item findById(@Param("id") Long id);
+
+    List<Item> findItems(@Param("keyword") String keyword,
+                         @Param("categoryName") String categoryName,
+                         @Param("status") ItemStatus status,
+                         @Param("visibleOnly") boolean visibleOnly);
+
+    int updateInfo(@Param("id") Long id,
+                   @Param("name") String name,
+                   @Param("categoryName") String categoryName,
+                   @Param("description") String description);
+
+    // 물품 단건 조회 + lock
+    Item findByIdForUpdate(@Param("id") Long id);
+
+    // Active Rental(미종료 대여) 또는 Waiting Queue(대기 요청)이 있으면 true
+    boolean existsActiveRentalOrWaitingQueue(@Param("itemId") Long itemId);
+
+    // 상태 변경 - 현재 상태가 fromStatus인지를 확인해서 (그 사이에 변동이 없는지) toStatus로 변경
+    int updateStatus(@Param("id") Long id,
+                     @Param("fromStatus") ItemStatus fromStatus,
+                     @Param("toStatus") ItemStatus toStatus);
 }

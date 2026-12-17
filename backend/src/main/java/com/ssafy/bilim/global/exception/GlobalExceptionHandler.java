@@ -7,6 +7,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @Slf4j
 @RestControllerAdvice
@@ -32,6 +33,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleInvalidBody() {
+        return ResponseEntity.badRequest().body(ErrorResponse.from(ErrorCode.INVALID_INPUT));
+    }
+
+    // 타입 변환 실패 : query param 및 path variable (예: ?status=INVALID_STATUS, /items/invald_path_variable)
+    // /api/v1/items 및 /api/v1/admin/items 에서 물품 목록 조회 시, 잘못된 status값을 쿼리 파라미터로 넘겼을 때 500이 아닌 400 반환
+    // 글자를 enum으로 바꾸다 실패하면 Spring이 MethodArgumentTypeMismatchException 을 던짐 -> 처리 핸들러가 없으면 500으로 응답
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch() {
         return ResponseEntity.badRequest().body(ErrorResponse.from(ErrorCode.INVALID_INPUT));
     }
 
