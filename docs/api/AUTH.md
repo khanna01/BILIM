@@ -1,0 +1,104 @@
+# 인증 API 연동 가이드
+
+> 현재 적용하는 토큰 유효기간과 전달·갱신 정책은 추후 팀 협의에 따라 변경할 수 있습니다. 변경 시 서버 설정과 [로그인 세션 명세](../domain/DOMAIN_SPEC.md#로그인-세션loginsession), 이 문서를 함께 갱신합니다.
+
+| 작업 | 요청 | Authorization 헤더 | 성공 응답 |
+|---|---|---|---|
+| 로그인 | `POST /api/v1/auth/login` | 생략 | 200, 토큰 두 개 |
+| 토큰 갱신 | `POST /api/v1/auth/refresh` | **제외** | 200, 토큰 두 개 |
+| 현재 세션 로그아웃 | `POST /api/v1/auth/logout` | Bearer 필수 | 204, 본문 없음 |
+
+로그인과 갱신은 JSON 본문으로 요청하고 응답합니다. 인증 쿠키는 사용하지 않습니다. 아래 예시의 꺾쇠괄호 안에는 실제 요청에 사용할 값을 넣습니다.
+
+## 1. 로그인
+
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "member@example.com",
+  "password": "<비밀번호>"
+}
+```
+
+로그인할 때마다 별도 세션을 생성합니다. 같은 계정으로 다른 기기에서 로그인해도 기존 세션은 유지됩니다.
+
+로그인과 갱신이 성공하면 다음 형식으로 두 토큰을 받습니다.
+
+```json
+{
+  "accessToken": "<발급된 JWT>",
+  "refreshToken": "<발급된 랜덤 문자열>"
+}
+```
+
+| 토큰 | 유효기간 | 서버 환경변수(분) |
+|---|---|---|
+| Access Token | 발급 후 15분 | `JWT_ACCESS_EXPMIN=15` |
+| Refresh Token | 최초 로그인 후 7일 | `JWT_REFRESH_EXPMIN=10080` |
+
+서버는 [환경변수 예시](../../backend/.env.example)의 분 단위 값을 읽습니다. Refresh Token은 SHA-256 해시만 DB에 저장합니다. 비밀번호와 토큰 원문은 로그나 오류 보고서에 남기지 않습니다.
+
+## 2. 보호된 API 호출
+
+요청 헤더에 Access Token을 넣습니다.
+
+```http
+Authorization: Bearer <accessToken>
+```
+
+서버는 JWT 서명과 만료 시각, 세션 소유자와 유효 상태, 회원의 현재 상태를 확인합니다. 세션이 만료되거나 폐기되면 JWT에 유효시간이 남아 있어도 요청을 거절합니다.
+
+## 3. 토큰 갱신
+
+보호된 API가 `401 EXPIRED_ACCESS_TOKEN`을 반환하면 아래 요청을 보냅니다. **공통 요청 설정에서 자동으로 붙이는 Authorization 헤더도 제거하세요.** 만료된 Access Token을 함께 보내면 JWT 필터에서 401을 반환하므로 갱신이 진행되지 않습니다.
+
+```http
+POST /api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "<현재 Refresh Token>"
+}
+```
+
+1. 같은 세션에서 여러 요청이 동시에 만료 오류를 받아도 갱신 요청은 한 번만 보냅니다. 나머지 요청은 그 결과를 기다립니다.
+2. 성공하면 응답의 두 토큰을 함께 저장하고, 새 Access Token으로 원래 요청을 한 번만 재시도합니다.
+3. 교체된 Refresh Token은 즉시 무효화됩니다. 동일한 토큰으로 동시에 갱신하면 한 건만 성공합니다.
+4. 갱신 요청 자체가 401을 반환하면 다시 갱신을 시도하지 않습니다. 아래 오류 코드에 따라 처리합니다.
+
+갱신해도 세션 ID와 최초 만료 시각은 유지됩니다. 예를 들어 월요일 오전 9시에 로그인하고 금요일에 갱신하면 새 Refresh Token도 다음 월요일 오전 9시에 만료됩니다.
+
+## 4. 로그아웃과 전체 세션 폐기
+
+```http
+POST /api/v1/auth/logout
+Authorization: Bearer <accessToken>
+```
+
+요청 본문은 없습니다. 서버는 인증된 회원의 현재 세션만 폐기합니다. 성공하면 `204 No Content`를 반환하므로 JSON을 파싱하지 말고 해당 세션의 토큰 두 개를 클라이언트에서 제거합니다. 다른 기기의 세션은 유지됩니다.
+
+비밀번호 변경·재설정·회원 탈퇴 시에는 해당 회원의 모든 세션을 폐기하는 정책입니다. 백엔드에서 각 기능을 구현할 때 같은 트랜잭션 안에서 `LoginSessionService.revokeAllSessions(memberId)`를 호출합니다. 현재 공통 폐기 기능은 구현되어 있으며 각 회원 기능과의 연결은 후속 작업입니다.
+
+## 5. 오류 처리
+
+응답의 `code`로 처리 방식을 구분합니다. 아래는 Access Token이 만료된 경우의 응답입니다.
+
+```json
+{
+  "code": "EXPIRED_ACCESS_TOKEN",
+  "message": "만료된 액세스 토큰입니다."
+}
+```
+
+| HTTP | code | 권장 처리 |
+|---|---|---|
+| 400 | `INVALID_INPUT` | 필수값, 이메일 형식, JSON 본문을 확인합니다. |
+| 401 | `INVALID_CREDENTIALS` | 이메일 또는 비밀번호를 확인하도록 안내합니다. |
+| 401 | `UNAUTHORIZED` | 보호된 요청에 인증 정보가 누락됐는지 확인합니다. |
+| 401 | `EXPIRED_ACCESS_TOKEN` | 보호된 요청이면 갱신합니다. 갱신 요청에서 발생했다면 자동 첨부된 Authorization 헤더를 확인합니다. |
+| 401 | `INVALID_ACCESS_TOKEN` | Bearer 형식을 확인하고, 토큰이 유효하지 않으면 재로그인을 안내합니다. |
+| 401 | `INVALID_REFRESH_TOKEN` | 없는 토큰이거나 이미 교체된 토큰입니다. 다른 요청에서 갱신한 최신 토큰까지 지우지 않도록 주의합니다. 최신 토큰이 없으면 재로그인을 안내합니다. |
+| 401 | `INVALID_SESSION` | 만료·폐기된 세션 등으로 인증을 계속할 수 없습니다. 해당 세션의 인증 정보를 지우고 재로그인을 안내합니다. |
+| 500 | `INTERNAL_SERVER_ERROR` | 서버 오류를 안내합니다. 토큰 갱신을 반복하지 않습니다. |

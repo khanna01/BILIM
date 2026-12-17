@@ -37,6 +37,21 @@ class SignupErrorTest {
             }
             return 0;
         }
+
+        @Override
+        public Member findByEmail(String email) {
+            return null;
+        }
+
+        @Override
+        public Member findById(Long id) {
+            throw new AssertionError("회원가입 중 회원 ID 조회가 호출되었습니다.");
+        }
+
+        @Override
+        public Member findByIdForUpdate(Long id) {
+            throw new AssertionError("회원가입 중 회원 잠금 조회가 호출되었습니다.");
+        }
     };
 
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new MemberController(
