@@ -140,9 +140,9 @@ class LoginIntegrationTest {
         long sid = loginAndCheckSession(email);
         String token = jwt.createAccessToken(member.getId(), sid);
         var principal = authentication.authenticate(token);
-        assertEquals(member.getId(), principal.getMemberId());
-        assertEquals(sid, principal.getSessionId());
-        assertEquals(MemberRole.MEMBER, principal.getRole());
+        assertEquals(member.getId(), principal.memberId());
+        assertEquals(sid, principal.sessionId());
+        assertEquals(MemberRole.MEMBER, principal.role());
         assertInvalidSession(jwt.createAccessToken(member.getId() + 1, sid));
 
         db.update("UPDATE refresh_sessions SET revoked_at=UTC_TIMESTAMP(6) WHERE id=?", sid);
@@ -156,7 +156,7 @@ class LoginIntegrationTest {
         long sid = loginAndCheckSession(email);
         String token = jwt.createAccessToken(member.getId(), sid);
         db.update("UPDATE members SET status='SUSPENDED' WHERE id=?", member.getId());
-        assertEquals(member.getId(), authentication.authenticate(token).getMemberId());
+        assertEquals(member.getId(), authentication.authenticate(token).memberId());
         db.update("UPDATE members SET status='WITHDRAWN', withdrawn_at=UTC_TIMESTAMP() WHERE id=?",
                 member.getId());
         sqlSession.clearCache();
@@ -170,7 +170,7 @@ class LoginIntegrationTest {
         @GetMapping(PROTECTED)
         java.util.Map<String, Object> me(@AuthenticationPrincipal AuthenticatedMember member,
                 Authentication authentication) {
-            return java.util.Map.of("memberId", member.getMemberId(), "sessionId", member.getSessionId(),
+            return java.util.Map.of("memberId", member.memberId(), "sessionId", member.sessionId(),
                     "authority", authentication.getAuthorities().iterator().next().getAuthority());
         }
     }
