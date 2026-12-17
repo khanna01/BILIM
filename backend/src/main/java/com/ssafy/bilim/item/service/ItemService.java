@@ -5,6 +5,7 @@ import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
+import com.ssafy.bilim.item.dto.DisposeItemRequest;
 import com.ssafy.bilim.item.dto.ItemResponse;
 import com.ssafy.bilim.item.dto.UpdateItemRequest;
 import com.ssafy.bilim.item.mapper.ItemMapper;
@@ -123,6 +124,53 @@ public class ItemService {
         }
 
         // 수정된 값을 DB에서 다시 읽어 응답
+        return ItemResponse.from(itemMapper.findById(id));
+    }
+
+    // 물품 폐기
+    // AVAILABLE·REPAIR·LOST → DISPOSED
+    // 폐기 사유 & 처리 유저 기록
+    @Transactional
+    public ItemResponse dispose(Long id, DisposeItemRequest request, Long actorId) {
+
+        // 1. 물품 행 lock 조회
+        Item item = itemMapper.findByIdForUpdate(id);
+
+        if (item == null) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+
+        // 2. 폐기 가능한 상태인지 확인
+        if (!item.getStatus().isDisposable()) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_DISPOSABLE);
+        }
+
+        // 3. 미종료 대여 & WAITING 대기 요청 있나 확인
+        if (itemMapper.existsActiveRentalOrWaitingQueue(id)) {
+            throw new BusinessException(ErrorCode.ITEM_IN_USE);
+        }
+
+        // 4. 상태 변경
+        int result = itemMapper.updateStatus(id, item.getStatus(), ItemStatus.DISPOSED);
+
+        if (result == 0) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_DISPOSABLE);
+        }
+
+        // 5. 폐기 이력 기록
+        int historyResult = itemMapper.insertStatusHistory(
+                id,
+                item.getStatus(),
+                ItemStatus.DISPOSED,
+                request.getReason(),
+                actorId
+        );
+
+        if (historyResult != 1) {
+            throw new IllegalStateException("물품 이력 기록에 실패했습니다.");
+        }
+
+        // 6. 폐기된 물품 응답
         return ItemResponse.from(itemMapper.findById(id));
     }
 

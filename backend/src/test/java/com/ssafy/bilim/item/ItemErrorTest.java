@@ -51,6 +51,11 @@ class ItemErrorTest {
 
     private final List<Search> searches = new ArrayList<>();
 
+    // 가짜 Mapper가 받은 상태 변경 호출
+    private record StatusChange(Long id, ItemStatus fromStatus, ItemStatus toStatus) {}
+
+    private final List<StatusChange> statusChanges = new ArrayList<>();
+
     // 가짜 Mapper가 수정한 물품 (id → 수정 후 물품)
     private final Map<Long, Item> updatedItems = new HashMap<>();
 
@@ -105,6 +110,43 @@ class ItemErrorTest {
         public List<Item> findItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
             searches.add(new Search(keyword, categoryName, status, visibleOnly));
             return List.of(findById(1L));
+        }
+
+        // 폐기용 물품: 10 AVAILABLE, 11 REPAIR, 12 LOST, 13 RENTED, 14 DISPOSED,
+        // 15 LOST(대여 중 분실 — 미종료 대여 있음), 16 AVAILABLE(WAITING 대기열 있음), 17 AVAILABLE(그 사이 상태가 바뀜)
+        public Item findByIdForUpdate(Long id) {
+            ItemStatus status = switch (id.intValue()) {
+                case 10, 16, 17 -> ItemStatus.AVAILABLE;
+                case 11 -> ItemStatus.REPAIR;
+                case 12, 15 -> ItemStatus.LOST;
+                case 13 -> ItemStatus.RENTED;
+                case 14 -> ItemStatus.DISPOSED;
+                default -> null;
+            };
+            if (status == null) {
+                return findById(id);
+            }
+            Item item = new Item("전동드릴", null, "18V 충전식", "DR-" + id, status);
+            ReflectionTestUtils.setField(item, "id", id);
+            return item;
+        }
+
+        public boolean existsActiveRentalOrWaitingQueue(Long itemId) {
+            return itemId == 15L || itemId == 16L;
+        }
+
+        public int updateStatus(Long id, ItemStatus fromStatus, ItemStatus toStatus) {
+            if (id == 17L) {
+                return 0;
+            }
+            statusChanges.add(new StatusChange(id, fromStatus, toStatus));
+            // 바뀐 상태로 다시 읽히도록 저장
+            Item before = findByIdForUpdate(id);
+            Item after = new Item(before.getName(), before.getCategoryName(), before.getDescription(),
+                    before.getManagementCode(), toStatus);
+            ReflectionTestUtils.setField(after, "id", id);
+            updatedItems.put(id, after);
+            return 1;
         }
 
         // id 1~3만 수정 성공(1행), 그 외는 없는 물품(0행). 관리번호·상태는 원래 값 유지
@@ -352,6 +394,73 @@ class ItemErrorTest {
     @Test
     void updateMissingItemReturns404() throws Exception {
         update("99", "{\"name\":\"전동드릴\"}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
+    }
+    private ResultActions dispose(String id, String body) throws Exception {
+        return mvc.perform(post("/api/v1/admin/items/" + id + "/dispose")
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void disposableStatusesBecomeDisposedWithHistory() throws Exception {
+        // 10 AVAILABLE, 11 REPAIR, 12 LOST → DISPOSED, 사유는 앞뒤 공백 제거, 처리자는 로그인 관리자
+        String[][] cases = {{"10", "AVAILABLE"}, {"11", "REPAIR"}, {"12", "LOST"}};
+        for (String[] c : cases) {
+            dispose(c[0], "{\"reason\":\"  수리 불가 파손  \"}")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(Long.parseLong(c[0])))
+                    .andExpect(jsonPath("$.status").value("DISPOSED"));
+        }
+
+        assertEquals(List.of(
+                new StatusChange(10L, ItemStatus.AVAILABLE, ItemStatus.DISPOSED),
+                new StatusChange(11L, ItemStatus.REPAIR, ItemStatus.DISPOSED),
+                new StatusChange(12L, ItemStatus.LOST, ItemStatus.DISPOSED)), statusChanges);
+        assertEquals(List.of(
+                new History(10L, ItemStatus.AVAILABLE, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID),
+                new History(11L, ItemStatus.REPAIR, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID),
+                new History(12L, ItemStatus.LOST, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID)), histories);
+    }
+
+    @Test
+    void rentedOrDisposedItemCannotBeDisposed() throws Exception {
+        // 13 RENTED, 14 DISPOSED, 17 확인 뒤 그 사이 상태가 바뀜(UPDATE 0행)
+        for (String id : new String[]{"13", "14", "17"}) {
+            dispose(id, "{\"reason\":\"파손\"}")
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("ITEM_NOT_DISPOSABLE"))
+                    .andExpect(jsonPath("$.message").value("폐기할 수 없는 물품 상태입니다."));
+        }
+        assertTrue(histories.isEmpty());
+    }
+
+    @Test
+    void itemWithActiveRentalOrWaitingQueueCannotBeDisposed() throws Exception {
+        // 15 LOST(대여 중 분실 — 미종료 대여), 16 AVAILABLE(WAITING 대기열)
+        for (String id : new String[]{"15", "16"}) {
+            dispose(id, "{\"reason\":\"파손\"}")
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("ITEM_IN_USE"));
+        }
+        assertTrue(statusChanges.isEmpty());
+        assertTrue(histories.isEmpty());
+    }
+
+    @Test
+    void disposeWithoutValidReasonReturns400() throws Exception {
+        for (String body : new String[]{"", "{}", "{\"reason\":\"   \"}",
+                "{\"reason\":\"%s\"}".formatted("가".repeat(1001))}) {
+            dispose("10", body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+        assertTrue(statusChanges.isEmpty());
+    }
+
+    @Test
+    void disposeMissingItemReturns404() throws Exception {
+        dispose("99", "{\"reason\":\"파손\"}")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
     }

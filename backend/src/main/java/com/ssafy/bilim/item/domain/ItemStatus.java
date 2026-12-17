@@ -16,4 +16,8 @@ public enum ItemStatus {
     public boolean isHiddenFromMember() {
         return this == LOST || this == DISPOSED;
     }
+
+    public boolean isDisposable() {
+        return this == AVAILABLE || this == REPAIR || this == LOST;
+    }
 }

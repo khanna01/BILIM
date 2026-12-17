@@ -4,6 +4,7 @@ package com.ssafy.bilim.item.controller;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
+import com.ssafy.bilim.item.dto.DisposeItemRequest;
 import com.ssafy.bilim.item.dto.ItemResponse;
 import com.ssafy.bilim.item.dto.UpdateItemRequest;
 import com.ssafy.bilim.item.service.ItemService;
@@ -62,5 +63,14 @@ public class AdminItemController {
     public ItemResponse update(@PathVariable Long id,
                                @Valid @RequestBody UpdateItemRequest request) {
         return itemService.update(id, request);
+    }
+
+    // 물품 폐기
+    @Operation(summary = "물품 폐기")
+    @PostMapping("/{id}/dispose")
+    public ItemResponse dispose(@PathVariable Long id,
+                                @Valid @RequestBody DisposeItemRequest request,
+                                @AuthenticationPrincipal AuthenticatedMember member) {
+        return itemService.dispose(id, request, member.memberId());
     }
 }
