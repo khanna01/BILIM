@@ -10,6 +10,14 @@ body:
       placeholder: 회원이 대여 가능한 물품을 즉시 빌릴 수 있는 API를 구현합니다.
     validations:
       required: true
+  - type: input
+    id: wbs
+    attributes:
+      label: WBS
+      description: 노션 📊 WBS의 ID 칸 값 하나(예 3.1, x.y 형식). 적으면 이슈·PR 상태가 노션 WBS의 상태·스프린트·이슈 칸에 자동 반영됩니다. 한 이슈는 한 행에만 연결됩니다.
+      placeholder: "3.1"
+    validations:
+      required: false
   - type: textarea
     id: tasks
     attributes:

@@ -1,0 +1,208 @@
+package com.ssafy.bilim.item;
+
+import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.ssafy.bilim.global.exception.GlobalExceptionHandler;
+import com.ssafy.bilim.item.controller.ItemController;
+import com.ssafy.bilim.item.domain.Item;
+import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.mapper.ItemMapper;
+import com.ssafy.bilim.item.service.ItemService;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+// DB 없이 가짜 Mapper로 물품 등록·상세 조회 API의 응답과 오류 코드를 확인
+class ItemErrorTest {
+
+    // 가짜 Mapper가 받은 이력 기록 호출
+    private record History(Long itemId, ItemStatus fromStatus, ItemStatus toStatus, String reason, Long actorId) {}
+
+    private final List<Item> savedItems = new ArrayList<>();
+    private final List<History> histories = new ArrayList<>();
+
+    private final ItemMapper mapper = new ItemMapper() {
+        public boolean existsByManagementCode(String managementCode) {
+            return managementCode.equals("USED-01");
+        }
+
+        public int insert(Item item) {
+            // 사전 조회는 통과했지만 동시에 먼저 저장된 경우
+            if (item.getManagementCode().equals("RACE-01")) {
+                throw new DuplicateKeyException("Duplicate entry for key 'items.uq_management_code'");
+            }
+            if (item.getManagementCode().equals("FAIL-01")) {
+                return 0;
+            }
+            Long id = item.getManagementCode().equals("NOHIST-01") ? 8L : 7L;
+            ReflectionTestUtils.setField(item, "id", id);
+            savedItems.add(item);
+            return 1;
+        }
+
+        public int insertStatusHistory(Long itemId, ItemStatus fromStatus, ItemStatus toStatus,
+                                       String reason, Long actorId) {
+            if (itemId == 8L) {
+                return 0;
+            }
+            histories.add(new History(itemId, fromStatus, toStatus, reason, actorId));
+            return 1;
+        }
+
+        // id 1~3은 상태별 저장된 물품, 그 외는 없는 물품
+        public Item findById(Long id) {
+            ItemStatus status = switch (id.intValue()) {
+                case 1 -> ItemStatus.RENTED;
+                case 2 -> ItemStatus.LOST;
+                case 3 -> ItemStatus.DISPOSED;
+                default -> null;
+            };
+            if (status == null) {
+                return null;
+            }
+            Item item = new Item("전동드릴", null, "18V 충전식", "DR-0" + id, status);
+            ReflectionTestUtils.setField(item, "id", id);
+            return item;
+        }
+    };
+
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ItemController(new ItemService(mapper)))
+            .setControllerAdvice(new GlobalExceptionHandler()).build();
+
+    private ResultActions register(String body) throws Exception {
+        return mvc.perform(post("/api/v1/items").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private String request(String name, String managementCode, String status) {
+        return """
+                {"name":"%s","categoryName":"공구","description":"18V 충전식","managementCode":"%s","status":"%s"}
+                """.formatted(name, managementCode, status);
+    }
+
+    @Test
+    void successfulRegisterReturns201WithNormalizedCodeAndHistory() throws Exception {
+        String body = """
+                {"name":"전동드릴","categoryName":"   ","description":"18V 충전식","managementCode":" dr-01 ","status":"REPAIR"}
+                """;
+        register(body)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.name").value("전동드릴"))
+                .andExpect(jsonPath("$.categoryName").value(nullValue()))
+                .andExpect(jsonPath("$.description").value("18V 충전식"))
+                .andExpect(jsonPath("$.managementCode").value("DR-01"))
+                .andExpect(jsonPath("$.status").value("REPAIR"));
+
+        assertEquals(List.of(new History(7L, null, ItemStatus.REPAIR, "물품 등록", 1L)), histories);
+    }
+
+    @Test
+    void acceptsNameAndManagementCodeAtLimits() throws Exception {
+        String name = "가".repeat(200);
+        String code = "A".repeat(64);
+        register(request(name, code, "AVAILABLE"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value(name))
+                .andExpect(jsonPath("$.managementCode").value(code));
+    }
+
+    @Test
+    void rejectsNameAndManagementCodeOverLimits() throws Exception {
+        register(request("가".repeat(201), "DR-01", "AVAILABLE"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("물품 이름은 200자 이하로 입력해주세요."));
+        register(request("전동드릴", "A".repeat(65), "AVAILABLE"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("관리번호는 64자 이하로 입력해주세요."));
+    }
+
+    @Test
+    void rejectsNonAsciiOrSpacedManagementCode() throws Exception {
+        for (String code : new String[]{"관리-01", "DR 01"}) {
+            register(request("전동드릴", code, "AVAILABLE"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("관리번호에는 영문, 숫자, 특수문자만 사용할 수 있습니다."));
+        }
+    }
+
+    @Test
+    void invalidInputReturns400() throws Exception {
+        String missingStatus = """
+                {"name":"전동드릴","managementCode":"DR-01"}
+                """;
+        for (String body : new String[]{"", "{", "{}", missingStatus,
+                request(" ", "DR-01", "AVAILABLE"), request("전동드릴", " ", "AVAILABLE"),
+                request("전동드릴", "DR-01", "BROKEN")}) {
+            register(body).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                    .andExpect(jsonPath("$.message").isNotEmpty());
+        }
+        assertTrue(savedItems.isEmpty());
+    }
+
+    @Test
+    void nonInitialStatusReturns400() throws Exception {
+        for (String status : new String[]{"RENTED", "DISPOSED"}) {
+            register(request("전동드릴", "DR-01", status))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_ITEM_STATUS"))
+                    .andExpect(jsonPath("$.message").value("등록할 수 없는 물품 상태입니다."));
+        }
+        assertTrue(savedItems.isEmpty());
+    }
+
+    @Test
+    void bothDuplicatePathsReturn409() throws Exception {
+        for (String code : new String[]{" used-01 ", "RACE-01"}) {
+            register(request("전동드릴", code, "AVAILABLE"))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("DUPLICATE_MANAGEMENT_CODE"))
+                    .andExpect(jsonPath("$.message").value("이미 등록된 관리번호입니다."));
+        }
+        assertTrue(histories.isEmpty());
+    }
+
+    @Test
+    void visibleItemDetailReturns200() throws Exception {
+        mvc.perform(get("/api/v1/items/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("전동드릴"))
+                .andExpect(jsonPath("$.categoryName").value(nullValue()))
+                .andExpect(jsonPath("$.managementCode").value("DR-01"))
+                .andExpect(jsonPath("$.status").value("RENTED"));
+    }
+
+    @Test
+    void hiddenOrMissingItemDetailReturns404() throws Exception {
+        // 2: LOST, 3: DISPOSED, 99: 없는 물품 — 회원에게는 모두 같은 404
+        for (String id : new String[]{"2", "3", "99"}) {
+            mvc.perform(get("/api/v1/items/" + id))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"))
+                    .andExpect(jsonPath("$.message").value("물품을 찾을 수 없습니다."));
+        }
+    }
+
+    @Test
+    void failedInsertOrHistoryReturns500() throws Exception {
+        for (String code : new String[]{"FAIL-01", "NOHIST-01"}) {
+            register(request("전동드릴", code, "AVAILABLE"))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
+        }
+        assertTrue(histories.isEmpty());
+    }
+}
