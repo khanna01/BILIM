@@ -5,12 +5,15 @@ name: Notion WBS 동기화
 on:
   issues:
     types: [opened, edited, closed, reopened, deleted, milestoned, demilestoned]
-  # pull_request_target: PR 이벤트여도 항상 main 브랜치의 이 파일·스크립트로 돈다.
-  # 그래서 리뷰 전 PR이 고친 스크립트가 NOTION_TOKEN을 들고 실행되는 일이 없고, 충돌 난 PR에서도 돈다.
-  # ⚠ 이 워크플로에서 PR 쪽 코드(head ref·merge ref)를 checkout하거나 실행하는 줄을 절대 추가하지 않는다.
+  # PR 이벤트는 두 단계로 받는다 (GitHub은 공개 레포의 pull_request_target을 기본 정책으로 막는다 — #10 startup_failure).
+  #   ① notion-wbs-pr-signal.yml 이 pull_request로 돈다 — secret 없이 아무것도 하지 않는 「신호」 워크플로
+  #   ② 그 실행이 끝나면 workflow_run으로 이 워크플로가 돈다 — 항상 main 브랜치의 이 파일·스크립트로, secret과 함께
+  # 그래서 리뷰 전 PR이 고친 스크립트가 NOTION_TOKEN을 들고 실행되는 일이 없다.
+  # ⚠ 이 워크플로에서 PR 쪽 코드(head ref)를 checkout하거나, 신호 실행의 artifact를 내려받아 실행하는 줄을 절대 추가하지 않는다.
   #   그 순간 공개 레포의 아무 포크 PR이 노션 토큰을 쓸 수 있게 된다. PR 제목·본문은 스크립트가 API로 읽기만 한다.
-  pull_request_target:
-    types: [opened, edited, closed, reopened]
+  workflow_run:
+    workflows: ['Notion WBS 동기화 신호 (PR)']
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -35,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # ref를 지정하지 않으면 pull_request_target에서도 기본 브랜치(main)를 받는다.
+      # ref를 지정하지 않으면 issues·workflow_run·workflow_dispatch 모두 기본 브랜치(main)를 받는다.
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

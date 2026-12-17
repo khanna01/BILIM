@@ -1,0 +1,17 @@
+# PR이 열리고·고쳐지고·닫히면 「Notion WBS 동기화」를 깨우기 위한 신호 워크플로.
+# 이 워크플로는 secret도 권한도 쓰지 않고 아무것도 하지 않는다. 끝나면 notion-wbs-sync.yml 이 workflow_run으로
+# main 브랜치 코드로 돌며 전체를 다시 맞춘다. 이유는 notion-wbs-sync.yml 의 on: 주석 참고.
+name: Notion WBS 동기화 신호 (PR)
+
+on:
+  pull_request:
+    types: [opened, edited, closed, reopened]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: echo "PR 변경을 감지했습니다. 「Notion WBS 동기화」가 이어서 돕니다."
