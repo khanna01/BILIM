@@ -26,4 +26,9 @@ public interface ItemMapper {
                          @Param("categoryName") String categoryName,
                          @Param("status") ItemStatus status,
                          @Param("visibleOnly") boolean visibleOnly);
+
+    int updateInfo(@Param("id") Long id,
+                   @Param("name") String name,
+                   @Param("categoryName") String categoryName,
+                   @Param("description") String description);
 }

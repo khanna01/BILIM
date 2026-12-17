@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,7 +19,9 @@ import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.item.service.ItemService;
 import com.ssafy.bilim.member.domain.MemberRole;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +50,9 @@ class ItemErrorTest {
     private record Search(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {}
 
     private final List<Search> searches = new ArrayList<>();
+
+    // 가짜 Mapper가 수정한 물품 (id → 수정 후 물품)
+    private final Map<Long, Item> updatedItems = new HashMap<>();
 
     private final ItemMapper mapper = new ItemMapper() {
         public boolean existsByManagementCode(String managementCode) {
@@ -78,6 +84,9 @@ class ItemErrorTest {
 
         // id 1~3은 상태별 저장된 물품, 그 외는 없는 물품
         public Item findById(Long id) {
+            if (updatedItems.containsKey(id)) {
+                return updatedItems.get(id);
+            }
             ItemStatus status = switch (id.intValue()) {
                 case 1 -> ItemStatus.RENTED;
                 case 2 -> ItemStatus.LOST;
@@ -96,6 +105,18 @@ class ItemErrorTest {
         public List<Item> findItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
             searches.add(new Search(keyword, categoryName, status, visibleOnly));
             return List.of(findById(1L));
+        }
+
+        // id 1~3만 수정 성공(1행), 그 외는 없는 물품(0행). 관리번호·상태는 원래 값 유지
+        public int updateInfo(Long id, String name, String categoryName, String description) {
+            Item before = findById(id);
+            if (before == null) {
+                return 0;
+            }
+            Item after = new Item(name, categoryName, description, before.getManagementCode(), before.getStatus());
+            ReflectionTestUtils.setField(after, "id", id);
+            updatedItems.put(id, after);
+            return 1;
         }
     };
 
@@ -294,6 +315,43 @@ class ItemErrorTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DISPOSED"));
         mvc.perform(get("/api/v1/admin/items/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
+    }
+    private ResultActions update(String id, String body) throws Exception {
+        return mvc.perform(put("/api/v1/admin/items/" + id).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void updateChangesOnlyNameCategoryAndDescription() throws Exception {
+        // 관리번호·상태를 같이 보내도 무시되고, 공백 분류명은 미분류(null)
+        String body = """
+                {"name":"충전 드릴","categoryName":"  ","description":"배터리 2개","managementCode":"HACK-99","status":"AVAILABLE"}
+                """;
+        update("2", body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(2))
+                .andExpect(jsonPath("$.name").value("충전 드릴"))
+                .andExpect(jsonPath("$.categoryName").value(nullValue()))
+                .andExpect(jsonPath("$.description").value("배터리 2개"))
+                .andExpect(jsonPath("$.managementCode").value("DR-02"))
+                .andExpect(jsonPath("$.status").value("LOST"));
+    }
+
+    @Test
+    void updateWithInvalidInputReturns400() throws Exception {
+        for (String body : new String[]{"", "{}", "{\"name\":\" \"}",
+                "{\"name\":\"%s\"}".formatted("가".repeat(201))}) {
+            update("1", body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+        assertTrue(updatedItems.isEmpty());
+    }
+
+    @Test
+    void updateMissingItemReturns404() throws Exception {
+        update("99", "{\"name\":\"전동드릴\"}")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
     }

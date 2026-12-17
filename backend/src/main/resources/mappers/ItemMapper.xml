@@ -93,4 +93,13 @@
         </where>
         ORDER BY id DESC
     </select>
+
+    <!-- 물품 정보 수정 (이름, 분류명, 설명만 수정 가능 / 관리번호 및 상태는 수정 불가)  -->
+    <update id="updateInfo">
+        UPDATE items
+        SET name = #{name},
+            category_name = #{categoryName},
+            description = #{description}
+        WHERE id = #{id}
+    </update>
 </mapper>

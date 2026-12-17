@@ -6,6 +6,7 @@ import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.ItemResponse;
+import com.ssafy.bilim.item.dto.UpdateItemRequest;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -105,6 +106,24 @@ public class ItemService {
         }
 
         return ItemResponse.from(item);
+    }
+
+    // 물품 정보 수정
+    @Transactional
+    public ItemResponse update(Long id, UpdateItemRequest request) {
+        int result = itemMapper.updateInfo(
+                id,
+                request.getName(),
+                request.getCategoryName(),
+                request.getDescription()
+        );
+
+        if (result == 0) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+
+        // 수정된 값을 DB에서 다시 읽어 응답
+        return ItemResponse.from(itemMapper.findById(id));
     }
 
     // blankToNull 메서드 이용 : 공백뿐인 검색어 & 분류명은 -> 조건 없음(null)으로 바꿔 조회

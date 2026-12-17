@@ -5,6 +5,7 @@ import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.ItemResponse;
+import com.ssafy.bilim.item.dto.UpdateItemRequest;
 import com.ssafy.bilim.item.service.ItemService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -14,6 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -52,5 +54,13 @@ public class AdminItemController {
     @GetMapping("/{id}")
     public ItemResponse getItem(@PathVariable Long id) {
         return itemService.getItemForAdmin(id);
+    }
+
+    // 물품 정보 수정
+    @Operation(summary = "물품 정보 수정")
+    @PutMapping("/{id}")
+    public ItemResponse update(@PathVariable Long id,
+                               @Valid @RequestBody UpdateItemRequest request) {
+        return itemService.update(id, request);
     }
 }
