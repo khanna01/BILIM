@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "인증", description = "로그인, 토큰 갱신 및 로그아웃 API")
 @RestController
-@RequestMapping("api/v1/auth")
+@RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
@@ -46,6 +46,6 @@ public class AuthController {
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@AuthenticationPrincipal AuthenticatedMember member) {
-        authService.logout(member.getMemberId(), member.getSessionId());
+        authService.logout(member.memberId(), member.sessionId());
     }
 }

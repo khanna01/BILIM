@@ -69,8 +69,8 @@ class AccessControlTest {
 
         @PostMapping({ADMIN, RENTALS, RENTALS + "/1", COMMON})
         Map<String, Object> me(@AuthenticationPrincipal AuthenticatedMember member) {
-            return Map.of("memberId", member.getMemberId(), "sessionId", member.getSessionId(),
-                    "role", member.getRole());
+            return Map.of("memberId", member.memberId(), "sessionId", member.sessionId(),
+                    "role", member.role());
         }
     }
 

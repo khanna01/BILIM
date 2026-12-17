@@ -35,20 +35,22 @@
 
 ## 인증 회원과 조회 대상 구분
 
-필터는 JWT와 로그인 세션을 검증하고 DB의 현재 회원 권한을 사용한다. Controller에서는 `@AuthenticationPrincipal AuthenticatedMember member`로 받아 `getMemberId()`, `getRole()`, `getSessionId()`를 사용한다. 요청 본문·쿼리의 회원 ID, 세션 ID, 역할로 로그인 정보를 덮어쓰지 않는다.
+인증 요청마다 JWT와 로그인 세션을 검증하고 DB에서 회원의 현재 역할을 조회한다. 따라서 관리자 권한을 회수하면 기존 Access Token으로 요청해도 다음 인증 요청부터 변경된 권한이 적용된다.
+
+Controller에서는 `@AuthenticationPrincipal AuthenticatedMember member`로 인증 정보를 받는다. `AuthenticatedMember`는 Java record이므로 회원 ID는 `member.memberId()`, 세션 ID는 `member.sessionId()`, 역할은 `member.role()`로 읽는다. 요청 본문이나 쿼리로 받은 값으로 인증 정보를 덮어쓰지 않는다.
 
 아래는 연동 예시다. DTO와 메서드 이름은 기능별로 정한다.
 
 ```java
 @GetMapping("/api/v1/members/me")
 public MemberResponse me(@AuthenticationPrincipal AuthenticatedMember member) {
-    return memberService.getMyInfo(member.getMemberId());
+    return memberService.getMyInfo(member.memberId());
 }
 
 @GetMapping("/api/v1/rentals/{rentalId}")
 public RentalResponse detail(@PathVariable Long rentalId,
         @AuthenticationPrincipal AuthenticatedMember member) {
-    return rentalService.getMine(rentalId, member.getMemberId());
+    return rentalService.getMine(rentalId, member.memberId());
 }
 ```
 
@@ -84,6 +86,9 @@ public RentalResponse getMine(Long rentalId, Long memberId) {
 | 403 | 인증된 사용자의 역할 부족. 공통 응답은 `{"code":"FORBIDDEN","message":"접근 권한이 없습니다."}` |
 | 404 | 대상 없음. 개인 기록은 타인 소유도 같은 응답으로 처리하는 방안을 권장 |
 | 409 | 이미 대여 중인 물품, 처리 완료된 신청 등 상태 충돌. 기능별 오류 코드 사용 |
+| 500 | 인증 중 DB 연결 실패 등 서버 오류. 공통 오류 코드 `INTERNAL_SERVER_ERROR` 반환 |
+
+JWT 필터는 인증 중 발생한 DB 예외를 `HandlerExceptionResolver`를 통해 `GlobalExceptionHandler`에 전달한다. 프론트엔드는 500 응답을 받았을 때 토큰을 갱신하거나 저장된 토큰을 삭제하지 않는다.
 
 브라우저의 CORS 거절도 403일 수 있다. 역할 부족 응답과 구분한다. 업무 조건 실패를 토큰 갱신으로 처리하지 않는다.
 

@@ -5,6 +5,7 @@ import com.ssafy.bilim.global.security.JwtAccessDeniedHandler;
 import com.ssafy.bilim.global.security.JwtAuthenticationEntryPoint;
 import com.ssafy.bilim.global.security.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -15,6 +16,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -38,15 +40,18 @@ public class SecurityConfig {
                                                    AuthenticationService authenticationService,
                                                    JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
                                                    JwtAccessDeniedHandler jwtAccessDeniedHandler,
-                                                   CorsConfigurationSource corsConfigurationSource) throws Exception {
+                                                   CorsConfigurationSource corsConfigurationSource,
+                                                   @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                // 1. 공개 API
+                // Swagger 접근 허용
                 .requestMatchers(
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/v3/api-docs/**"
                 ).permitAll()
+
+                // 회원가입 및 로그인 접근 허용
                 .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
@@ -76,7 +81,7 @@ public class SecurityConfig {
                 .accessDeniedHandler(jwtAccessDeniedHandler));
 
         // 접근 권한 검사 전에 JWT 기반 사용자 인증을 처리하도록 필터 등록
-        var jwtFilter = new JwtAuthenticationFilter(authenticationService, jwtAuthenticationEntryPoint);
+        var jwtFilter = new JwtAuthenticationFilter(authenticationService, jwtAuthenticationEntryPoint, exceptionResolver);
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

@@ -51,7 +51,7 @@ class OwnershipTest {
         @GetMapping("/api/v1/rentals/{rentalId}")
         ResponseEntity<?> detail(@PathVariable("rentalId") long rentalId,
                 @AuthenticationPrincipal AuthenticatedMember member) {
-            var rental = service.findMine(rentalId, member.getMemberId());
+            var rental = service.findMine(rentalId, member.memberId());
             if (rental.isEmpty()) {
                 return ResponseEntity.status(404)
                         .body(new ErrorResponse("RENTAL_NOT_FOUND", "대여 기록을 찾을 수 없습니다."));
