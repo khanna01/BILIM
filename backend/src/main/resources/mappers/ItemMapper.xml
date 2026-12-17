@@ -60,4 +60,37 @@
         FROM items
         WHERE id = #{id}
     </select>
+
+    <!-- 물품 목록 조회 -->
+    <select id="findItems" resultType="com.ssafy.bilim.item.domain.Item">
+            SELECT
+                id,
+                name,
+                category_name,
+                description,
+                management_code,
+                status,
+                created_at,
+                updated_at
+            FROM items
+        <where>
+            <!-- 회원 목록 GET /api/v1/items -> visibleOnly = true (분실 & 폐기 제외 조회) -->
+            <!-- 관리자 목록 GET /api/v1/admin/items -> visibleOnly = false (모든 상태 조회)  -->
+            <if test="visibleOnly">
+                status IN ('AVAILABLE', 'RENTED', 'REPAIR')
+            </if>
+
+            <!-- 검색 조건의 경우 -> 값이 있을 때만 반영 -->
+            <if test="keyword != null">
+                AND name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="categoryName != null">
+                AND category_name = #{categoryName}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY id DESC
+    </select>
 </mapper>

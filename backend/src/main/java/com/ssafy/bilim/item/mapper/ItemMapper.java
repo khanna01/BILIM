@@ -5,6 +5,8 @@ import com.ssafy.bilim.item.domain.ItemStatus;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 @Mapper
 public interface ItemMapper {
     boolean existsByManagementCode(@Param("managementCode") String managementCode);
@@ -19,4 +21,9 @@ public interface ItemMapper {
                             @Param("actorId") Long actorId);
 
     Item findById(@Param("id") Long id);
+
+    List<Item> findItems(@Param("keyword") String keyword,
+                         @Param("categoryName") String categoryName,
+                         @Param("status") ItemStatus status,
+                         @Param("visibleOnly") boolean visibleOnly);
 }

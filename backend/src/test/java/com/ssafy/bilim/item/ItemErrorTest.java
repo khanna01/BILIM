@@ -9,22 +9,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.bilim.global.exception.GlobalExceptionHandler;
+import com.ssafy.bilim.global.security.AuthenticatedMember;
+import com.ssafy.bilim.item.controller.AdminItemController;
 import com.ssafy.bilim.item.controller.ItemController;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.item.service.ItemService;
+import com.ssafy.bilim.member.domain.MemberRole;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-// DB 없이 가짜 Mapper로 물품 등록·상세 조회 API의 응답과 오류 코드를 확인
+// DB 없이 가짜 Mapper로 물품 API(회원·관리자)의 응답과 오류 코드를 확인
+// 보안 필터 없이 컨트롤러만 띄우므로 권한 검사(/api/v1/admin/** → ADMIN)는 AccessControlTest 몫
 class ItemErrorTest {
 
     // 가짜 Mapper가 받은 이력 기록 호출
@@ -32,6 +42,11 @@ class ItemErrorTest {
 
     private final List<Item> savedItems = new ArrayList<>();
     private final List<History> histories = new ArrayList<>();
+
+    // 가짜 Mapper가 받은 목록 검색 조건
+    private record Search(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {}
+
+    private final List<Search> searches = new ArrayList<>();
 
     private final ItemMapper mapper = new ItemMapper() {
         public boolean existsByManagementCode(String managementCode) {
@@ -76,13 +91,39 @@ class ItemErrorTest {
             ReflectionTestUtils.setField(item, "id", id);
             return item;
         }
+
+        // 받은 검색 조건을 기록하고 id 1번 물품 하나를 돌려줌
+        public List<Item> findItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
+            searches.add(new Search(keyword, categoryName, status, visibleOnly));
+            return List.of(findById(1L));
+        }
     };
 
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ItemController(new ItemService(mapper)))
+    // 로그인한 관리자 (처리자 id가 상수 1이 아니라 로그인 회원 id로 넘어가는지 보려고 5로 둠)
+    private static final Long ADMIN_ID = 5L;
+
+    private final ItemService service = new ItemService(mapper);
+
+    // @AuthenticationPrincipal이 SecurityContext의 로그인 회원을 꺼내도록 resolver 등록
+    private final MockMvc mvc = MockMvcBuilders
+            .standaloneSetup(new ItemController(service), new AdminItemController(service))
+            .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
             .setControllerAdvice(new GlobalExceptionHandler()).build();
 
+    @BeforeEach
+    void loginAsAdmin() {
+        AuthenticatedMember admin = new AuthenticatedMember(ADMIN_ID, 1L, MemberRole.ADMIN);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                admin, null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+    }
+
+    @AfterEach
+    void logout() {
+        SecurityContextHolder.clearContext();
+    }
+
     private ResultActions register(String body) throws Exception {
-        return mvc.perform(post("/api/v1/items").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(post("/api/v1/admin/items").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private String request(String name, String managementCode, String status) {
@@ -105,7 +146,7 @@ class ItemErrorTest {
                 .andExpect(jsonPath("$.managementCode").value("DR-01"))
                 .andExpect(jsonPath("$.status").value("REPAIR"));
 
-        assertEquals(List.of(new History(7L, null, ItemStatus.REPAIR, "물품 등록", 1L)), histories);
+        assertEquals(List.of(new History(7L, null, ItemStatus.REPAIR, "물품 등록", ADMIN_ID)), histories);
     }
 
     @Test
@@ -204,5 +245,56 @@ class ItemErrorTest {
                     .andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"));
         }
         assertTrue(histories.isEmpty());
+    }
+    @Test
+    void oldRegisterPathIsNoLongerAvailable() throws Exception {
+        // 등록은 /api/v1/admin/items로 이동 — 회원 경로에는 GET만 남음
+        mvc.perform(post("/api/v1/items").contentType(MediaType.APPLICATION_JSON)
+                        .content(request("전동드릴", "DR-01", "AVAILABLE")))
+                .andExpect(status().isMethodNotAllowed());
+        assertTrue(savedItems.isEmpty());
+    }
+
+    @Test
+    void memberListUsesVisibleOnlyAndBlankConditionsBecomeNull() throws Exception {
+        mvc.perform(get("/api/v1/items").param("keyword", "   ").param("categoryName", " 공구 ")
+                        .param("status", "RENTED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].status").value("RENTED"));
+
+        assertEquals(List.of(new Search(null, "공구", ItemStatus.RENTED, true)), searches);
+    }
+
+    @Test
+    void adminListShowsAllStatusesWithoutConditions() throws Exception {
+        mvc.perform(get("/api/v1/admin/items"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1));
+
+        assertEquals(List.of(new Search(null, null, null, false)), searches);
+    }
+
+    @Test
+    void unknownStatusFilterReturns400() throws Exception {
+        for (String path : new String[]{"/api/v1/items", "/api/v1/admin/items"}) {
+            mvc.perform(get(path).param("status", "BROKEN"))
+                    .andExpect(status().isBadRequest());
+        }
+        assertTrue(searches.isEmpty());
+    }
+
+    @Test
+    void adminDetailShowsHiddenStatusesButMissingIs404() throws Exception {
+        // 2: LOST, 3: DISPOSED — 회원에게는 404였지만 관리자에게는 보임
+        mvc.perform(get("/api/v1/admin/items/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("LOST"));
+        mvc.perform(get("/api/v1/admin/items/3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DISPOSED"));
+        mvc.perform(get("/api/v1/admin/items/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
     }
 }

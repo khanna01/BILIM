@@ -1,0 +1,56 @@
+package com.ssafy.bilim.item.controller;
+
+
+import com.ssafy.bilim.global.security.AuthenticatedMember;
+import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.CreateItemRequest;
+import com.ssafy.bilim.item.dto.ItemResponse;
+import com.ssafy.bilim.item.service.ItemService;
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/admin/items")
+@RequiredArgsConstructor
+public class AdminItemController {
+
+    private final ItemService itemService;
+
+    // 물품 등록 (관리자용)
+    @Operation(summary = "물품 등록")
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ItemResponse register(@Valid @RequestBody CreateItemRequest request,
+                                 @AuthenticationPrincipal AuthenticatedMember member) {
+        return itemService.register(request, member.memberId());
+    }
+
+    // 물품 목록 조회 (관리자용)
+    @Operation(summary = "물품 목록 조회 (관리자)")
+    @GetMapping
+    public List<ItemResponse> getItems(@RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false) String categoryName,
+                                       @RequestParam(required = false) ItemStatus status) {
+        return itemService.getItemsForAdmin(keyword, categoryName, status);
+    }
+
+    // 물품 상세 조회 (관리자용)
+    @Operation(summary = "물품 상세 조회 (관리자)")
+    @GetMapping("/{id}")
+    public ItemResponse getItem(@PathVariable Long id) {
+        return itemService.getItemForAdmin(id);
+    }
+}

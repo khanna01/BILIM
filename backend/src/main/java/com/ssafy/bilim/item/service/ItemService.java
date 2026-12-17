@@ -3,6 +3,7 @@ package com.ssafy.bilim.item.service;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.Item;
+import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.ItemResponse;
 import com.ssafy.bilim.item.mapper.ItemMapper;
@@ -10,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -82,4 +85,42 @@ public class ItemService {
 
         return ItemResponse.from(item);
     }
+
+    // 회원용 물품 목록 (LOST, DISPOSED 제외)
+    public List<ItemResponse> getItems(String keyword, String categoryName, ItemStatus status) {
+        return searchItems(keyword, categoryName, status, true);
+    }
+
+    // 관리자용 물품 목록 (LOST, DISPOSED 포함 전체 상태)
+    public List<ItemResponse> getItemsForAdmin(String keyword, String categoryName, ItemStatus status) {
+        return searchItems(keyword, categoryName, status, false);
+    }
+
+    // 관리자용 물품 상세
+    public ItemResponse getItemForAdmin(Long id) {
+        Item item = itemMapper.findById(id);
+
+        if (item == null) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+
+        return ItemResponse.from(item);
+    }
+
+    // blankToNull 메서드 이용 : 공백뿐인 검색어 & 분류명은 -> 조건 없음(null)으로 바꿔 조회
+    private List<ItemResponse> searchItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
+        return itemMapper.findItems(blankToNull(keyword), blankToNull(categoryName), status, visibleOnly)
+                .stream()
+                .map(ItemResponse::from)
+                .toList();
+    }
+
+    // blankToNull 메서드
+    private String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
 }
