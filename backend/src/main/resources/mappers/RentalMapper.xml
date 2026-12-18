@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.rental.mapper.RentalMapper">
+
+    <select id="existsOverdueRental" resultType="int">
+        SELECT EXISTS (
+            SELECT 1
+            FROM rentals r
+            WHERE r.member_id = #{memberId}
+            AND r.returned_at IS NULL
+            AND r.due_at &lt; #{now}
+            AND NOT EXISTS (
+                SELECT 1
+                FROM return_requests rr
+                WHERE rr.rental_id = r.id
+                AND rr.status = 'PENDING'
+                AND rr.requested_at &lt;= r.due_at
+            )
+        )
+    </select>
+
+    <select id="existsActiveRentalByItemId" resultType="int">
+        SELECT EXISTS (
+            SELECT 1
+            FROM rentals
+            WHERE item_id = #{itemId}
+            AND returned_at IS NULL
+        )
+    </select>
+</mapper>

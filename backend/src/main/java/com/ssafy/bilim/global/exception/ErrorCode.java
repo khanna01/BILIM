@@ -27,7 +27,12 @@ public enum ErrorCode {
     ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "물품을 찾을 수 없습니다."),
     ITEM_NOT_DISPOSABLE(HttpStatus.CONFLICT, "폐기할 수 없는 물품 상태입니다."),
     ITEM_IN_USE(HttpStatus.CONFLICT, "진행 중인 대여나 대기 요청이 있어 폐기할 수 없습니다."),
-    //
+
+    // 대여
+    MEMBER_NOT_RENTABLE(HttpStatus.FORBIDDEN,"대여가 불가능한 회원입니다."),
+    OVERDUE_RENTAL_EXISTS(HttpStatus.CONFLICT,"연체 중인 물품이 있어 대여할 수 없습니다."),
+    ITEM_NOT_AVAILABLE(HttpStatus.CONFLICT,"대여 가능한 상태의 물품이 아닙니다."),
+    ACTIVE_RENTAL_EXISTS(HttpStatus.CONFLICT,"이미 대여 중인 물품입니다."),
 
     ;
 
