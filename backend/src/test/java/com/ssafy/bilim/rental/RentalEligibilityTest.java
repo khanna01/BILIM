@@ -53,7 +53,7 @@ class RentalEligibilityTest {
         mapper = session.getMapper(RentalMapper.class);
         validator = new RentalValidator(mapper);
         try (var sql = session.getConnection().createStatement()) {
-            sql.execute("CREATE TABLE rentals(id BIGINT PRIMARY KEY, member_id BIGINT, item_id BIGINT, due_at TIMESTAMP, returned_at TIMESTAMP)");
+            sql.execute("CREATE TABLE rentals(id BIGINT AUTO_INCREMENT PRIMARY KEY, member_id BIGINT, item_id BIGINT, due_at TIMESTAMP, returned_at TIMESTAMP, rental_days INT, item_name_snapshot VARCHAR(200), management_code_snapshot VARCHAR(64), rented_at TIMESTAMP)");
             sql.execute("CREATE TABLE return_requests(rental_id BIGINT, status VARCHAR(20), requested_at TIMESTAMP)");
         }
     }
@@ -64,7 +64,7 @@ class RentalEligibilityTest {
     }
 
     private void addRental(LocalDateTime due) throws Exception {
-        try (var sql = session.getConnection().prepareStatement("INSERT INTO rentals VALUES (1, 10, 20, ?, NULL)")) {
+        try (var sql = session.getConnection().prepareStatement("INSERT INTO rentals (id, member_id, item_id, due_at, returned_at) VALUES (1, 10, 20, ?, NULL)")) {
             sql.setObject(1, due);
             sql.executeUpdate();
         }
@@ -153,11 +153,37 @@ class RentalEligibilityTest {
     void onlyMatchingOpenRentalCounts() throws Exception {
         addRental(LocalDateTime.now(ZoneOffset.UTC).minusDays(1));
         try (var sql = session.getConnection().createStatement()) {
-            sql.execute("INSERT INTO rentals VALUES (2, 10, 21, '2025-01-01', NULL), (3, 10, 22, '2025-01-01', '2025-01-02')");
+            sql.execute("INSERT INTO rentals (id, member_id, item_id, due_at, returned_at) VALUES (2, 10, 21, '2025-01-01', NULL), (3, 10, 22, '2025-01-01', '2025-01-02')");
             sql.execute("INSERT INTO return_requests VALUES (2, 'PENDING', '2024-12-31')");
         }
         rejects(ErrorCode.OVERDUE_RENTAL_EXISTS, () -> validator.validateOverdue(10L));
         assertEquals(0, mapper.existsActiveRentalByItemId(22L));
         assertEquals(0, mapper.existsOverdueRental(10L, LocalDateTime.of(2025, 1, 3, 0, 0)));
+    }
+
+    @Test
+    void historyUsesGeneratedRentalIdAndSuppliedValues() throws Exception {
+        var rental = new Rental(10L, 20L, 3, "우산", "A01", DUE.minusDays(3));
+        try (var sql = session.getConnection().createStatement()) {
+            sql.execute("""
+                CREATE TABLE item_status_history (
+                    item_id BIGINT, from_status VARCHAR(16), to_status VARCHAR(16),
+                    reason VARCHAR(1000), actor_id BIGINT, rental_id BIGINT REFERENCES rentals(id)
+                )
+                """);
+            assertEquals(1, mapper.insertRental(rental));
+            assertNotNull(rental.getId());
+            assertEquals(1, mapper.insertRentalStatusHistory(
+                    rental, ItemStatus.AVAILABLE, ItemStatus.RENTED, "대여 이력 테스트"));
+            try (var row = sql.executeQuery("SELECT * FROM item_status_history")) {
+                assertTrue(row.next());
+                assertEquals(rental.getId(), row.getLong("rental_id"));
+                assertEquals(20L, row.getLong("item_id"));
+                assertEquals(10L, row.getLong("actor_id"));
+                assertEquals("AVAILABLE", row.getString("from_status"));
+                assertEquals("RENTED", row.getString("to_status"));
+                assertEquals("대여 이력 테스트", row.getString("reason"));
+            }
+        }
     }
 }

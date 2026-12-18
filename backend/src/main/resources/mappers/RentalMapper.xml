@@ -29,4 +29,43 @@
             AND returned_at IS NULL
         )
     </select>
+
+    <insert id="insertRental" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO rentals
+        (
+            member_id,
+            item_id,
+            rental_days,
+            item_name_snapshot,
+            management_code_snapshot,
+            rented_at,
+            due_at
+        ) VALUES (
+            #{memberId},
+            #{itemId},
+            #{rentalDays},
+            #{itemNameSnapshot},
+            #{managementCodeSnapshot},
+            #{rentedAt},
+            #{dueAt}
+        )
+    </insert>
+
+    <insert id="insertRentalStatusHistory">
+        INSERT INTO item_status_history (
+            item_id,
+            from_status,
+            to_status,
+            reason,
+            actor_id,
+            rental_id
+        ) VALUES (
+            #{rental.itemId},
+            #{fromStatus},
+            #{toStatus},
+            #{reason},
+            #{rental.memberId},
+            #{rental.id}
+        )
+    </insert>
 </mapper>
