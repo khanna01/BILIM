@@ -107,6 +107,17 @@ class AccessControlTest {
     }
 
     @Test
+    void returnRoutesRejectWrongRole() throws Exception {
+        mvc.perform(patch("/api/v1/admin/return-requests/1/complete").header("Authorization", memberToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/rentals/1").header("Authorization", memberToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(RENTALS + "/1/return-requests").header("Authorization", adminToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(RENTALS + "/1")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void memberCannotClaimAdminRole() throws Exception {
         mvc.perform(post(ADMIN).header("Authorization", memberToken).queryParam("role", "ADMIN")
                         .contentType("application/json").content("{\"memberId\":2,\"role\":\"ADMIN\"}"))

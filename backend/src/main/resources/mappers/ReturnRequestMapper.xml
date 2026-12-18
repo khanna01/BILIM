@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.rental.mapper.ReturnRequestMapper">
+    <sql id="rental">
+        SELECT id, member_id, item_id, rental_days, item_name_snapshot, management_code_snapshot,
+               rented_at, due_at, return_effective_at, returned_at
+        FROM rentals WHERE id = #{rentalId}
+    </sql>
+    <select id="findRental" resultType="com.ssafy.bilim.rental.domain.Rental">
+        <include refid="rental"/>
+    </select>
+    <select id="lockRental" resultType="com.ssafy.bilim.rental.domain.Rental">
+        <include refid="rental"/> FOR UPDATE
+    </select>
+    <select id="hasPending" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM return_requests WHERE pending_rental_id = #{rentalId})
+    </select>
+    <insert id="insertRequest" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO return_requests (rental_id, member_message, requested_at)
+        VALUES (#{rentalId}, #{memberMessage}, #{requestedAt})
+    </insert>
+
+    <select id="findRentalId" resultType="long">
+        SELECT rental_id FROM return_requests WHERE id = #{requestId}
+    </select>
+    <select id="lockPending" resultType="java.time.LocalDateTime">
+        SELECT requested_at FROM return_requests
+        WHERE id = #{requestId} AND rental_id = #{rentalId} AND status = 'PENDING'
+        FOR UPDATE
+    </select>
+    <update id="complete">
+        UPDATE return_requests SET status = 'COMPLETED', resolved_by = #{adminId}, resolved_at = #{now}
+        WHERE id = #{requestId} AND rental_id = #{rentalId} AND status = 'PENDING'
+    </update>
+    <update id="closeRental">
+        UPDATE rentals SET returned_at = #{now}, return_effective_at = #{effectiveAt}
+        WHERE id = #{rentalId} AND returned_at IS NULL
+    </update>
+    <insert id="insertHistory">
+        INSERT INTO item_status_history
+            (item_id, from_status, to_status, reason, actor_id, rental_id, created_at)
+        VALUES (#{rental.itemId}, 'RENTED', #{input.itemStatus}, #{input.reason},
+                #{adminId}, #{rental.id}, #{now})
+    </insert>
+    <insert id="insertNote">
+        INSERT INTO return_admin_notes (return_request_id, author_id, body, created_at)
+        VALUES (#{requestId}, #{adminId}, #{body}, #{now})
+    </insert>
+
+    <select id="findHistory" resultType="com.ssafy.bilim.rental.dto.ReturnHistoryResponse">
+        SELECT id AS return_request_id, status, member_message, requested_at, resolved_at, public_reason
+        FROM return_requests WHERE rental_id = #{rentalId} ORDER BY requested_at, id
+    </select>
+    <select id="findNotes" resultType="com.ssafy.bilim.rental.dto.AdminRentalDetailResponse$Note">
+        SELECT n.return_request_id, n.author_id, n.body, n.created_at
+        FROM return_admin_notes n JOIN return_requests rr ON rr.id = n.return_request_id
+        WHERE rr.rental_id = #{rentalId} ORDER BY n.created_at, n.id
+    </select>
+</mapper>
