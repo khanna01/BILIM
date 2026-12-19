@@ -59,4 +59,33 @@
         WHERE id = #{id}
         FOR UPDATE
     </select>
+
+    <!-- 내 정보 조회. 비밀번호 해시는 읽지 않는다 -->
+    <select id="findProfileById" resultMap="memberMap">
+        SELECT id, email, name, role, status, created_at
+        FROM members
+        WHERE id = #{id}
+    </select>
+
+    <!-- 비밀번호 재확인용 해시 잠금 조회. 격리 수준과 관계없이 최신 커밋 값을 읽는다 -->
+    <select id="findPasswordHashByIdForUpdate" resultType="string">
+        SELECT password_hash
+        FROM members
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <!-- 이름 수정 -->
+    <update id="updateName">
+        UPDATE members
+        SET name = #{name}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 비밀번호 변경 -->
+    <update id="updatePasswordHash">
+        UPDATE members
+        SET password_hash = #{passwordHash}
+        WHERE id = #{id}
+    </update>
 </mapper>

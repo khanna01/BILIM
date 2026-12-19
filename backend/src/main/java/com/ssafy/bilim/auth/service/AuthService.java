@@ -44,6 +44,10 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), member.getPasswordHash())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
+        // 대조하는 사이 비밀번호가 바뀌었으면 거절한다. 그대로 두면 새 세션이 전체 세션 폐기를 피해 남는다.
+        if (!member.getPasswordHash().equals(memberMapper.findPasswordHashByIdForUpdate(member.getId()))) {
+            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+        }
 
         LoginSessionResult loginSessionResult = loginSessionService.createSession(member.getId());
         // access token 생성하고 응답으로 반환 - 생성위해 member id, session id 넘기기
