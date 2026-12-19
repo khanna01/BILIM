@@ -136,7 +136,7 @@ class AdminDashboardQueryTest {
                 new HashSet<>(unreturned.stream().filter(AdminRentalResponse::returnPending)
                         .map(AdminRentalResponse::rentalId).toList()));
         for (Map.Entry<ItemStatus, Long> count : counts.itemCounts().entrySet()) {
-            assertEquals(count.getValue(), items.getItemsForAdmin(null, null, count.getKey()).size());
+            assertEquals(count.getValue(), items.getItemsForAdmin(null, null, count.getKey(), new PageQuery(1, 1)).total());
         }
     }
 

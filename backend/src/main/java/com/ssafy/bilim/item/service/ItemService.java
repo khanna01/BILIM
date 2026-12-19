@@ -1,5 +1,7 @@
 package com.ssafy.bilim.item.service;
 
+import com.ssafy.bilim.global.dto.PageQuery;
+import com.ssafy.bilim.global.dto.PageResponse;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.Item;
@@ -10,6 +12,7 @@ import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.DisposeItemRequest;
 import com.ssafy.bilim.item.dto.ItemImageResponse;
 import com.ssafy.bilim.item.dto.ItemResponse;
+import com.ssafy.bilim.item.dto.ItemSearch;
 import com.ssafy.bilim.item.dto.UpdateItemRequest;
 import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
@@ -97,13 +100,15 @@ public class ItemService {
     }
 
     // 회원용 물품 목록 (LOST, DISPOSED 제외)
-    public List<ItemResponse> getItems(String keyword, String categoryName, ItemStatus status) {
-        return searchItems(keyword, categoryName, status, true);
+    public PageResponse<ItemResponse> getItems(String keyword, String categoryName, ItemStatus status,
+                                               PageQuery page) {
+        return searchItems(new ItemSearch(keyword, categoryName, status, true), page);
     }
 
     // 관리자용 물품 목록 (LOST, DISPOSED 포함 전체 상태)
-    public List<ItemResponse> getItemsForAdmin(String keyword, String categoryName, ItemStatus status) {
-        return searchItems(keyword, categoryName, status, false);
+    public PageResponse<ItemResponse> getItemsForAdmin(String keyword, String categoryName, ItemStatus status,
+                                                       PageQuery page) {
+        return searchItems(new ItemSearch(keyword, categoryName, status, false), page);
     }
 
     // 관리자용 물품 상세
@@ -230,9 +235,9 @@ public class ItemService {
         return toResponse(itemMapper.findById(id));
     }
 
-    // blankToNull 메서드 이용 : 공백뿐인 검색어 & 분류명은 -> 조건 없음(null)으로 바꿔 조회
-    private List<ItemResponse> searchItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
-        return toResponses(itemMapper.findItems(blankToNull(keyword), blankToNull(categoryName), status, visibleOnly));
+    // 한 페이지의 물품과, 같은 조건의 전체 건수를 함께 조회
+    private PageResponse<ItemResponse> searchItems(ItemSearch search, PageQuery page) {
+        return PageResponse.of(toResponses(itemMapper.findItems(search, page)), page, itemMapper.countItems(search));
     }
 
     private ItemResponse toResponse(Item item) {
@@ -253,14 +258,6 @@ public class ItemService {
         return items.stream()
                 .map(item -> ItemResponse.from(item, imagesByItem.getOrDefault(item.getId(), List.of())))
                 .toList();
-    }
-
-    // blankToNull 메서드
-    private String blankToNull(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return value.trim();
     }
 
 }

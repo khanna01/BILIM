@@ -1,7 +1,9 @@
 package com.ssafy.bilim.item.mapper;
 
+import com.ssafy.bilim.global.dto.PageQuery;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ItemSearch;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -22,10 +24,10 @@ public interface ItemMapper {
 
     Item findById(@Param("id") Long id);
 
-    List<Item> findItems(@Param("keyword") String keyword,
-                         @Param("categoryName") String categoryName,
-                         @Param("status") ItemStatus status,
-                         @Param("visibleOnly") boolean visibleOnly);
+    List<Item> findItems(@Param("search") ItemSearch search, @Param("page") PageQuery page);
+
+    // 페이지와 관계없이 조건에 맞는 전체 건수
+    long countItems(@Param("search") ItemSearch search);
 
     int updateInfo(@Param("id") Long id,
                    @Param("name") String name,
