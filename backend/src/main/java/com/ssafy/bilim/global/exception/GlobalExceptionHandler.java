@@ -8,6 +8,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @Slf4j
 @RestControllerAdvice
@@ -41,6 +43,19 @@ public class GlobalExceptionHandler {
     // 글자를 enum으로 바꾸다 실패하면 Spring이 MethodArgumentTypeMismatchException 을 던짐 -> 처리 핸들러가 없으면 500으로 응답
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorResponse> handleTypeMismatch() {
+        return ResponseEntity.badRequest().body(ErrorResponse.from(ErrorCode.INVALID_INPUT));
+    }
+
+    // 업로드 크기 초과: application.properties의 multipart 제한을 넘으면 컨트롤러에 오기 전에 발생
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleUploadTooLarge() {
+        ErrorCode error = ErrorCode.ITEM_IMAGE_TOO_LARGE;
+        return ResponseEntity.status(error.getStatus()).body(ErrorResponse.from(error));
+    }
+
+    // 형식이 깨진 multipart 요청
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidMultipart() {
         return ResponseEntity.badRequest().body(ErrorResponse.from(ErrorCode.INVALID_INPUT));
     }
 

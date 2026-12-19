@@ -28,6 +28,10 @@ public enum ErrorCode {
     ITEM_NOT_DISPOSABLE(HttpStatus.CONFLICT, "폐기할 수 없는 물품 상태입니다."),
     ITEM_IN_USE(HttpStatus.CONFLICT, "진행 중인 대여나 대기 요청이 있어 폐기할 수 없습니다."),
     ITEM_STATUS_NOT_CHANGEABLE(HttpStatus.CONFLICT, "현재 상태에서 변경할 수 없는 물품 상태입니다."),
+    INVALID_ITEM_IMAGE(HttpStatus.BAD_REQUEST, "JPG 또는 PNG 사진 파일만 올릴 수 있습니다."),
+    ITEM_IMAGE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "사진은 한 장에 5MB 이하로 올려 주세요."),
+    ITEM_IMAGE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "사진은 물품마다 5장까지 등록할 수 있습니다."),
+    ITEM_IMAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "사진을 찾을 수 없습니다."),
 
     // 대여
     RENTAL_NOT_FOUND(HttpStatus.NOT_FOUND, "대여를 찾을 수 없습니다."),

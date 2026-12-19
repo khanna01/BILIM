@@ -2,6 +2,7 @@ package com.ssafy.bilim.item.dto;
 
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import java.util.List;
 
 public record ItemResponse(
         Long id,
@@ -9,16 +10,18 @@ public record ItemResponse(
         String categoryName,
         String description,
         String managementCode,
-        ItemStatus status
+        ItemStatus status,
+        List<ItemImageResponse> images
 ) {
-    public static ItemResponse from(Item item) {
+    public static ItemResponse from(Item item, List<ItemImageResponse> images) {
         return new ItemResponse(
                 item.getId(),
                 item.getName(),
                 item.getCategoryName(),
                 item.getDescription(),
                 item.getManagementCode(),
-                item.getStatus()
+                item.getStatus(),
+                images
         );
     }
 }

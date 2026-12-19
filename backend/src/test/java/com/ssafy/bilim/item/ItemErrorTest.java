@@ -16,6 +16,7 @@ import com.ssafy.bilim.item.controller.AdminItemController;
 import com.ssafy.bilim.item.controller.ItemController;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.item.service.ItemService;
 import com.ssafy.bilim.member.domain.MemberRole;
@@ -26,6 +27,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -170,7 +172,8 @@ class ItemErrorTest {
     // 로그인한 관리자 (처리자 id가 상수 1이 아니라 로그인 회원 id로 넘어가는지 보려고 5로 둠)
     private static final Long ADMIN_ID = 5L;
 
-    private final ItemService service = new ItemService(mapper);
+    // 사진 조회는 ItemImageIntegrationTest에서 확인하므로 여기서는 항상 빈 목록
+    private final ItemService service = new ItemService(mapper, Mockito.mock(ItemImageMapper.class));
 
     // @AuthenticationPrincipal이 SecurityContext의 로그인 회원을 꺼내도록 resolver 등록
     private final MockMvc mvc = MockMvcBuilders

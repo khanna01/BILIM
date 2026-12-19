@@ -3,12 +3,15 @@ package com.ssafy.bilim.item.service;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.Item;
+import com.ssafy.bilim.item.domain.ItemImage;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.dto.ChangeItemStatusRequest;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.DisposeItemRequest;
+import com.ssafy.bilim.item.dto.ItemImageResponse;
 import com.ssafy.bilim.item.dto.ItemResponse;
 import com.ssafy.bilim.item.dto.UpdateItemRequest;
+import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -17,6 +20,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +32,7 @@ public class ItemService {
     private static final String REGISTER_REASON = "물품 등록";
 
     private final ItemMapper itemMapper;
+    private final ItemImageMapper itemImageMapper;
 
     // 물품 등록 (actorId: 등록을 처리한 관리자 id)
     @Transactional
@@ -75,8 +81,8 @@ public class ItemService {
             throw new IllegalStateException("물품 이력 기록에 실패했습니다.");
         }
 
-        // 6. 등록 결과 응답 반환
-        return ItemResponse.from(item);
+        // 6. 등록 결과 응답 반환 (사진은 등록 뒤 별도 API로 추가)
+        return ItemResponse.from(item, List.of());
     }
 
     // 회원용 물품 상세 (LOST 및 DISPOSED는 404)
@@ -87,7 +93,7 @@ public class ItemService {
             throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
         }
 
-        return ItemResponse.from(item);
+        return toResponse(item);
     }
 
     // 회원용 물품 목록 (LOST, DISPOSED 제외)
@@ -108,7 +114,7 @@ public class ItemService {
             throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
         }
 
-        return ItemResponse.from(item);
+        return toResponse(item);
     }
 
     // 물품 정보 수정
@@ -126,7 +132,7 @@ public class ItemService {
         }
 
         // 수정된 값을 DB에서 다시 읽어 응답
-        return ItemResponse.from(itemMapper.findById(id));
+        return toResponse(itemMapper.findById(id));
     }
 
     // 물품 상태 변경 (수리·분실)
@@ -174,7 +180,7 @@ public class ItemService {
         }
 
         // 6. 변경된 물품 응답
-        return ItemResponse.from(itemMapper.findById(id));
+        return toResponse(itemMapper.findById(id));
     }
 
     // 물품 폐기
@@ -221,14 +227,31 @@ public class ItemService {
         }
 
         // 6. 폐기된 물품 응답
-        return ItemResponse.from(itemMapper.findById(id));
+        return toResponse(itemMapper.findById(id));
     }
 
     // blankToNull 메서드 이용 : 공백뿐인 검색어 & 분류명은 -> 조건 없음(null)으로 바꿔 조회
     private List<ItemResponse> searchItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
-        return itemMapper.findItems(blankToNull(keyword), blankToNull(categoryName), status, visibleOnly)
-                .stream()
-                .map(ItemResponse::from)
+        return toResponses(itemMapper.findItems(blankToNull(keyword), blankToNull(categoryName), status, visibleOnly));
+    }
+
+    private ItemResponse toResponse(Item item) {
+        return toResponses(List.of(item)).getFirst();
+    }
+
+    // 물품들의 사진을 한 번에 조회해 물품별로 나눠 붙임 (물품마다 조회하면 쿼리가 물품 수만큼 늘어남)
+    private List<ItemResponse> toResponses(List<Item> items) {
+        if (items.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> itemIds = items.stream().map(Item::getId).toList();
+        Map<Long, List<ItemImageResponse>> imagesByItem = itemImageMapper.findByItemIds(itemIds).stream()
+                .collect(Collectors.groupingBy(ItemImage::getItemId,
+                        Collectors.mapping(ItemImageResponse::from, Collectors.toList())));
+
+        return items.stream()
+                .map(item -> ItemResponse.from(item, imagesByItem.getOrDefault(item.getId(), List.of())))
                 .toList();
     }
 
