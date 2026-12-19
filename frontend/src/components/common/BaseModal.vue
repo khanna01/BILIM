@@ -1,0 +1,101 @@
+<script setup>
+import { useId, useTemplateRef, watch } from 'vue'
+
+// <BaseModal v-model="isOpen" title="대여 확인">내용 <template #footer>버튼</template></BaseModal>
+// 브라우저의 <dialog>를 써서 Esc로 닫기와 초점 가두기를 직접 만들지 않는다.
+const open = defineModel({ type: Boolean, required: true })
+const props = defineProps({
+  title: { type: String, required: true },
+  busy: Boolean, // 요청을 처리하는 동안 닫히지 않게 한다
+})
+
+const dialog = useTemplateRef('dialog')
+const titleId = useId()
+
+// 처음부터 열린 채로 그려질 수도 있어 dialog 요소가 생기는 순간도 함께 본다.
+watch(
+  [open, dialog],
+  () => {
+    if (!dialog.value) return
+    if (open.value && !dialog.value.open) dialog.value.showModal()
+    if (!open.value && dialog.value.open) dialog.value.close()
+  },
+  { flush: 'post' },
+)
+
+function close() {
+  if (!props.busy) open.value = false
+}
+
+// Chrome은 Esc를 연달아 누르면 cancel 이벤트를 막아도 닫는다. 처리 중이었다면 다시 연다.
+function onClosed() {
+  if (props.busy && open.value) {
+    dialog.value.showModal()
+  } else {
+    open.value = false
+  }
+}
+</script>
+
+<template>
+  <dialog
+    ref="dialog"
+    :aria-labelledby="titleId"
+    @cancel.prevent="close"
+    @close="onClosed"
+    @mousedown.self="close"
+  >
+    <div class="body">
+      <header>
+        <h2 :id="titleId">{{ title }}</h2>
+        <button type="button" class="close" aria-label="닫기" :disabled="busy" @click="close">✕</button>
+      </header>
+      <slot />
+      <footer v-if="$slots.footer" class="actions">
+        <slot name="footer" />
+      </footer>
+    </div>
+  </dialog>
+</template>
+
+<style scoped>
+dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: rgb(23 45 55 / 55%);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 28px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+.close {
+  width: 40px;
+  height: 40px;
+  margin-right: -10px;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  cursor: pointer;
+}
+</style>
