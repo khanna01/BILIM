@@ -33,6 +33,10 @@ public enum ErrorCode {
     ITEM_IMAGE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "사진은 물품마다 5장까지 등록할 수 있습니다."),
     ITEM_IMAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "사진을 찾을 수 없습니다."),
 
+    // AI
+    AI_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "AI 기능이 아직 설정되지 않았습니다. 직접 입력해 주세요."),
+    AI_REQUEST_FAILED(HttpStatus.BAD_GATEWAY, "AI가 답하지 못했습니다. 다시 시도하거나 직접 입력해 주세요."),
+
     // 대여
     RENTAL_NOT_FOUND(HttpStatus.NOT_FOUND, "대여를 찾을 수 없습니다."),
     RETURN_NOT_FOUND(HttpStatus.NOT_FOUND, "반납 신청을 찾을 수 없습니다."),

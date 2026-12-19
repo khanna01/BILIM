@@ -3,6 +3,7 @@ package com.ssafy.bilim.item.service;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.ItemImageType;
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
@@ -33,15 +34,14 @@ public class ItemImageValidator {
         }
 
         try {
-            byte[] bytes = file.getBytes();
-            return new ItemImageFile(bytes, readType(bytes));
+            return read(file.getBytes());
         } catch (IOException | RuntimeException e) {
             // ImageIO는 깨진 파일에 IOException 말고도 여러 RuntimeException을 던짐
             throw new BusinessException(ErrorCode.INVALID_ITEM_IMAGE);
         }
     }
 
-    private ItemImageType readType(byte[] bytes) throws IOException {
+    private ItemImageFile read(byte[] bytes) throws IOException {
         try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
 
             // 1. 파일 내용으로 형식 확인
@@ -67,9 +67,9 @@ public class ItemImageValidator {
                 int step = Math.max(1, Math.max(width, height) / CHECK_SIZE);
                 ImageReadParam param = reader.getDefaultReadParam();
                 param.setSourceSubsampling(step, step, 0, 0);
-                reader.read(0, param);
+                BufferedImage preview = reader.read(0, param);
 
-                return type;
+                return new ItemImageFile(bytes, type, preview);
             } finally {
                 reader.dispose();
             }
