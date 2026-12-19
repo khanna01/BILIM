@@ -38,6 +38,10 @@ async function submit() {
     } else if (code === 'FORBIDDEN') {
       // 서버 문구는 「접근 권한이 없습니다.」라 이유를 알 수 없다.
       errorMessage.value = '관리자 계정은 탈퇴할 수 없습니다.'
+    } else if (code === 'NETWORK_ERROR') {
+      // 서버는 탈퇴를 마쳤는데 응답만 받지 못했을 수 있다.
+      errorMessage.value =
+        '서버의 응답을 받지 못했습니다. 이미 탈퇴됐을 수 있으니 잠시 후 다시 로그인되는지 확인해 주세요.'
     } else {
       errorMessage.value = message
     }
