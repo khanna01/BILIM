@@ -146,8 +146,8 @@ class ItemImageIntegrationTest {
                 .andExpect(jsonPath("$.images[1].position").value(2));
         mvc.perform(get("/api/v1/items").with(user("member").roles("MEMBER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == %d)].images.length()".formatted(itemId)).value(2))
-                .andExpect(jsonPath("$[?(@.id == %d)].images.length()".formatted(otherItemId)).value(0));
+                .andExpect(jsonPath("$.items[?(@.id == %d)].images.length()".formatted(itemId)).value(2))
+                .andExpect(jsonPath("$.items[?(@.id == %d)].images.length()".formatted(otherItemId)).value(0));
 
         // 사진 파일은 토큰 없이 열리고, 형식은 파일 내용 기준(PNG)
         mvc.perform(get(url))

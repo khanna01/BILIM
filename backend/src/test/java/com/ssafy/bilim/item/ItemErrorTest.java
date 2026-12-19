@@ -10,12 +10,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ssafy.bilim.global.dto.PageQuery;
 import com.ssafy.bilim.global.exception.GlobalExceptionHandler;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.item.controller.AdminItemController;
 import com.ssafy.bilim.item.controller.ItemController;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ItemSearch;
 import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.item.service.ItemService;
@@ -50,7 +52,7 @@ class ItemErrorTest {
     private final List<History> histories = new ArrayList<>();
 
     // 가짜 Mapper가 받은 목록 검색 조건
-    private record Search(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {}
+    private record Search(ItemSearch condition, PageQuery page) {}
 
     private final List<Search> searches = new ArrayList<>();
 
@@ -110,9 +112,13 @@ class ItemErrorTest {
         }
 
         // 받은 검색 조건을 기록하고 id 1번 물품 하나를 돌려줌
-        public List<Item> findItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
-            searches.add(new Search(keyword, categoryName, status, visibleOnly));
+        public List<Item> findItems(ItemSearch search, PageQuery page) {
+            searches.add(new Search(search, page));
             return List.of(findById(1L));
+        }
+
+        public long countItems(ItemSearch search) {
+            return 57;
         }
 
         // 폐기·상태 변경용 물품: 10 AVAILABLE, 11 REPAIR, 12 LOST, 13 RENTED, 14 DISPOSED,
@@ -331,19 +337,26 @@ class ItemErrorTest {
         mvc.perform(get("/api/v1/items").param("keyword", "   ").param("categoryName", " 공구 ")
                         .param("status", "RENTED"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].status").value("RENTED"));
+                .andExpect(jsonPath("$.items[0].id").value(1))
+                .andExpect(jsonPath("$.items[0].status").value("RENTED"))
+                .andExpect(jsonPath("$.page").value(1))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.total").value(57));
 
-        assertEquals(List.of(new Search(null, "공구", ItemStatus.RENTED, true)), searches);
+        assertEquals(List.of(new Search(new ItemSearch(null, "공구", ItemStatus.RENTED, true),
+                new PageQuery(1, 20))), searches);
     }
 
     @Test
     void adminListShowsAllStatusesWithoutConditions() throws Exception {
-        mvc.perform(get("/api/v1/admin/items"))
+        mvc.perform(get("/api/v1/admin/items").param("page", "3").param("size", "10"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1));
+                .andExpect(jsonPath("$.items[0].id").value(1))
+                .andExpect(jsonPath("$.page").value(3))
+                .andExpect(jsonPath("$.size").value(10))
+                .andExpect(jsonPath("$.total").value(57));
 
-        assertEquals(List.of(new Search(null, null, null, false)), searches);
+        assertEquals(List.of(new Search(new ItemSearch(null, null, null, false), new PageQuery(3, 10))), searches);
     }
 
     @Test
@@ -351,6 +364,18 @@ class ItemErrorTest {
         for (String path : new String[]{"/api/v1/items", "/api/v1/admin/items"}) {
             mvc.perform(get(path).param("status", "BROKEN"))
                     .andExpect(status().isBadRequest());
+        }
+        assertTrue(searches.isEmpty());
+    }
+
+    @Test
+    void invalidPageReturns400() throws Exception {
+        for (String path : new String[]{"/api/v1/items", "/api/v1/admin/items"}) {
+            for (String query : new String[]{"page=0", "page=abc", "size=0", "size=101"}) {
+                mvc.perform(get(path + "?" + query))
+                        .andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+            }
         }
         assertTrue(searches.isEmpty());
     }
