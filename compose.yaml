@@ -108,7 +108,8 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
-    # web만 있는 네트워크. 터널 설정을 잘못 적어도 backend에는 닿지 않는다.
+    # 이 네트워크에는 web만 있어 backend와 db 컨테이너에는 닿지 않는다.
+    # 서버 자신과 같은 공유기의 기기까지 막지는 못한다. 어디로 연결할지는 Cloudflare 대시보드의 Service URL이 정한다.
     networks: [edge]
     mem_limit: 128m
     depends_on:

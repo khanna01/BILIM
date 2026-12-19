@@ -115,9 +115,19 @@ docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "
 
 도메인이 Cloudflare에 있어야 한다. 아래 `bilim.example.com`은 실제 주소로 바꾼다.
 
+**열기 전 점검**
+
+- [ ] 기능 PR이 모두 병합됐고, 그 버전으로 홈서버에 다시 배포했다.
+- [ ] 대여 화면(#38)이 예시 데이터가 아니라 실제 API를 쓴다. 아직이면 열지 않는다.
+- [ ] 로그인 시도 횟수 제한이 없다. 여는 기간을 짧게 정하거나 Cloudflare Access로 들어올 사람을 제한했다.
+- [ ] Cloudflare 계정에 2단계 인증을 켰다. 이 계정에 들어오면 터널의 연결 대상을 바꿔 집 안의 다른 기기까지 밖에 내놓을 수 있다.
+- [ ] 배포 담당자가 여는 것을 승인했다.
+
+**여는 순서**
+
 1. Cloudflare 대시보드의 **Networking → Tunnels**에서 터널을 만들고 토큰을 복사한다.
-2. 그 터널의 **Routes → Add route → Published application**에서 주소를 정하고 **Service URL**에 `http://web:80`을 넣는다. `web`은 `compose.yaml`의 서비스 이름이다.
-3. 「홈서버에 올리기」 2번의 `rsync`로 최신 `compose.yaml`을 보낸다. 서버의 `~/bilim/.env`에 `TUNNEL_TOKEN`과 `PUBLIC_ORIGIN=https://bilim.example.com`을 넣는다(줄이 없으면 추가한다). 토큰은 채팅·이슈·커밋에 적지 않는다.
+2. 그 터널의 **Routes → Add route → Published application**에서 주소를 정하고 **Service URL**에 `http://web:80`을 넣는다. `web`은 `compose.yaml`의 서비스 이름이다. **다른 주소는 넣지 않는다.**
+3. 「홈서버에 올리기」 2번의 `rsync`로 최신 `compose.yaml`을 보낸다. 서버의 `~/bilim/.env`에 `TUNNEL_TOKEN`과 `PUBLIC_ORIGIN=https://bilim.example.com`을 넣는다(줄이 없으면 추가한다). 토큰은 이 서버 한 곳에만 두고 채팅·이슈·커밋에 적지 않는다. `docker inspect`와 `docker compose config`의 출력에도 토큰과 DB 비밀번호가 그대로 보이니 붙여 넣지 않는다.
 4. 바뀐 설정을 반영하고 터널을 켠다. 터널은 이렇게 이름을 적을 때만 켜진다.
 
    ```bash
@@ -152,7 +162,7 @@ ssh deskmini 'cd ~/bilim && docker compose stop tunnel && docker compose ps -a t
 | 메모리 | `docker stats --no-stream` |
 | 멈추기(데이터 유지) | `docker compose --profile tunnel down` |
 
-**`docker compose down -v`는 DB와 사진을 모두 지운다.**
+**`docker compose --profile tunnel down -v`는 DB와 사진을 모두 지운다.** `--profile tunnel`을 빼면 켜 둔 터널이 남아, 다시 띄우는 순간 빈 DB가 공개된다.
 
 ### 백업
 
@@ -178,7 +188,7 @@ docker compose exec -T backend tar -C /app/uploads -xf - < uploads-날짜.tar
 
 ### 스키마가 바뀌었을 때
 
-이미 데이터가 있는 DB에는 `schema.sql`이 다시 적용되지 않는다. 먼저 백업하고 바뀐 부분의 SQL을 직접 실행한다. 지워도 되는 시연 데이터뿐이라면 `docker compose down -v` 뒤 다시 띄운다.
+이미 데이터가 있는 DB에는 `schema.sql`이 다시 적용되지 않는다. 먼저 백업하고 바뀐 부분의 SQL을 직접 실행한다. 지워도 되는 시연 데이터뿐이라면 `docker compose --profile tunnel down -v` 뒤 다시 띄운다.
 
 첫 실행이 스키마 적용 중에 실패했을 때도 볼륨이 반쯤 만들어진 채 남으므로 같은 방법으로 처음부터 다시 만든다.
 
