@@ -2,6 +2,12 @@ package com.ssafy.bilim.item;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
@@ -14,16 +20,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 // 실제 MySQL에서 상태 변경 SQL과 이력을 확인 (테스트가 끝나면 롤백)
 @SpringBootTest
+@AutoConfigureMockMvc
 @Transactional
 class ItemStatusIntegrationTest {
     @Autowired ItemService service;
     @Autowired JdbcTemplate db;
+    @Autowired MockMvc mvc;
 
     private final String code = "TEST-" + UUID.randomUUID();
     private Long memberId;
@@ -86,6 +96,17 @@ class ItemStatusIntegrationTest {
 
         assertEquals(ErrorCode.ACTIVE_RENTAL_EXISTS, error.getErrorCode());
         assertEquals("LOST", db.queryForObject("SELECT status FROM items WHERE id = ?", String.class, itemId));
+        assertEquals(List.of(), histories());
+    }
+
+    @Test
+    void memberCannotCallAdminItemApis() throws Exception {
+        String items = "/api/v1/admin/items";
+        for (var request : List.of(
+                get(items), get(items + "/" + itemId), post(items), put(items + "/" + itemId),
+                patch(items + "/" + itemId + "/status"), post(items + "/" + itemId + "/dispose"))) {
+            mvc.perform(request.with(user("member").roles("MEMBER"))).andExpect(status().isForbidden());
+        }
         assertEquals(List.of(), histories());
     }
 }
