@@ -1,8 +1,6 @@
 import { MEMBER_ITEM_STATUSES } from '@/constants/status'
 
-// 회원 화면 경로. 화면을 만들면 PlaceholderView 자리를 실제 화면으로 바꾼다.
-const PlaceholderView = () => import('@/views/PlaceholderView.vue')
-
+// 회원 화면 경로
 export default {
   path: '/',
   component: () => import('@/layouts/MemberLayout.vue'),
@@ -30,11 +28,21 @@ export default {
       props: true,
       meta: { title: '물품 상세' },
     },
-    { path: 'rentals', name: 'rentals', component: PlaceholderView, meta: { title: '내 대여' } },
+    {
+      path: 'rentals',
+      name: 'rentals',
+      component: () => import('@/views/member/RentalListView.vue'),
+      props: ({ query }) => ({
+        progress: query.progress === 'RETURNED' ? 'RETURNED' : 'UNRETURNED',
+        page: Math.max(1, Number.parseInt(query.page) || 1),
+      }),
+      meta: { title: '내 대여' },
+    },
     {
       path: 'rentals/:id(\\d+)',
       name: 'rental-detail',
-      component: PlaceholderView,
+      component: () => import('@/views/member/RentalDetailView.vue'),
+      props: true,
       meta: { title: '대여 상세' },
     },
     {
