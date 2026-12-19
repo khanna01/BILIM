@@ -11,8 +11,9 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import { useAsync } from '@/composables/useAsync'
-import { UNCATEGORIZED } from '@/constants/categories'
+import { categoryLabel } from '@/constants/categories'
 import { STATUS } from '@/constants/status'
+import { t } from '@/i18n'
 import { compactQuery } from '@/utils/query'
 
 const props = defineProps({
@@ -22,12 +23,12 @@ const props = defineProps({
 })
 const router = useRouter()
 
-const columns = [
-  { key: 'item', label: '물품 / 관리번호' },
-  { key: 'categoryName', label: '분류' },
-  { key: 'status', label: '상태' },
-  { key: 'action', label: '관리' },
-]
+const columns = computed(() => [
+  { key: 'item', label: t('adminItem.itemAndCode') },
+  { key: 'categoryName', label: t('item.category') },
+  { key: 'status', label: t('adminTable.status') },
+  { key: 'action', label: t('adminTable.manage') },
+])
 
 const { data, loading, error, run } = useAsync(fetchAdminItems)
 const load = () => run({ ...props })
@@ -50,26 +51,28 @@ function changeFilter(changes = {}) {
 
 const emptyText = computed(() =>
   data.value?.total > 0
-    ? '이 쪽에는 물품이 없습니다.'
+    ? t('item.emptyPage')
     : props.keyword || props.status
-      ? '조건에 맞는 물품이 없습니다.'
-      : '등록된 물품이 없습니다.',
+      ? t('item.emptyFiltered')
+      : t('item.emptyAll'),
 )
 </script>
 
 <template>
   <div class="stack">
-    <PageHeader title="물품 관리" description="개별 실물을 관리번호로 구분해 관리합니다.">
-      <BaseButton variant="primary" :to="{ name: 'admin-item-new' }">물품 등록</BaseButton>
+    <PageHeader :title="$t('page.adminItems')" :description="$t('adminItem.listDescription')">
+      <BaseButton variant="primary" :to="{ name: 'admin-item-new' }">
+        {{ $t('page.adminItemNew') }}
+      </BaseButton>
     </PageHeader>
-    <SearchBar v-model="keywordInput" placeholder="물품명 또는 관리번호" @search="changeFilter()">
+    <SearchBar v-model="keywordInput" :placeholder="$t('adminItem.keyword')" @search="changeFilter()">
       <select
         class="input"
-        aria-label="물품 상태"
+        :aria-label="$t('adminItem.status')"
         :value="status"
         @change="changeFilter({ status: $event.target.value })"
       >
-        <option value="">전체</option>
+        <option value="">{{ $t('common.all') }}</option>
         <option v-for="({ label }, value) in STATUS.item" :key="value" :value="value">
           {{ label }}
         </option>
@@ -84,15 +87,15 @@ const emptyText = computed(() =>
     >
       <BaseTable :columns="columns" :rows="data?.items ?? []">
         <template #cell-item="{ row }"><ItemCell :name="row.name" :code="row.managementCode" /></template>
-        <template #cell-categoryName="{ row }">{{ row.categoryName ?? UNCATEGORIZED }}</template>
+        <template #cell-categoryName="{ row }">{{ categoryLabel(row.categoryName) }}</template>
         <template #cell-status="{ row }"><StatusBadge kind="item" :value="row.status" /></template>
         <template #cell-action="{ row }">
           <BaseButton
             size="sm"
             :to="{ name: 'admin-item-detail', params: { id: row.id } }"
-            :aria-label="`${row.name} 상세·수정`"
+            :aria-label="$t('adminItem.editOf', { name: row.name })"
           >
-            상세·수정
+            {{ $t('adminItem.edit') }}
           </BaseButton>
         </template>
       </BaseTable>

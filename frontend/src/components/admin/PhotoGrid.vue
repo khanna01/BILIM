@@ -8,8 +8,8 @@ defineProps({
 <template>
   <ul v-if="photos.length">
     <li v-for="(photo, index) in photos" :key="photo.id">
-      <img :src="photo.url" :alt="`물품 사진 ${index + 1}`" />
-      <span v-if="index === 0" class="main">대표</span>
+      <img :src="photo.url" :alt="$t('photo.alt', { number: index + 1 })" />
+      <span v-if="index === 0" class="main">{{ $t('photo.main') }}</span>
       <div class="buttons"><slot :photo="photo" :number="index + 1" /></div>
     </li>
   </ul>

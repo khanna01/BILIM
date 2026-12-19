@@ -6,6 +6,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
+import { t } from '@/i18n'
 import { formatDateTime } from '@/utils/datetime'
 import { focusFirstInvalid } from '@/utils/focus'
 
@@ -45,7 +46,7 @@ function close() {
 async function submit() {
   if (saving.value) return
   memoError.value =
-    itemStatus.value === 'REPAIR' && !memo.value ? '어떤 이상이 있는지 적어 주세요.' : ''
+    itemStatus.value === 'REPAIR' && !memo.value ? t('adminReturn.memoRequired') : ''
   if (memoError.value) {
     focusFirstInvalid(form.value)
     return
@@ -57,7 +58,7 @@ async function submit() {
     const { itemName, returnRequestId } = request.value
     await completeReturn(returnRequestId, { itemStatus: itemStatus.value, memo: memo.value })
     request.value = null
-    emit('changed', `${itemName} 반납을 완료했습니다.`)
+    emit('changed', t('adminReturn.done', { name: itemName }))
   } catch (error) {
     failure.value = toApiError(error)
   } finally {
@@ -67,43 +68,58 @@ async function submit() {
 </script>
 
 <template>
-  <BaseModal v-model="open" title="반납 신청 확인" :busy="saving">
+  <BaseModal v-model="open" :title="$t('adminReturn.confirmTitle')" :busy="saving">
     <form v-if="request" id="return-confirm" ref="form" class="stack" @submit.prevent="submit">
       <div>
         <b>{{ request.itemName }} · {{ request.managementCode }}</b>
-        <p>{{ request.memberName }} / 반납 기한 {{ formatDateTime(request.dueAt) }}</p>
-        <p class="muted">신청 {{ formatDateTime(request.requestedAt) }}</p>
+        <p>
+          {{
+            $t('adminReturn.memberAndDue', {
+              name: request.memberName,
+              date: formatDateTime(request.dueAt),
+            })
+          }}
+        </p>
+        <p class="muted">
+          {{ $t('adminReturn.requestedAt', { date: formatDateTime(request.requestedAt) }) }}
+        </p>
       </div>
-      <NoticeBox>회원 전달 사항: {{ request.memberMessage || '없음' }}</NoticeBox>
-      <FormField v-slot="field" label="관리자 실물 확인 결과">
+      <NoticeBox>
+        {{
+          $t('adminRental.memberMessage', {
+            message: request.memberMessage || $t('adminReturn.noMessage'),
+          })
+        }}
+      </NoticeBox>
+      <FormField v-slot="field" :label="$t('adminReturn.result')">
         <select v-model="itemStatus" v-bind="field" class="input">
-          <option value="AVAILABLE">정상 (대여 가능으로 변경)</option>
-          <option value="REPAIR">이상 있음 (수리 중으로 변경)</option>
+          <option value="AVAILABLE">{{ $t('adminReturn.normal') }}</option>
+          <option value="REPAIR">{{ $t('adminReturn.broken') }}</option>
         </select>
       </FormField>
       <FormField
         v-slot="field"
-        label="처리 메모"
+        :label="$t('adminReturn.memo')"
         :required="itemStatus === 'REPAIR'"
         :error="memoError"
-        hint="회원에게 보이지 않습니다."
+        :hint="$t('adminReturn.memoHint')"
       >
         <textarea
           v-model.trim="memo"
           v-bind="field"
           class="input"
           maxlength="1000"
-          placeholder="이상 있음 처리 시 필수"
+          :placeholder="$t('adminReturn.memoPlaceholder')"
         ></textarea>
       </FormField>
       <NoticeBox v-if="failure" tone="danger">
-        {{ failure.message }} 창을 닫으면 최신 목록을 다시 불러옵니다.
+        {{ $t('adminReturn.failed', { error: failure.message }) }}
       </NoticeBox>
     </form>
     <template #footer>
-      <BaseButton :disabled="saving" @click="close">닫기</BaseButton>
+      <BaseButton :disabled="saving" @click="close">{{ $t('common.close') }}</BaseButton>
       <BaseButton type="submit" form="return-confirm" variant="primary" :loading="saving">
-        반납 완료
+        {{ $t('adminReturn.submit') }}
       </BaseButton>
     </template>
   </BaseModal>

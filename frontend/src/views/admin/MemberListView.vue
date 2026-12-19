@@ -11,6 +11,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import { useAsync } from '@/composables/useAsync'
 import { STATUS } from '@/constants/status'
+import { t } from '@/i18n'
 import { compactQuery } from '@/utils/query'
 
 const props = defineProps({
@@ -20,13 +21,13 @@ const props = defineProps({
 })
 const router = useRouter()
 
-const columns = [
-  { key: 'name', label: '회원' },
-  { key: 'unreturnedRentalCount', label: '미반납' },
-  { key: 'overdueRentalCount', label: '연체' },
-  { key: 'status', label: '상태' },
-  { key: 'action', label: '관리' },
-]
+const columns = computed(() => [
+  { key: 'name', label: t('adminMember.name') },
+  { key: 'unreturnedRentalCount', label: t('adminTable.unreturned') },
+  { key: 'overdueRentalCount', label: t('adminMember.overdue') },
+  { key: 'status', label: t('adminMember.status') },
+  { key: 'action', label: t('adminTable.manage') },
+])
 
 const { data, loading, error, run } = useAsync(fetchAdminMembers)
 const load = () => run({ ...props })
@@ -48,21 +49,21 @@ function changeFilter(changes = {}) {
 }
 
 const emptyText = computed(() =>
-  data.value?.total > 0 ? '이 쪽에는 회원이 없습니다.' : '조건에 맞는 회원이 없습니다.',
+  data.value?.total > 0 ? t('adminMember.emptyPage') : t('adminMember.emptyFiltered'),
 )
 </script>
 
 <template>
   <div class="stack">
-    <PageHeader title="회원 관리" description="회원별 이용 현황과 상태를 확인합니다." />
-    <SearchBar v-model="keywordInput" placeholder="회원명 또는 이메일" @search="changeFilter()">
+    <PageHeader :title="$t('page.adminMembers')" :description="$t('adminMember.description')" />
+    <SearchBar v-model="keywordInput" :placeholder="$t('adminMember.keyword')" @search="changeFilter()">
       <select
         class="input"
-        aria-label="회원 상태"
+        :aria-label="$t('adminMember.statusFilter')"
         :value="status"
         @change="changeFilter({ status: $event.target.value })"
       >
-        <option value="">전체</option>
+        <option value="">{{ $t('common.all') }}</option>
         <option v-for="({ label }, value) in STATUS.member" :key="value" :value="value">
           {{ label }}
         </option>
@@ -85,9 +86,9 @@ const emptyText = computed(() =>
           <BaseButton
             size="sm"
             :to="{ name: 'admin-member-detail', params: { id: row.id } }"
-            :aria-label="`${row.name} 회원 상세`"
+            :aria-label="$t('adminTable.memberDetailOf', { name: row.name })"
           >
-            상세
+            {{ $t('adminTable.detail') }}
           </BaseButton>
         </template>
       </BaseTable>

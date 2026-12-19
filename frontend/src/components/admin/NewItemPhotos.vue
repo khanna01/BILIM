@@ -36,18 +36,23 @@ onUnmounted(() => photos.value.forEach(({ url }) => URL.revokeObjectURL(url)))
 <template>
   <div class="stack">
     <PhotoGrid v-slot="{ photo, number }" :photos="photos">
-      <BaseButton size="sm" :disabled="disabled" :aria-label="`사진 ${number} 빼기`" @click="remove(photo)">
-        빼기
+      <BaseButton
+        size="sm"
+        :disabled="disabled"
+        :aria-label="$t('photo.removeOf', { number })"
+        @click="remove(photo)"
+      >
+        {{ $t('photo.remove') }}
       </BaseButton>
     </PhotoGrid>
     <NoticeBox v-if="problem" tone="danger">{{ problem }}</NoticeBox>
     <div class="row">
       <input ref="input" type="file" hidden multiple :accept="PHOTO_ACCEPT" @change="add" />
       <BaseButton :disabled="disabled || photos.length >= MAX_PHOTOS" @click="input.click()">
-        사진 고르기
+        {{ $t('photo.choose') }}
       </BaseButton>
       <slot />
-      <span class="muted">{{ photos.length }} / {{ MAX_PHOTOS }}장 · JPG·PNG, 한 장에 5MB까지</span>
+      <span class="muted">{{ $t('photo.limit', { count: photos.length, max: MAX_PHOTOS }) }}</span>
     </div>
   </div>
 </template>

@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { http } from './http'
 import { toPage } from './page'
 
@@ -29,7 +30,7 @@ export async function fetchAdminRental(id) {
   const { memberId, rental, adminNotes } = data
   const { items } = await fetchAdminRentals({ memberId, itemId: rental.itemId, size: 100 })
   const summary = items.find((item) => item.rentalId === rental.rentalId)
-  const memberName = summary?.memberName ?? `회원 ${memberId}`
+  const memberName = summary?.memberName ?? t('adminRental.unknownMember', { id: memberId })
   const pending = rental.returnHistory.find((request) => request.status === 'PENDING')
   return {
     ...rental,
@@ -51,6 +52,7 @@ export async function fetchReturnRequests({ status = 'PENDING', page = 1, size =
 
 // 실물을 확인한 뒤 반납을 완료한다. itemStatus는 AVAILABLE(정상) | REPAIR(이상 있음)
 // reason은 물품 상태 이력에, adminNote는 관리자만 보는 대여 메모에 남는다.
+// 서버에 저장하는 기록이라 화면 언어와 관계없이 한국어로 보낸다.
 export async function completeReturn(requestId, { itemStatus, memo }) {
   const { data } = await http.patch(`/admin/return-requests/${requestId}/complete`, {
     itemStatus,

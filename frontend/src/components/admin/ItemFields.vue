@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import FormField from '@/components/common/FormField.vue'
-import { CATEGORIES, UNCATEGORIZED } from '@/constants/categories'
+import { CATEGORIES, categoryLabel } from '@/constants/categories'
 import { STATUS } from '@/constants/status'
 
 // 물품 등록과 수정이 함께 쓰는 입력칸. 값은 utils/itemForm.js의 toItemForm 모양이다.
@@ -32,51 +32,54 @@ const categories = computed(() =>
   <div class="fields">
     <FormField
       v-slot="field"
-      label="관리번호"
+      :label="$t('item.managementCode')"
       required
       :error="errors.managementCode"
-      :hint="editing ? '등록한 뒤에는 바꿀 수 없습니다.' : '영문은 대문자로 저장됩니다.'"
+      :hint="editing ? $t('adminItem.codeReadonly') : $t('adminItem.codeUppercase')"
     >
       <input
         v-model.trim="form.managementCode"
         v-bind="field"
         class="input"
         maxlength="64"
-        placeholder="예: CAM-007"
+        :placeholder="$t('adminItem.codeExample')"
         autocomplete="off"
         :readonly="editing"
       />
     </FormField>
-    <FormField v-slot="field" label="물품명" required :error="errors.name">
+    <FormField v-slot="field" :label="$t('item.name')" required :error="errors.name">
       <input
         v-model.trim="form.name"
         v-bind="field"
         class="input"
         maxlength="200"
-        placeholder="물품명"
+        :placeholder="$t('item.name')"
         autocomplete="off"
       />
     </FormField>
-    <FormField v-slot="field" label="분류">
+    <FormField v-slot="field" :label="$t('item.category')">
       <select v-model="form.categoryName" v-bind="field" class="input">
-        <option value="">{{ UNCATEGORIZED }}</option>
-        <option v-for="name in categories" :key="name" :value="name">{{ name }}</option>
+        <option value="">{{ categoryLabel(null) }}</option>
+        <option v-for="name in categories" :key="name" :value="name">{{ categoryLabel(name) }}</option>
       </select>
     </FormField>
-    <FormField v-slot="field" :label="editing ? '현재 상태' : '초기 상태'">
+    <FormField
+      v-slot="field"
+      :label="editing ? $t('adminItem.currentStatus') : $t('adminItem.initialStatus')"
+    >
       <select v-model="form.status" v-bind="field" class="input" :disabled="editing">
         <option v-for="status in statuses" :key="status" :value="status">
           {{ STATUS.item[status].label }}
         </option>
       </select>
     </FormField>
-    <FormField v-slot="field" class="wide" label="설명·주의사항">
+    <FormField v-slot="field" class="wide" :label="$t('item.description')">
       <textarea
         v-model.trim="form.description"
         v-bind="field"
         class="input"
         maxlength="2000"
-        placeholder="구성품과 사용 시 주의사항"
+        :placeholder="$t('adminItem.descriptionPlaceholder')"
       ></textarea>
     </FormField>
   </div>

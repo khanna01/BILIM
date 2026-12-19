@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+
 // 물품 등록·수정 입력값. 분류의 빈 문자열은 미분류를 뜻하고 서버가 null로 저장한다.
 export function toItemForm(item) {
   return {
@@ -19,12 +21,12 @@ export function isItemFormChanged(form, original) {
 export function validateItemForm(form) {
   const errors = {}
   if (!form.managementCode) {
-    errors.managementCode = '관리번호를 입력해주세요.'
+    errors.managementCode = t('item.managementCodeRequired')
   } else if (!/^[!-~]+$/.test(form.managementCode)) {
-    errors.managementCode = '관리번호에는 공백 없이 영문, 숫자, 특수문자만 사용할 수 있습니다.'
+    errors.managementCode = t('item.managementCodeCharacters')
   }
   if (!form.name) {
-    errors.name = '물품 이름을 입력해주세요.'
+    errors.name = t('item.nameRequired')
   }
   return errors
 }

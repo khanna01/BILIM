@@ -67,47 +67,49 @@ async function remove() {
 <template>
   <section class="card stack" aria-labelledby="photos-title">
     <div>
-      <h2 id="photos-title">사진</h2>
-      <p class="muted">첫 번째 사진이 대표 사진입니다. 바꾸면 바로 저장됩니다.</p>
+      <h2 id="photos-title">{{ $t('photo.title') }}</h2>
+      <p class="muted">{{ $t('photo.hint') }}</p>
     </div>
-    <p v-if="images.length === 0" class="muted">등록된 사진이 없습니다.</p>
+    <p v-if="images.length === 0" class="muted">{{ $t('photo.empty') }}</p>
     <PhotoGrid v-slot="{ photo, number }" :photos="images">
       <BaseButton
         size="sm"
         :disabled="busy"
-        :aria-label="`사진 ${number} 교체`"
+        :aria-label="$t('photo.replaceOf', { number })"
         @click="chooseReplacement(photo)"
       >
-        교체
+        {{ $t('photo.replace') }}
       </BaseButton>
       <BaseButton
         size="sm"
         variant="danger"
         :disabled="busy"
-        :aria-label="`사진 ${number} 삭제`"
+        :aria-label="$t('photo.deleteOf', { number })"
         @click="deleting = photo"
       >
-        삭제
+        {{ $t('photo.delete') }}
       </BaseButton>
     </PhotoGrid>
     <NoticeBox v-if="problem" tone="danger">{{ problem }}</NoticeBox>
     <div class="row">
       <input ref="addInput" type="file" hidden multiple :accept="PHOTO_ACCEPT" @change="add" />
       <input ref="replaceInput" type="file" hidden :accept="PHOTO_ACCEPT" @change="replace" />
-      <BaseButton :loading="busy" :disabled="room <= 0" @click="addInput.click()">사진 추가</BaseButton>
-      <span class="muted">{{ images.length }} / {{ MAX_PHOTOS }}장 · JPG·PNG, 한 장에 5MB까지</span>
+      <BaseButton :loading="busy" :disabled="room <= 0" @click="addInput.click()">
+        {{ $t('photo.add') }}
+      </BaseButton>
+      <span class="muted">{{ $t('photo.limit', { count: images.length, max: MAX_PHOTOS }) }}</span>
     </div>
 
     <BaseModal
       :model-value="deleting !== null"
-      title="사진 삭제"
+      :title="$t('photo.deleteTitle')"
       :busy="busy"
       @update:model-value="deleting = null"
     >
-      <p>이 사진을 삭제할까요? 되돌릴 수 없습니다.</p>
+      <p>{{ $t('photo.deleteConfirm') }}</p>
       <template #footer>
-        <BaseButton :disabled="busy" @click="deleting = null">취소</BaseButton>
-        <BaseButton variant="danger" :loading="busy" @click="remove">삭제</BaseButton>
+        <BaseButton :disabled="busy" @click="deleting = null">{{ $t('common.cancel') }}</BaseButton>
+        <BaseButton variant="danger" :loading="busy" @click="remove">{{ $t('photo.delete') }}</BaseButton>
       </template>
     </BaseModal>
   </section>

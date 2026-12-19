@@ -8,7 +8,7 @@ defineProps({ member: { type: Object, required: true } }) // { role, status }
 <template>
   <span class="badges">
     <StatusBadge kind="member" :value="member.status" />
-    <span v-if="member.role === 'ADMIN'" class="muted">관리자</span>
+    <span v-if="member.role === 'ADMIN'" class="muted">{{ $t('nav.adminRole') }}</span>
   </span>
 </template>
 

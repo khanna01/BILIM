@@ -9,6 +9,7 @@ import FilterChips from '@/components/common/FilterChips.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import { useAsync } from '@/composables/useAsync'
+import { t } from '@/i18n'
 import { compactQuery } from '@/utils/query'
 
 // 검색 조건은 주소에서 온다. adminRoutes.js가 props로 넘겨 준다.
@@ -19,11 +20,11 @@ const props = defineProps({
 })
 const router = useRouter()
 
-const progressOptions = [
-  { value: '', label: '전체' },
-  { value: 'UNRETURNED', label: '미반납' },
-  { value: 'RETURNED', label: '반납 완료' },
-]
+const progressOptions = computed(() => [
+  { value: '', label: t('common.all') },
+  { value: 'UNRETURNED', label: t('adminTable.unreturned') },
+  { value: 'RETURNED', label: t('status.rental.RETURNED') },
+])
 
 const { data, loading, error, run } = useAsync(fetchAdminRentals)
 const load = () => run({ ...props })
@@ -47,23 +48,23 @@ function changeFilter(changes = {}) {
 
 const emptyText = computed(() =>
   data.value?.total > 0
-    ? '이 쪽에는 대여가 없습니다.'
+    ? t('adminTable.emptyPage')
     : props.keyword || props.progress
-      ? '조건에 맞는 대여가 없습니다.'
-      : '아직 대여 기록이 없습니다.',
+      ? t('adminTable.emptyFiltered')
+      : t('adminTable.emptyAll'),
 )
 </script>
 
 <template>
   <div class="stack">
-    <PageHeader title="대여 관리" description="현재 대여와 과거 이용 기록을 확인하세요." />
+    <PageHeader :title="$t('page.adminRentals')" :description="$t('adminRental.description')" />
     <SearchBar
       v-model="keywordInput"
-      placeholder="회원명, 물품명 또는 관리번호"
+      :placeholder="$t('adminRental.keyword')"
       @search="changeFilter()"
     />
     <FilterChips
-      label="대여 구분"
+      :label="$t('adminTable.rentalType')"
       :model-value="progress"
       :options="progressOptions"
       @update:model-value="changeFilter({ progress: $event })"
