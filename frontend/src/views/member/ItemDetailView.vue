@@ -28,8 +28,8 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 <template>
   <div class="stack">
     <PageHeader :title="$t('page.itemDetail')" :description="$t('itemDetail.description')">
-      <BaseButton v-if="cameFromList" @click="$router.back()">{{ $t('common.list') }}</BaseButton>
-      <BaseButton v-else :to="{ name: 'items' }">{{ $t('common.list') }}</BaseButton>
+      <BaseButton v-if="cameFromList" @click="$router.back()">{{ $t('common.backToList') }}</BaseButton>
+      <BaseButton v-else :to="{ name: 'items' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
     <ExampleDataNotice />
 
