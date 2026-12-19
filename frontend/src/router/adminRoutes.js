@@ -81,13 +81,23 @@ export default {
     {
       path: 'members',
       name: 'admin-members',
-      component: PlaceholderView,
+      component: () => import('@/views/admin/MemberListView.vue'),
+      props: ({ query }) => ({
+        keyword: String(query.keyword ?? ''),
+        status: oneOf(query.status, Object.keys(STATUS.member)),
+        page: toPageNumber(query.page),
+      }),
       meta: { title: '회원 관리' },
     },
     {
       path: 'members/:id(\\d+)',
       name: 'admin-member-detail',
-      component: PlaceholderView,
+      component: () => import('@/views/admin/MemberDetailView.vue'),
+      props: ({ params, query }) => ({
+        id: params.id,
+        tab: oneOf(query.tab, ['current', 'all'], 'current'),
+        page: toPageNumber(query.page),
+      }),
       meta: { title: '회원 상세' },
     },
   ],
