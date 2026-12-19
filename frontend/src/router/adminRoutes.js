@@ -1,4 +1,7 @@
+import { oneOf, toPageNumber } from '@/utils/query'
+
 // 관리자 화면 경로. 화면은 src/views/admin/ 에 만들고 PlaceholderView 자리를 바꾼다.
+// 목록의 조건은 주소에 둔다. 상세에 다녀오거나 새로고침해도 그대로 남는다.
 const PlaceholderView = () => import('@/views/PlaceholderView.vue')
 
 export default {
@@ -6,7 +9,12 @@ export default {
   component: () => import('@/layouts/AdminLayout.vue'),
   meta: { role: 'ADMIN' },
   children: [
-    { path: '', name: 'admin-dashboard', component: PlaceholderView, meta: { title: '관리 현황' } },
+    {
+      path: '',
+      name: 'admin-dashboard',
+      component: () => import('@/views/admin/DashboardView.vue'),
+      meta: { title: '관리 현황' },
+    },
     { path: 'items', name: 'admin-items', component: PlaceholderView, meta: { title: '물품 관리' } },
     {
       path: 'items/new',
@@ -23,25 +31,39 @@ export default {
     {
       path: 'rentals',
       name: 'admin-rentals',
-      component: PlaceholderView,
+      component: () => import('@/views/admin/RentalListView.vue'),
+      props: ({ query }) => ({
+        keyword: String(query.keyword ?? ''),
+        progress: oneOf(query.progress, ['UNRETURNED', 'RETURNED']),
+        page: toPageNumber(query.page),
+      }),
       meta: { title: '대여 관리' },
     },
     {
       path: 'rentals/:id(\\d+)',
       name: 'admin-rental-detail',
-      component: PlaceholderView,
+      component: () => import('@/views/admin/RentalDetailView.vue'),
+      props: true,
       meta: { title: '대여 상세' },
     },
     {
       path: 'returns',
       name: 'admin-returns',
-      component: PlaceholderView,
+      component: () => import('@/views/admin/ReturnRequestListView.vue'),
+      props: ({ query }) => ({
+        status: oneOf(query.status, ['PENDING', 'COMPLETED'], 'PENDING'),
+        page: toPageNumber(query.page),
+      }),
       meta: { title: '반납 신청 관리' },
     },
     {
       path: 'overdue',
       name: 'admin-overdue',
-      component: PlaceholderView,
+      component: () => import('@/views/admin/OverdueView.vue'),
+      props: ({ query }) => ({
+        tab: oneOf(query.tab, ['rentals', 'members'], 'rentals'),
+        page: toPageNumber(query.page),
+      }),
       meta: { title: '연체 관리' },
     },
     {

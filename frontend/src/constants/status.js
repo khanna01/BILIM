@@ -16,6 +16,7 @@ export const STATUS = {
     RETURN_PENDING: { label: '반납 대기', tone: 'orange' },
     OVERDUE: { label: '연체', tone: 'red' },
     RETURNED: { label: '반납 완료', tone: 'green' },
+    RETURNED_LATE: { label: '지연 반납', tone: 'orange' },
   },
   returnRequest: {
     PENDING: { label: '대기', tone: 'orange' },
