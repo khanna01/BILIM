@@ -1,5 +1,5 @@
 <script setup>
-import CameraIllustration from '@/components/item/CameraIllustration.vue'
+import ItemIllustration from '@/components/item/ItemIllustration.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 
 // 로그인·회원가입 공통 배경(S01, S02). 넓은 화면은 좌우, 좁은 화면은 위아래로 놓는다.
@@ -17,7 +17,7 @@ defineProps({
       <p class="muted">우리 공간의 공용 물품을 한곳에서 관리해요.</p>
       <div class="picture">
         <StatusBadge kind="item" value="AVAILABLE" />
-        <CameraIllustration />
+        <ItemIllustration category="카메라" />
       </div>
     </section>
     <main>

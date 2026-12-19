@@ -20,7 +20,7 @@ defineEmits(['retry'])
     <p>{{ error.message }}</p>
     <BaseButton size="sm" @click="$emit('retry')">다시 시도</BaseButton>
   </div>
-  <div v-else-if="empty" class="state">
+  <div v-else-if="empty" class="state" role="status">
     <p>{{ emptyText }}</p>
     <slot name="empty-action" />
   </div>
