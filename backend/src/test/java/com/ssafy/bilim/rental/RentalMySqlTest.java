@@ -2,6 +2,13 @@ package com.ssafy.bilim.rental;
 
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.rental.domain.ReturnRequestStatus;
+import com.ssafy.bilim.rental.dto.CompleteReturnRequest;
+import com.ssafy.bilim.rental.mapper.ReturnRequestMapper;
+import com.ssafy.bilim.rental.service.ReturnRequestService;
+import com.ssafy.bilim.rental.service.ReturnRequestValidator;
+import com.ssafy.bilim.rental.service.RentalQueryService;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.member.mapper.MemberMapper;
 import com.ssafy.bilim.rental.dto.CreateRentalRequest;
@@ -34,6 +41,8 @@ class RentalMySqlTest {
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
     private JdbcTemplate db;
     private RentalService service;
+    private ReturnRequestService returns;
+    private RentalQueryService queries;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -55,7 +64,11 @@ class RentalMySqlTest {
         context.registerBean(MemberMapper.class, () -> session.getMapper(MemberMapper.class));
         context.registerBean(ItemMapper.class, () -> session.getMapper(ItemMapper.class));
         context.registerBean(RentalMapper.class, () -> session.getMapper(RentalMapper.class));
+        context.registerBean(ReturnRequestMapper.class, () -> session.getMapper(ReturnRequestMapper.class));
+        context.register(ReturnRequestValidator.class, ReturnRequestService.class, RentalQueryService.class);
         context.refresh();
+        returns = context.getBean(ReturnRequestService.class);
+        queries = context.getBean(RentalQueryService.class);
         service = context.getBean(RentalService.class);
     }
 
@@ -141,6 +154,126 @@ class RentalMySqlTest {
         } catch (BusinessException e) {
             assertEquals(ErrorCode.ITEM_NOT_AVAILABLE, e.getErrorCode());
             return false;
+        }
+    }
+
+    private long rent(long id) {
+        service.createRental(id, fixture(id));
+        db.update("INSERT INTO members(id,email,name,role) VALUES (?,?,'관리자','ADMIN')",
+                id + 100, "admin" + id + "@example.com");
+        return db.queryForObject("SELECT id FROM rentals WHERE item_id=?", Long.class, id);
+    }
+
+    private static final CompleteReturnRequest NORMAL =
+            new CompleteReturnRequest(ItemStatus.AVAILABLE, "정상 회수", null);
+
+    @Test
+    void suspendedBorrowerCanReturnAndOnTimeRequestStopsOverdue() {
+        long rental = rent(11);
+        db.update("UPDATE members SET status='SUSPENDED' WHERE id=11");
+        var pending = returns.apply(11L, rental, "구성품 포함");
+        assertNotNull(pending.returnRequestId());
+        checkCounts(11, 1);
+        var detail = queries.memberDetail(11L, rental);
+        assertNull(detail.returnedAt());
+        assertNull(detail.returnEffectiveAt());
+        assertEquals("구성품 포함", detail.returnHistory().getFirst().memberMessage());
+        assertEquals(0, context.getBean(RentalMapper.class).existsOverdueRental(11L, detail.dueAt().plusDays(1)));
+    }
+
+    @Test
+    void enforcesOwnershipRoleAndItemState() {
+        long rental = rent(12);
+        fails(ErrorCode.FORBIDDEN, () -> returns.apply(112L, rental, null));
+        fails(ErrorCode.FORBIDDEN, () -> queries.memberDetail(112L, rental));
+        fails(ErrorCode.FORBIDDEN, () -> queries.adminDetail(12L, rental));
+        db.update("UPDATE items SET status='LOST' WHERE id=12");
+        fails(ErrorCode.RETURN_CONFLICT, () -> returns.apply(12L, rental, null));
+        db.update("UPDATE items SET status='RENTED' WHERE id=12");
+        Long request = returns.apply(12L, rental, null).returnRequestId();
+        fails(ErrorCode.FORBIDDEN, () -> returns.complete(12L, request, NORMAL));
+        fails(ErrorCode.INVALID_INPUT, () -> returns.complete(112L, request,
+                new CompleteReturnRequest(ItemStatus.LOST, "분실", null)));
+    }
+
+    @Test
+    void lateRepairSeparatesInternalNotesAndPublicHistory() {
+        long rental = rent(13);
+        db.update("UPDATE rentals SET rented_at=rented_at-INTERVAL 5 DAY, due_at=due_at-INTERVAL 5 DAY WHERE id=?", rental);
+        db.update("""
+                INSERT INTO return_requests(rental_id,status,public_reason,requested_at,resolved_at,resolved_by)
+                VALUES (?, 'REJECTED', '구성품 누락', UTC_TIMESTAMP(), UTC_TIMESTAMP(), 113)
+                """, rental);
+        var request = returns.apply(13L, rental, null);
+        assertEquals(1, context.getBean(RentalMapper.class).existsOverdueRental(13L, request.requestedAt()));
+        var result = returns.complete(113L, request.returnRequestId(),
+                new CompleteReturnRequest(ItemStatus.REPAIR, "파손", "내부 메모"));
+        var detail = queries.memberDetail(13L, rental);
+        assertEquals(request.requestedAt(), detail.returnEffectiveAt());
+        assertEquals(result.returnedAt(), detail.returnedAt());
+        assertTrue(detail.returnEffectiveAt().isAfter(detail.dueAt()));
+        assertEquals(2, detail.returnHistory().size());
+        assertEquals("구성품 누락", detail.returnHistory().getFirst().publicReason());
+        assertEquals("내부 메모", queries.adminDetail(113L, rental).adminNotes().getFirst().body());
+        assertEquals("REPAIR", db.queryForObject("SELECT status FROM items WHERE id=13", String.class));
+        assertEquals(1, db.queryForObject("""
+                SELECT COUNT(*) FROM item_status_history WHERE item_id=13 AND actor_id=113
+                AND from_status='RENTED' AND to_status='REPAIR' AND reason='파손' AND created_at=?
+                """, Integer.class, result.returnedAt()));
+    }
+
+    @Test
+    void concurrentApplicationsAndCompletionsOnlySucceedOnce() throws Exception {
+        long rental = rent(14);
+        race(() -> returns.apply(14L, rental, null), ErrorCode.RETURN_PENDING);
+        var history = queries.memberDetail(14L, rental).returnHistory();
+        assertEquals(1, history.size());
+        long request = history.getFirst().returnRequestId();
+        race(() -> returns.complete(114L, request, NORMAL), ErrorCode.RETURN_CONFLICT);
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM item_status_history WHERE item_id=14", Integer.class));
+        service.createRental(14L, new CreateRentalRequest(14L, 1));
+        fails(ErrorCode.RETURN_CONFLICT, () -> returns.complete(114L, request, NORMAL));
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM rentals WHERE item_id=14 AND returned_at IS NULL", Integer.class));
+    }
+
+    @Test
+    void noteFailureRollsBackAllChanges() {
+        long rental = rent(15);
+        var request = returns.apply(15L, rental, null);
+        db.execute("ALTER TABLE return_admin_notes ADD CONSTRAINT reject_test_note CHECK (author_id <> 115)");
+        try {
+            var failure = assertThrows(DataAccessException.class, () -> returns.complete(115L, request.returnRequestId(),
+                    new CompleteReturnRequest(ItemStatus.REPAIR, "파손", "메모")));
+            assertTrue(failure.getMostSpecificCause().getMessage().contains("reject_test_note"));
+            checkCounts(15, 1);
+            var detail = queries.memberDetail(15L, rental);
+            assertNull(detail.returnedAt());
+            assertEquals(ReturnRequestStatus.PENDING, detail.returnHistory().getFirst().status());
+        } finally {
+            db.execute("ALTER TABLE return_admin_notes DROP CHECK reject_test_note");
+        }
+    }
+
+    private void fails(ErrorCode code, Runnable action) {
+        assertEquals(code, assertThrows(BusinessException.class, action::run).getErrorCode());
+    }
+
+    private void race(Runnable action, ErrorCode conflict) throws Exception {
+        var start = new CyclicBarrier(2);
+        Callable<Boolean> task = () -> {
+            start.await(5, TimeUnit.SECONDS);
+            try {
+                action.run();
+                return true;
+            } catch (BusinessException e) {
+                assertEquals(conflict, e.getErrorCode());
+                return false;
+            }
+        };
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(task);
+            var second = pool.submit(task);
+            assertNotEquals(first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS));
         }
     }
 }

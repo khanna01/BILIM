@@ -38,3 +38,85 @@ Content-Type: application/json
 | 404 | `ITEM_NOT_FOUND` | 존재하지 않는 물품 |
 | 409 | `OVERDUE_RENTAL_EXISTS` | 현재 연체 중인 대여가 있음 |
 | 409 | `ITEM_NOT_AVAILABLE`, `ACTIVE_RENTAL_EXISTS` | 대여 불가 상태이거나 미종료 대여가 있음 |
+
+## 반납 신청·확인 및 대여 상세
+
+모든 요청은 `Authorization: Bearer <accessToken>`을 사용합니다. 날짜와 시각은 UTC 기준이며 오프셋 없는 ISO 8601 형식입니다.
+
+| 권한 | 요청 | 성공 |
+|---|---|---|
+| 회원 | `POST /api/v1/rentals/{rentalId}/return-requests` | 201 |
+| 관리자 | `PATCH /api/v1/admin/return-requests/{requestId}/complete` | 200 |
+| 회원 | `GET /api/v1/rentals/{rentalId}` | 200 |
+| 관리자 | `GET /api/v1/admin/rentals/{rentalId}` | 200 |
+
+### 회원 반납 신청
+
+본인의 미종료 대여 중 물품이 RENTED인 경우에 신청합니다. 정지·연체 중에도 가능합니다.
+본문은 생략할 수 있으며 회원 전달 사항은 최대 1,000자입니다.
+
+```json
+{"memberMessage":"구성품 포함"}
+```
+
+응답 예시
+
+```json
+{
+  "returnRequestId": 21, "rentalId": 9, "status": "PENDING",
+  "requestedAt": "2026-12-18T08:50:00", "itemName": "우산", "managementCode": "A5"
+}
+```
+
+기한 내 유효한 신청은 관리자 확인이 늦어져도 연체에서 제외합니다. 확인 전에는 대여가 유지되며 재대여할 수 없습니다.
+
+### 관리자 반납 완료
+
+실물과 구성품을 회수한 관리자가 신청 ID로 처리합니다. itemStatus는 정상 AVAILABLE 또는 파손 REPAIR입니다.
+상태 이력에 기록할 reason은 필수이며 공백을 제외한 문자가 있어야 합니다(최대 1,000자).
+adminNote는 선택 사항입니다(최대 10,000자). 두 값 모두 회원에게 공개되지 않습니다.
+
+```json
+{"itemStatus":"REPAIR","reason":"손잡이 파손","adminNote":"수리 예정"}
+```
+
+응답 예시
+
+```json
+{
+  "returnRequestId": 21, "rentalId": 9, "status": "COMPLETED", "itemStatus": "REPAIR",
+  "returnEffectiveAt": "2026-12-18T08:50:00", "returnedAt": "2026-12-19T01:00:00"
+}
+```
+
+### 대여 상세
+
+회원은 본인 대여만 조회합니다. 물품명과 관리번호는 대여 당시 값입니다.
+returnHistory는 신청 시각과 ID 오름차순입니다. 완료 전에는 returnEffectiveAt과 returnedAt이 null입니다.
+대기 신청의 인정 시각은 해당 PENDING 행의 requestedAt으로 확인합니다.
+
+```json
+{
+  "rentalId": 9, "itemId": 5, "itemName": "우산", "managementCode": "A5",
+  "rentalDays": 2, "rentedAt": "2026-12-16T09:00:00", "dueAt": "2026-12-18T09:00:00",
+  "returnEffectiveAt": "2026-12-18T08:50:00", "returnedAt": "2026-12-19T01:00:00",
+  "returnHistory": [{
+    "returnRequestId": 21, "status": "COMPLETED", "memberMessage": "구성품 포함",
+    "requestedAt": "2026-12-18T08:50:00", "resolvedAt": "2026-12-19T01:00:00", "publicReason": null
+  }]
+}
+```
+
+관리자는 모든 회원의 개별 대여를 조회할 수 있습니다. 응답의 memberId는 대여자 ID이며 rental은 위 회원 상세 객체입니다.
+adminNotes 배열의 각 항목에는 returnRequestId, authorId, body, createdAt이 포함됩니다.
+
+### 반납 관련 오류
+
+| HTTP | 코드 | 원인 |
+|---|---|---|
+| 400 | INVALID_INPUT | 입력 길이, 회수 상태, 필수 사유 오류 |
+| 401 | 인증 오류 | 인증 누락 또는 만료 |
+| 403 | FORBIDDEN | 타인 대여 또는 역할 불일치 |
+| 404 | RENTAL_NOT_FOUND, RETURN_NOT_FOUND | 대여 또는 신청 없음 |
+| 409 | RETURN_PENDING | 이미 대기 중인 반납 신청 존재 |
+| 409 | RETURN_CONFLICT | 종료된 대여, 중복 완료, 분실 등 처리 불가 상태 |
