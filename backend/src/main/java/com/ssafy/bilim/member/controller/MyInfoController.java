@@ -1,0 +1,53 @@
+package com.ssafy.bilim.member.controller;
+
+import com.ssafy.bilim.global.security.AuthenticatedMember;
+import com.ssafy.bilim.member.dto.ChangePasswordRequest;
+import com.ssafy.bilim.member.dto.MyInfoResponse;
+import com.ssafy.bilim.member.dto.UpdateMyInfoRequest;
+import com.ssafy.bilim.member.service.MyInfoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+// 대상 회원은 항상 액세스 토큰에서 가져온다. 요청으로 회원 ID를 받지 않는다.
+@RestController
+@RequestMapping("/api/v1/members/me")
+@RequiredArgsConstructor
+public class MyInfoController {
+
+    private final MyInfoService myInfoService;
+
+    @Operation(summary = "내 정보 조회")
+    @GetMapping
+    public MyInfoResponse getMyInfo(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member) {
+        return myInfoService.getMyInfo(member.memberId());
+    }
+
+    @Operation(summary = "내 정보 수정", description = "이름만 수정할 수 있습니다. 이메일은 수정할 수 없습니다.")
+    @PatchMapping
+    public MyInfoResponse updateMyInfo(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
+            @Valid @RequestBody UpdateMyInfoRequest request) {
+        return myInfoService.updateMyInfo(member.memberId(), request);
+    }
+
+    @Operation(summary = "비밀번호 변경", description = "성공하면 모든 기기의 로그인이 풀립니다. 새 비밀번호로 다시 로그인합니다.")
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        myInfoService.changePassword(member.memberId(), request);
+    }
+}

@@ -18,4 +18,14 @@ public interface MemberMapper {
 
     // 회원 잠금 조회
     Member findByIdForUpdate(@Param("id") Long id);
+
+    // 내 정보 화면에 보여 줄 회원 정보 (비밀번호 해시 제외)
+    Member findProfileById(@Param("id") Long id);
+
+    // 본인 확인용 비밀번호 해시 잠금 조회. 소셜 전용 계정은 null
+    String findPasswordHashByIdForUpdate(@Param("id") Long id);
+
+    int updateName(@Param("id") Long id, @Param("name") String name);
+
+    int updatePasswordHash(@Param("id") Long id, @Param("passwordHash") String passwordHash);
 }
