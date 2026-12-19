@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>빌림</title>
+    <!-- 저장한 테마를 화면을 그리기 전에 적용한다. 늦으면 밝은 화면이 잠깐 번쩍인다. -->
+    <meta name="color-scheme" content="light dark">
+    <script>
+      const savedTheme = localStorage.getItem('bilim.theme') // src/composables/useTheme.js가 저장
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.dataset.theme = savedTheme
+        // meta는 CSS가 오기 전의 빈 화면 색만 정한다
+        document.querySelector('meta[name=color-scheme]').content = savedTheme
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
