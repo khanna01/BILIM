@@ -10,6 +10,7 @@ import com.ssafy.bilim.item.dto.ItemResponse;
 import com.ssafy.bilim.item.dto.UpdateItemRequest;
 import com.ssafy.bilim.item.service.ItemService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "물품 (관리자)")
 @RestController
 @RequestMapping("/api/v1/admin/items")
 @RequiredArgsConstructor
