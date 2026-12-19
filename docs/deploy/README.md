@@ -92,10 +92,16 @@ flowchart LR
 | 켜기 | `rm autodeploy/off` |
 | 실패한 커밋 다시 시도 | `rm autodeploy/failed` |
 
-**되돌리기:** 먼저 끄고(켜 두면 3분 안에 최신 버전으로 돌아간다), `.env`의 `IMAGE_TAG`를 이전 커밋 번호로 바꾼 뒤 아래를 실행한다. 문제를 고친 커밋이 병합되면 다시 켠다.
+**되돌리기:** 먼저 끄고(켜 두면 3분 안에 최신 버전으로 돌아간다), `.env`의 `IMAGE_TAG`를 이전 커밋 번호로 바꾼 뒤 아래를 실행한다.
 
 ```bash
 docker compose up -d --no-build --wait
+```
+
+고친 커밋이 병합되면, 문제가 있던 커밋 번호를 적어 두고 켠다. 적지 않으면 고친 커밋의 테스트가 끝나기 전에 문제 버전이 다시 올라갈 수 있다.
+
+```bash
+echo 문제커밋7자리 >> autodeploy/failed && rm autodeploy/off
 ```
 
 손으로 배포할 때(「홈서버에 올리기」)도 먼저 끈다.
@@ -105,7 +111,7 @@ docker compose up -d --no-build --wait
 기록에 `멈춤`이 있으면 사람이 할 일이 있다는 뜻이다. 서버의 파일이 main과 같아지면 다음 확인 때 스스로 배포한다.
 
 - **`schema.sql`이 바뀜:** 이미 데이터가 있는 DB에는 적용되지 않는다. 「스키마가 바뀌었을 때」대로 백업하고 바뀐 SQL을 직접 실행한 다음, 새 `schema.sql`을 서버에 복사한다. **SQL을 실행하기 전에 파일부터 복사하면 DB가 옛 구조인 채로 배포된다.**
-- **`compose.yaml`이 바뀜:** 새 환경 변수가 있으면 서버 `.env`에 먼저 넣고, 새 `compose.yaml`을 복사한다.
+- **`compose.yaml`이 바뀜:** 새 환경 변수가 있으면 서버 `.env`에 먼저 넣고, 새 `compose.yaml`을 복사한다. db나 tunnel, 네트워크가 바뀌었으면 자동으로 반영되지 않으므로 서버에서 `docker compose up -d --no-build --wait`도 직접 실행한다.
 
 파일은 main을 받은 컴퓨터의 레포 루트에서 보낸다. 바뀐 파일만 적는다.
 

@@ -53,27 +53,31 @@ jobs:
           java-version: 21
           cache: maven
 
-      # 대여 테스트 두 개는 실제 MySQL이 있어야 돈다(docs/test/RENTAL_CONCURRENCY.md).
-      - name: 대여 테스트용 DB 만들기
+      # bilim은 앱을 통째로 띄우는 테스트가, 나머지 둘은 대여 테스트가 쓴다(docs/test/RENTAL_CONCURRENCY.md).
+      - name: 테스트용 DB 만들기
         run: |
           mysql -h127.0.0.1 -uroot -e "
+            CREATE DATABASE bilim CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
             CREATE DATABASE rental_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
             CREATE DATABASE bilim_race CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
             CREATE USER rental_test IDENTIFIED BY '$MYSQL_PWD';
             GRANT ALL ON rental_test.* TO rental_test;"
-          for db in rental_test bilim_race; do
+          for db in bilim rental_test bilim_race; do
             grep -viE '^(CREATE DATABASE|USE) ' docs/database/schema.sql | mysql -h127.0.0.1 -uroot "$db"
           done
 
       - name: 테스트
         working-directory: backend
         env:
+          DB_URL: jdbc:mysql://127.0.0.1:3306/bilim?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+          DB_USERNAME: root
+          DB_PASSWORD: ${{ env.MYSQL_PWD }}
           RENTAL_TEST_MYSQL_PORT: 3306
           RENTAL_TEST_MYSQL_PASSWORD: ${{ env.MYSQL_PWD }}
           RENTAL_RACE_DB_URL: jdbc:mysql://127.0.0.1:3306/bilim_race?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
           RENTAL_RACE_DB_USERNAME: root
           RENTAL_RACE_DB_PASSWORD: ${{ env.MYSQL_PWD }}
-        # 앱을 통째로 띄우는 테스트는 JWT 설정 등을 .env에서 읽는다. 예시 값으로 충분하다.
+        # JWT 설정 등은 .env에서 읽는다. 예시 값으로 충분하다. DB 접속값은 위의 env가 우선한다.
         run: |
           cp .env.example .env
           sh ./mvnw -B test
