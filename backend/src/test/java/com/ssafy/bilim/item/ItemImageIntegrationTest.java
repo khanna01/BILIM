@@ -138,6 +138,7 @@ class ItemImageIntegrationTest {
                 .andExpect(jsonPath("$.images[0].url").value(url))
                 .andExpect(jsonPath("$.images[1].position").value(2));
         mvc.perform(get("/api/v1/items").with(user("member").roles("MEMBER")))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == %d)].images.length()".formatted(itemId)).value(2))
                 .andExpect(jsonPath("$[?(@.id == %d)].images.length()".formatted(otherItemId)).value(0));
 
@@ -164,7 +165,7 @@ class ItemImageIntegrationTest {
     }
 
     @Test
-    void replaceKeepsPositionAndRemovesOldFileAfterCommit() throws Exception {
+    void replaceKeepsPositionAndRemovesOldFile() throws Exception {
         JsonNode images = uploaded(TestImages.jpeg(), TestImages.jpeg());
         String oldUrl = images.get(0).get("url").asString();
 
@@ -230,11 +231,26 @@ class ItemImageIntegrationTest {
 
     @Test
     void requestWithoutPhotoReturns400And415() throws Exception {
-        upload(itemId).andExpect(status().isBadRequest());
+        upload(itemId).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        // 파트 이름을 files 대신 file로 보낸 경우
+        mvc.perform(multipart("/api/v1/admin/items/{id}/images", itemId).file(photo("file", TestImages.jpeg()))
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
         mvc.perform(post("/api/v1/admin/items/{id}/images", itemId)
                         .contentType(MediaType.APPLICATION_JSON).content("{}")
                         .with(user("admin").roles("ADMIN")))
                 .andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void unknownFileNamesReturn404() throws Exception {
+        for (String name : new String[]{"사진.jpg", "pom.xml", UUID.randomUUID() + ".jpg", UUID.randomUUID() + ".gif"}) {
+            mvc.perform(get("/api/v1/item-images/{name}", name))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("ITEM_IMAGE_NOT_FOUND"));
+        }
     }
 
     @Test
