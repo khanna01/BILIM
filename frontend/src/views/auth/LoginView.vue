@@ -40,6 +40,12 @@ async function submit() {
         로그인이 만료되었습니다. 다시 로그인해 주세요.
       </NoticeBox>
       <NoticeBox v-else-if="route.query.joined">가입이 완료되었습니다. 로그인해 주세요.</NoticeBox>
+      <NoticeBox v-else-if="route.query.passwordChanged">
+        비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.
+      </NoticeBox>
+      <NoticeBox v-else-if="route.query.withdrawn">
+        탈퇴가 완료되었습니다. 그동안 이용해 주셔서 감사합니다.
+      </NoticeBox>
 
       <FormField v-slot="field" label="이메일">
         <input

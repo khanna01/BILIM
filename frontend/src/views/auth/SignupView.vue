@@ -7,6 +7,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import { newPasswordError } from '@/utils/password'
 
 const router = useRouter()
 
@@ -22,10 +23,9 @@ function validate() {
   if (!/^[^\s@]+@[^\s@]+$/.test(form.email.trim())) {
     result.email = '올바른 이메일 형식이 아닙니다.'
   }
-  if (form.password.length < 8 || form.password.length > 20) {
-    result.password = '비밀번호는 8자 이상 20자 이하로 입력해주세요.'
-  } else if (!/^[!-~]*$/.test(form.password)) {
-    result.password = '비밀번호에는 영문, 숫자, 특수문자만 사용할 수 있습니다.'
+  const passwordError = newPasswordError(form.password)
+  if (passwordError) {
+    result.password = passwordError
   }
   if (form.password !== form.passwordConfirm) {
     result.passwordConfirm = '비밀번호가 서로 다릅니다.'

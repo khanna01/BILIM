@@ -28,13 +28,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // 내 정보를 새로 받아 user를 바꾼다.
   // 역할을 모르면 보낼 화면을 정할 수 없어 화면 이동이 끝없이 반복되므로 오류로 처리한다.
   async function loadUser() {
+    const email = loadTokens()?.email
     const me = await fetchMe()
     if (me.role !== 'MEMBER' && me.role !== 'ADMIN') {
       throw new Error(`알 수 없는 역할: ${me.role}`)
     }
-    user.value = me
+    // 응답을 기다리는 사이 로그아웃했거나 다른 계정으로 로그인했다면 옛 정보를 넣지 않는다.
+    if (loadTokens()?.email === email) {
+      user.value = me
+    }
   }
 
   async function logout() {
@@ -51,5 +56,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, isLoggedIn, isAdmin, login, restore, logout, clear }
+  return { user, isLoggedIn, isAdmin, login, restore, loadUser, logout, clear }
 })
