@@ -16,3 +16,7 @@
 | Backend | Java 21, Spring Boot 4.1.3, Spring Security, MyBatis, Maven |
 | Frontend | JavaScript, Vue, Vue Router, Pinia, Axios, Vite |
 | Database | MySQL |
+
+## 실행
+
+Docker로 화면·API·DB를 한 번에 띄우는 방법은 [배포 문서](docs/deploy/README.md)에 있습니다.

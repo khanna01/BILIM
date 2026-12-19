@@ -1,0 +1,8 @@
+# 이미지에 들어가면 안 되는 것: 비밀값과 로컬 빌드 결과
+.env
+.env.*
+target/
+uploads/
+.idea/
+*.iml
+.DS_Store
