@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { fetchMyRentals } from '@/api/rentals'
+import { CAN_REQUEST_RENTAL, fetchMyRentals } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
@@ -89,6 +89,7 @@ function onRequested() {
             <BaseButton
               v-if="!rental.returnedAt && !rental.returnPending"
               variant="primary"
+              :disabled="!CAN_REQUEST_RENTAL"
               :aria-label="`${rental.itemName} 반납 신청`"
               @click="returning = rental"
             >

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { fetchRental } from '@/api/rentals'
+import { CAN_REQUEST_RENTAL, fetchRental } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import InfoList from '@/components/common/InfoList.vue'
@@ -85,7 +85,13 @@ function onRequested() {
           </ol>
         </section>
         <div v-if="!rental.returnedAt && !rental.returnPending" class="actions">
-          <BaseButton variant="primary" @click="returning = true">반납 신청</BaseButton>
+          <BaseButton
+            variant="primary"
+            :disabled="!CAN_REQUEST_RENTAL"
+            @click="returning = true"
+          >
+            반납 신청
+          </BaseButton>
         </div>
       </div>
     </AsyncState>

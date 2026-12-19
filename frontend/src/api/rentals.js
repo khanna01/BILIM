@@ -9,8 +9,12 @@
 //   일부만 바꾸면 실제로 대여했는데 내 대여에는 예시 목록이 나온다.
 import * as example from '@/examples/rentals'
 
-// true인 동안 대여 화면 위에 「예시 데이터」 안내가 보인다.
+// true인 동안 대여 화면 위에 안내가 보이고, 배포한 화면에서는 대여와 반납 신청이 막힌다.
 export const USES_EXAMPLE_RENTALS = true
+
+// 예시 데이터로 대여하면 서버에 기록이 없는데 회원은 빌린 줄 알고 물품을 가져갈 수 있다.
+// 그래서 개발 서버(npm run dev)에서만 눌러 볼 수 있게 한다. 위 값을 false로 하면 항상 풀린다.
+export const CAN_REQUEST_RENTAL = !USES_EXAMPLE_RENTALS || import.meta.env.DEV
 
 // 즉시 대여. 응답 본문은 없다.
 export async function createRental({ itemId, rentalDays }) {
