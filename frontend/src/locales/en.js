@@ -9,6 +9,10 @@ export default {
     retry: 'Try again',
     processing: 'Processing…',
     close: 'Close',
+    cancel: 'Cancel',
+    save: 'Save',
+    list: 'Back to list',
+    all: 'All',
     search: 'Search',
     keyword: 'Keyword',
     pagination: 'Pagination',
@@ -111,6 +115,87 @@ export default {
     description: 'Create a member account to borrow items.',
     submit: 'Sign up',
     toLogin: 'Already have an account? Log in',
+  },
+
+  category: {
+    camera: 'Cameras',
+    laptop: 'Laptops',
+    filming: 'Filming gear',
+    audio: 'Audio',
+    etc: 'Other',
+    none: 'Uncategorized',
+  },
+
+  unit: { days: '{n} day | {n} days' },
+
+  item: {
+    managementCode: 'Item code',
+    category: 'Category',
+    photoAlt: 'Photo of {name}',
+    emptyPage: 'There are no items on this page.',
+    emptyFiltered: 'No items match your search.',
+    emptyAll: 'No items have been added yet.',
+  },
+
+  itemList: {
+    title: 'Find what you need',
+    description: 'Share the items in our space and return them on time.',
+    keyword: 'Item name',
+    status: 'Availability',
+    clearFilter: 'Clear filters',
+    detail: 'View details',
+    detailOf: 'View details of {name}',
+  },
+
+  itemDetail: {
+    description: 'Check the condition and notes before you borrow.',
+    maxDays: 'Maximum loan period',
+    guide: 'About this item',
+    noGuide: 'No notes have been added.',
+    notice:
+      'After you request a return, it is complete once an admin has checked the item. There is no limit on how many items you can borrow.',
+  },
+
+  myInfo: {
+    description: 'Check your account details and status.',
+    joinedAt: 'Joined',
+    role: 'Role',
+    roleAdmin: 'Admin',
+    roleMember: 'Member',
+    suspended:
+      'Your account is suspended, so you cannot borrow items. You can still browse items and request returns.',
+    overdue:
+      'You have an overdue item, so you cannot borrow another one. Check My loans and return it.',
+    active: 'Your account is in good standing.',
+    toRentals: 'View my loans',
+    edit: 'Edit my account',
+    saved: 'Your account details were updated.',
+    emailReadonly: 'Email (cannot be changed)',
+    emailHint: 'You use this email to log in, so it cannot be changed.',
+  },
+
+  changePassword: {
+    title: 'Change password',
+    notice:
+      'This logs you out on every device, including this one. Log in again with your new password.',
+    current: 'Current password',
+    currentRequired: 'Enter your current password.',
+    new: 'New password',
+    newConfirm: 'Confirm new password',
+    submit: 'Change password',
+    noResponse:
+      'The server did not respond. Your password may already have been changed, so if you are logged out, try your new password.',
+  },
+
+  withdraw: {
+    title: 'Close account',
+    irreversible: 'This cannot be undone, and you cannot sign up again with the same email.',
+    historyKept: 'Your loan and return history will be kept.',
+    rentalBlocks: 'You cannot close your account until an admin has confirmed all your returns.',
+    submit: 'Close account',
+    adminForbidden: 'Admin accounts cannot be closed.',
+    noResponse:
+      'The server did not respond. Your account may already have been closed, so check in a moment whether you can still log in.',
   },
 
   notFound: {

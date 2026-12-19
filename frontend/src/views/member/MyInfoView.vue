@@ -12,6 +12,7 @@ import ChangePasswordModal from '@/components/member/ChangePasswordModal.vue'
 import EditMyInfoModal from '@/components/member/EditMyInfoModal.vue'
 import WithdrawModal from '@/components/member/WithdrawModal.vue'
 import { useAsync } from '@/composables/useAsync'
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { formatDate } from '@/utils/datetime'
 
@@ -27,19 +28,22 @@ const { loading, error, run: load } = useAsync(auth.loadUser)
 load()
 
 const infoItems = computed(() => [
-  { label: '이메일', value: auth.user.email },
-  { label: '가입일', value: formatDate(auth.user.createdAt) },
-  { label: '역할', value: auth.isAdmin ? '관리자' : '일반 회원' },
+  { label: t('auth.email'), value: auth.user.email },
+  { label: t('myInfo.joinedAt'), value: formatDate(auth.user.createdAt) },
+  {
+    label: t('myInfo.role'),
+    value: auth.isAdmin ? t('myInfo.roleAdmin') : t('myInfo.roleMember'),
+  },
 ])
 
 // 새로 대여할 수 없는 이유. 정지와 연체는 함께 있을 수 있다.
 const restrictions = computed(() => {
   const result = []
   if (auth.user.status === 'SUSPENDED') {
-    result.push('이용이 정지되어 새로 대여할 수 없습니다. 물품 조회와 반납 신청은 할 수 있습니다.')
+    result.push(t('myInfo.suspended'))
   }
   if (auth.user.overdue) {
-    result.push('연체 중인 물품이 있어 새로 대여할 수 없습니다. 내 대여에서 확인하고 반납해 주세요.')
+    result.push(t('myInfo.overdue'))
   }
   return result
 })
@@ -52,7 +56,7 @@ function open(name) {
 function onSaved(me) {
   auth.user = me // 상단 메뉴의 이름도 함께 바뀐다
   openModal.value = ''
-  message.value = '내 정보를 수정했습니다.'
+  message.value = t('myInfo.saved')
 }
 
 // 서버가 이미 로그인을 끊었으므로 로그아웃 API는 부르지 않고 이 브라우저의 토큰만 지운다.
@@ -71,7 +75,7 @@ async function logout() {
 <template>
   <!-- 로그아웃하는 순간 user가 비므로 확인한 뒤 그린다 -->
   <div v-if="auth.user" class="stack">
-    <PageHeader title="내 정보" description="계정 정보와 서비스 이용 상태를 확인하세요." />
+    <PageHeader :title="$t('page.myInfo')" :description="$t('myInfo.description')" />
     <ResultNotice :message="message" />
 
     <AsyncState :loading="loading" :error="error" @retry="load">
@@ -79,20 +83,20 @@ async function logout() {
         <h2>{{ auth.user.name }} <StatusBadge kind="member" :value="auth.user.status" /></h2>
         <InfoList :items="infoItems" />
         <div class="actions">
-          <BaseButton @click="open('password')">비밀번호 변경</BaseButton>
-          <BaseButton variant="primary" @click="open('edit')">내 정보 수정</BaseButton>
+          <BaseButton @click="open('password')">{{ $t('changePassword.title') }}</BaseButton>
+          <BaseButton variant="primary" @click="open('edit')">{{ $t('myInfo.edit') }}</BaseButton>
         </div>
       </section>
       <NoticeBox v-for="text in restrictions" :key="text" tone="warning">{{ text }}</NoticeBox>
-      <NoticeBox v-if="restrictions.length === 0">현재 정상적으로 서비스를 이용할 수 있습니다.</NoticeBox>
+      <NoticeBox v-if="restrictions.length === 0">{{ $t('myInfo.active') }}</NoticeBox>
     </AsyncState>
 
     <div class="actions">
       <BaseButton v-if="!loading && !error" class="withdraw" variant="danger" @click="open('withdraw')">
-        회원 탈퇴
+        {{ $t('withdraw.title') }}
       </BaseButton>
-      <BaseButton :to="{ name: 'rentals' }">내 대여 보기</BaseButton>
-      <BaseButton :loading="loggingOut" @click="logout">로그아웃</BaseButton>
+      <BaseButton :to="{ name: 'rentals' }">{{ $t('myInfo.toRentals') }}</BaseButton>
+      <BaseButton :loading="loggingOut" @click="logout">{{ $t('nav.logout') }}</BaseButton>
     </div>
 
     <EditMyInfoModal

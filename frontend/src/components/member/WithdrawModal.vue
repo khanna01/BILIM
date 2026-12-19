@@ -6,6 +6,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
+import { t } from '@/i18n'
 import { focusFirstInvalid } from '@/utils/focus'
 
 // 회원 탈퇴 확인 창. 되돌릴 수 없으므로 결과를 먼저 알리고 비밀번호를 받는다.
@@ -20,7 +21,7 @@ const submitting = ref(false)
 async function submit() {
   if (submitting.value) return
   errorMessage.value = ''
-  passwordError.value = password.value.trim() ? '' : '현재 비밀번호를 입력해주세요.'
+  passwordError.value = password.value.trim() ? '' : t('changePassword.currentRequired')
   if (passwordError.value) {
     focusFirstInvalid(form.value)
     return
@@ -37,11 +38,10 @@ async function submit() {
       focusFirstInvalid(form.value)
     } else if (code === 'FORBIDDEN') {
       // 서버 문구는 「접근 권한이 없습니다.」라 이유를 알 수 없다.
-      errorMessage.value = '관리자 계정은 탈퇴할 수 없습니다.'
+      errorMessage.value = t('withdraw.adminForbidden')
     } else if (code === 'NETWORK_ERROR') {
       // 서버는 탈퇴를 마쳤는데 응답만 받지 못했을 수 있다.
-      errorMessage.value =
-        '서버의 응답을 받지 못했습니다. 이미 탈퇴됐을 수 있으니 잠시 후 다시 로그인되는지 확인해 주세요.'
+      errorMessage.value = t('withdraw.noResponse')
     } else {
       errorMessage.value = message
     }
@@ -54,19 +54,19 @@ async function submit() {
 <template>
   <BaseModal
     :model-value="true"
-    title="회원 탈퇴"
+    :title="$t('withdraw.title')"
     :busy="submitting"
     @update:model-value="emit('close')"
   >
     <form id="withdraw" ref="form" class="stack" novalidate @submit.prevent="submit">
       <NoticeBox tone="warning">
         <ul>
-          <li>탈퇴하면 되돌릴 수 없고, 같은 이메일로 다시 가입할 수 없습니다.</li>
-          <li>대여·반납 기록은 지워지지 않고 남습니다.</li>
-          <li>관리자가 반납을 확인하지 않은 대여가 있으면 탈퇴할 수 없습니다.</li>
+          <li>{{ $t('withdraw.irreversible') }}</li>
+          <li>{{ $t('withdraw.historyKept') }}</li>
+          <li>{{ $t('withdraw.rentalBlocks') }}</li>
         </ul>
       </NoticeBox>
-      <FormField v-slot="field" label="현재 비밀번호" :error="passwordError">
+      <FormField v-slot="field" :label="$t('changePassword.current')" :error="passwordError">
         <input
           v-model="password"
           v-bind="field"
@@ -79,9 +79,9 @@ async function submit() {
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
     </form>
     <template #footer>
-      <BaseButton :disabled="submitting" @click="emit('close')">취소</BaseButton>
+      <BaseButton :disabled="submitting" @click="emit('close')">{{ $t('common.cancel') }}</BaseButton>
       <BaseButton type="submit" form="withdraw" variant="danger" :loading="submitting">
-        탈퇴하기
+        {{ $t('withdraw.submit') }}
       </BaseButton>
     </template>
   </BaseModal>

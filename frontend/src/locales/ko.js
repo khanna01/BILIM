@@ -11,6 +11,10 @@ export default {
     retry: '다시 시도',
     processing: '처리 중…',
     close: '닫기',
+    cancel: '취소',
+    save: '저장',
+    list: '목록',
+    all: '전체',
     search: '검색',
     keyword: '검색어',
     pagination: '페이지 이동',
@@ -115,6 +119,85 @@ export default {
     description: '회원 계정을 만들어 물품을 이용하세요.',
     submit: '회원가입',
     toLogin: '이미 가입했나요? 로그인',
+  },
+
+  // 물품 분류 이름. 서버에 저장하는 값은 한국어이다(src/constants/categories.js).
+  category: {
+    camera: '카메라',
+    laptop: '노트북',
+    filming: '촬영 장비',
+    audio: '음향',
+    etc: '기타',
+    none: '미분류',
+  },
+
+  unit: { days: '{n}일' },
+
+  item: {
+    managementCode: '관리번호',
+    category: '분류',
+    photoAlt: '{name} 사진',
+    emptyPage: '이 쪽에는 물품이 없습니다.',
+    emptyFiltered: '조건에 맞는 물품이 없습니다.',
+    emptyAll: '등록된 물품이 없습니다.',
+  },
+
+  itemList: {
+    title: '필요한 물품을 찾아보세요',
+    description: '우리 공간의 물품을 함께 사용하고, 정해진 시간에 돌려주세요.',
+    keyword: '물품명',
+    status: '대여 상태',
+    clearFilter: '조건 지우기',
+    detail: '상세 보기',
+    detailOf: '{name} 상세 보기',
+  },
+
+  itemDetail: {
+    description: '대여 전 물품 상태와 안내를 확인해 주세요.',
+    maxDays: '최대 대여 기간',
+    guide: '물품 안내',
+    noGuide: '등록된 안내가 없습니다.',
+    notice: '반납 신청 후 관리자가 실물을 확인하면 반납이 완료됩니다. 대여 개수 제한은 없습니다.',
+  },
+
+  myInfo: {
+    description: '계정 정보와 서비스 이용 상태를 확인하세요.',
+    joinedAt: '가입일',
+    role: '역할',
+    roleAdmin: '관리자',
+    roleMember: '일반 회원',
+    suspended: '이용이 정지되어 새로 대여할 수 없습니다. 물품 조회와 반납 신청은 할 수 있습니다.',
+    overdue: '연체 중인 물품이 있어 새로 대여할 수 없습니다. 내 대여에서 확인하고 반납해 주세요.',
+    active: '현재 정상적으로 서비스를 이용할 수 있습니다.',
+    toRentals: '내 대여 보기',
+    edit: '내 정보 수정',
+    saved: '내 정보를 수정했습니다.',
+    emailReadonly: '이메일 (수정 불가)',
+    emailHint: '로그인에 쓰는 이메일이라 바꿀 수 없습니다.',
+  },
+
+  changePassword: {
+    title: '비밀번호 변경',
+    notice:
+      '바꾸면 지금 쓰는 기기를 포함해 모든 기기에서 로그아웃됩니다. 새 비밀번호로 다시 로그인해 주세요.',
+    current: '현재 비밀번호',
+    currentRequired: '현재 비밀번호를 입력해주세요.',
+    new: '새 비밀번호',
+    newConfirm: '새 비밀번호 확인',
+    submit: '변경하기',
+    noResponse:
+      '서버의 응답을 받지 못했습니다. 이미 변경됐을 수 있으니 로그인이 풀리면 새 비밀번호로 로그인해 보세요.',
+  },
+
+  withdraw: {
+    title: '회원 탈퇴',
+    irreversible: '탈퇴하면 되돌릴 수 없고, 같은 이메일로 다시 가입할 수 없습니다.',
+    historyKept: '대여·반납 기록은 지워지지 않고 남습니다.',
+    rentalBlocks: '관리자가 반납을 확인하지 않은 대여가 있으면 탈퇴할 수 없습니다.',
+    submit: '탈퇴하기',
+    adminForbidden: '관리자 계정은 탈퇴할 수 없습니다.',
+    noResponse:
+      '서버의 응답을 받지 못했습니다. 이미 탈퇴됐을 수 있으니 잠시 후 다시 로그인되는지 확인해 주세요.',
   },
 
   notFound: {
