@@ -3,6 +3,7 @@ package com.ssafy.bilim.item.controller;
 import com.ssafy.bilim.item.dto.ItemImageResponse;
 import com.ssafy.bilim.item.service.ItemImageService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+@Tag(name = "물품 사진 (관리자)")
 @RestController
 @RequestMapping("/api/v1/admin/items/{itemId}/images")
 @RequiredArgsConstructor

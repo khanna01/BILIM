@@ -132,4 +132,4 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 | 409 | `ACTIVE_RENTAL_EXISTS` | 상태를 바꾸려는 물품에 반납하지 않은 대여가 있음 |
 | 409 | `ITEM_NOT_DISPOSABLE`, `ITEM_IN_USE` | 폐기할 수 없는 상태이거나 진행 중인 대여·대기 요청이 있음 |
 | 409 | `ITEM_IMAGE_LIMIT_EXCEEDED` | 사진이 5장을 넘게 됨 |
-| 413 | `ITEM_IMAGE_TOO_LARGE` | 사진 한 장이 5MB를 넘음 |
+| 413 | `ITEM_IMAGE_TOO_LARGE` | 사진 한 장이 5MB를 넘거나 요청 전체가 26MB를 넘음 |

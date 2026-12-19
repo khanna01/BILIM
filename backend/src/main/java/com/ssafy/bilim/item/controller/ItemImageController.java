@@ -2,6 +2,7 @@ package com.ssafy.bilim.item.controller;
 
 import com.ssafy.bilim.item.service.ItemImageService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 // 사진 파일 조회. <img src>는 로그인 토큰을 실어 보낼 수 없어 로그인 없이 열리는 경로 (SecurityConfig)
+@Tag(name = "물품 사진")
 @RestController
 @RequestMapping("/api/v1/item-images")
 @RequiredArgsConstructor
