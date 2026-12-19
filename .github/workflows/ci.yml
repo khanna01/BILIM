@@ -73,7 +73,10 @@ jobs:
           RENTAL_RACE_DB_URL: jdbc:mysql://127.0.0.1:3306/bilim_race?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
           RENTAL_RACE_DB_USERNAME: root
           RENTAL_RACE_DB_PASSWORD: ${{ env.MYSQL_PWD }}
-        run: sh ./mvnw -B test
+        # 앱을 통째로 띄우는 테스트는 JWT 설정 등을 .env에서 읽는다. 예시 값으로 충분하다.
+        run: |
+          cp .env.example .env
+          sh ./mvnw -B test
 
       # 환경 변수가 빠지면 대여 테스트가 조용히 건너뛰어지므로 건너뜀도 실패로 본다.
       - name: 건너뛴 테스트가 없는지 확인
