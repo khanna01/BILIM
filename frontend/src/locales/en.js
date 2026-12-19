@@ -30,7 +30,7 @@ export default {
     adminDashboard: 'Dashboard',
     adminItems: 'Items',
     adminItemNew: 'Add item',
-    adminItemDetail: 'Item details',
+    adminItemDetail: 'Item details & edit',
     adminRentals: 'Loans',
     adminReturns: 'Return requests',
     adminOverdue: 'Overdue',
@@ -56,7 +56,7 @@ export default {
       DISPOSED: 'Retired',
     },
     rental: {
-      RENTED: 'Borrowed',
+      RENTED: 'On loan',
       RETURN_PENDING: 'Return requested',
       OVERDUE: 'Overdue',
       RETURNED: 'Returned',
@@ -71,7 +71,7 @@ export default {
     member: {
       ACTIVE: 'Active',
       SUSPENDED: 'Suspended',
-      WITHDRAWN: 'Closed',
+      WITHDRAWN: 'Account closed',
     },
   },
 
@@ -116,7 +116,7 @@ export default {
   notFound: {
     title: 'Page not found',
     description: 'This page has moved or does not exist.',
-    home: 'Go to home',
+    home: 'Back to home',
   },
   serverError: {
     title: 'Cannot reach the server',
@@ -135,7 +135,7 @@ export default {
     INVALID_CREDENTIALS: 'Incorrect email or password.',
     PASSWORD_MISMATCH: 'Your current password is incorrect.',
     UNRETURNED_RENTAL_EXISTS:
-      'You cannot close your account while you still have a loan to return.',
+      'You cannot close your account while you still have items to return.',
     INVALID_ACCESS_TOKEN: 'Your login is not valid. Please log in again.',
     EXPIRED_ACCESS_TOKEN: 'Your login has expired. Please log in again.',
     INVALID_REFRESH_TOKEN: 'Your login is not valid. Please log in again.',
@@ -147,7 +147,7 @@ export default {
     ITEM_NOT_FOUND: 'Item not found.',
     ITEM_NOT_DISPOSABLE: 'An item with this status cannot be retired.',
     ITEM_IN_USE: 'This item has an active loan or a pending request, so it cannot be retired.',
-    ITEM_STATUS_NOT_CHANGEABLE: 'The status cannot be changed from the current one.',
+    ITEM_STATUS_NOT_CHANGEABLE: 'The item cannot be changed to this status from its current one.',
     INVALID_ITEM_IMAGE: 'Only JPG or PNG photos up to 25 megapixels can be uploaded.',
     ITEM_IMAGE_TOO_LARGE: 'You can upload up to 5 photos at a time, 5 MB each.',
     ITEM_IMAGE_LIMIT_EXCEEDED: 'Each item can have up to 5 photos.',

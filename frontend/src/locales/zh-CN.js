@@ -1,11 +1,11 @@
 // 简体中文。key 与 ko.js 保持一致（npm run check:i18n）。
 export default {
   app: { name: 'BILIM' },
-  language: { label: '显示语言', auto: '自动（跟随设备）' },
+  language: { label: '界面语言', auto: '自动（跟随系统）' },
 
   common: {
     loading: '正在加载…',
-    empty: '没有可显示的内容。',
+    empty: '暂无内容。',
     retry: '重试',
     processing: '处理中…',
     close: '关闭',
@@ -14,7 +14,7 @@ export default {
     pagination: '分页',
     previous: '上一页',
     next: '下一页',
-    caseUnit: '笔',
+    caseUnit: '项',
   },
 
   page: {
@@ -27,7 +27,7 @@ export default {
     rentals: '我的借用',
     rentalDetail: '借用详情',
     myInfo: '我的信息',
-    adminDashboard: '管理概况',
+    adminDashboard: '管理概览',
     adminItems: '物品管理',
     adminItemNew: '登记物品',
     adminItemDetail: '物品详情与编辑',
@@ -58,7 +58,7 @@ export default {
     rental: {
       RENTED: '借用中',
       RETURN_PENDING: '待确认归还',
-      OVERDUE: '逾期',
+      OVERDUE: '已逾期',
       RETURNED: '已归还',
       RETURNED_LATE: '逾期归还',
     },
@@ -79,7 +79,7 @@ export default {
     slogan1: '共用物品，',
     slogan2: '轻松借用，',
     slogan3: '按时归还。',
-    intro: '在一处管理我们空间的共用物品。',
+    intro: '集中管理空间内的共用物品。',
     email: '邮箱',
     emailPlaceholder: '请输入邮箱',
     emailInvalid: '邮箱格式不正确。',
@@ -119,7 +119,7 @@ export default {
     home: '返回首页',
   },
   serverError: {
-    title: '无法连接服务器',
+    title: '无法连接到服务器',
     description: '请稍后重试。您仍处于登录状态。',
   },
   placeholder: '该页面正在准备中。',
@@ -127,14 +127,14 @@ export default {
 
   error: {
     UNKNOWN_ERROR: '请求处理失败，请稍后重试。',
-    NETWORK_ERROR: '无法连接服务器，请稍后重试。',
+    NETWORK_ERROR: '无法连接到服务器，请稍后重试。',
     INVALID_INPUT: '请检查输入的内容。',
     INTERNAL_SERVER_ERROR: '处理请求时发生错误。',
     MEMBER_NOT_FOUND: '找不到该用户。',
     DUPLICATE_EMAIL: '该邮箱已注册。',
     INVALID_CREDENTIALS: '邮箱或密码不正确。',
     PASSWORD_MISMATCH: '当前密码不正确。',
-    UNRETURNED_RENTAL_EXISTS: '您还有未完成归还的借用，无法注销账号。',
+    UNRETURNED_RENTAL_EXISTS: '您还有未归还的物品，无法注销账号。',
     INVALID_ACCESS_TOKEN: '登录信息无效，请重新登录。',
     EXPIRED_ACCESS_TOKEN: '登录已过期，请重新登录。',
     INVALID_REFRESH_TOKEN: '登录信息无效，请重新登录。',
@@ -160,6 +160,6 @@ export default {
     MEMBER_NOT_RENTABLE: '该账号无法借用物品。',
     OVERDUE_RENTAL_EXISTS: '您有逾期未还的物品，无法借用。',
     ITEM_NOT_AVAILABLE: '该物品目前不可借用。',
-    ACTIVE_RENTAL_EXISTS: '该物品已被借用。',
+    ACTIVE_RENTAL_EXISTS: '该物品已借出。',
   },
 }

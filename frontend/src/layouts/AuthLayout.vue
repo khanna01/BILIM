@@ -12,6 +12,7 @@ defineProps({
 
 <template>
   <div class="auth">
+    <div class="corner"><LanguageSelect /></div>
     <section class="intro">
       <p class="brand">{{ $t('app.name') }}</p>
       <p class="slogan">
@@ -30,7 +31,6 @@ defineProps({
         <slot />
       </div>
     </main>
-    <LanguageSelect class="language" />
   </div>
 </template>
 
@@ -42,7 +42,7 @@ defineProps({
   min-height: 100vh;
 }
 
-.language {
+.corner {
   position: absolute;
   top: 18px;
   right: 20px;

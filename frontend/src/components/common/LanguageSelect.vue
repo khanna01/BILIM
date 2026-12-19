@@ -41,4 +41,11 @@ select {
   background: var(--color-surface);
   font-size: 13px;
 }
+
+/* 가장 긴 선택지(자동)에 맞춰 넓어져 좁은 상단 메뉴를 밀어내지 않게 한다 */
+@media (max-width: 720px) {
+  select {
+    max-width: 100px;
+  }
+}
 </style>
