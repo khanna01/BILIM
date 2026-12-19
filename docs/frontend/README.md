@@ -105,6 +105,23 @@ npm run dev
 
 `main.css`의 `.card`, `.stack`(세로 간격), `.actions`(오른쪽 버튼 줄), `.grid-3`도 그대로 쓸 수 있습니다. 색은 같은 파일 위쪽 변수를 씁니다.
 
+## 대여 API 연결하기
+
+대여·내 대여·대여 상세·반납 신청 화면은 **예시 데이터**로 움직입니다. 화면 위에 「예시 데이터」 안내가 보이는 동안은 서버에 아무것도 저장되지 않습니다. 배포한 화면(`npm run build`)에서는 「준비 중」 안내가 나오고 대여와 반납 신청 버튼이 눌리지 않습니다. 기록 없이 물품을 가져가는 일을 막기 위해서입니다.
+
+1. `src/api/rentals.js`에서 함수마다 `return example…` 줄을 바로 위 「연결」 주석의 코드로 바꿉니다. **다섯 함수를 한 PR에서 함께 바꿉니다.** 일부만 바꾸면 실제로 대여했는데 내 대여에는 예시 목록이 나옵니다.
+2. 같은 파일의 `USES_EXAMPLE_RENTALS`를 `false`로 하고 `src/examples/`를 지웁니다. 안내가 사라지고 배포한 화면에서도 버튼이 풀립니다.
+
+| 함수 | API | 상태 |
+|---|---|---|
+| `createRental` | `POST /rentals` | 있음 |
+| `fetchRental` | `GET /rentals/{id}` | 있음 |
+| `requestReturn` | `POST /rentals/{id}/return-requests` | 있음 |
+| `fetchMyRentals` | 내 대여 목록 | 아직 없음(4.4). 필드 이름은 관리자 대여 목록과 같게 둠 |
+| `fetchMyRentalSummary` | 내 대여 건수 | 아직 없음(4.4) |
+
+없는 API의 경로와 이름은 제안입니다. 응답 모양이 달라지면 화면 대신 `rentals.js`의 함수에서 맞춰 돌려주면 됩니다.
+
 ## 지킬 것
 
 - **시각:** 서버는 오프셋 없는 UTC를 줍니다. `new Date(값)`을 직접 쓰면 9시간 어긋나므로 `utils/datetime.js`의 `formatDateTime`, `formatDate`를 씁니다.

@@ -9,6 +9,8 @@ import FilterChips from '@/components/common/FilterChips.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import ItemPicture from '@/components/item/ItemPicture.vue'
+import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
+import RentalSummary from '@/components/rental/RentalSummary.vue'
 import { useAsync } from '@/composables/useAsync'
 import { CATEGORIES, UNCATEGORIZED } from '@/constants/categories'
 import { MEMBER_ITEM_STATUSES, STATUS } from '@/constants/status'
@@ -79,6 +81,8 @@ const emptyText = computed(() => {
       title="필요한 물품을 찾아보세요"
       description="우리 공간의 물품을 함께 사용하고, 정해진 시간에 돌려주세요."
     />
+    <ExampleDataNotice />
+    <RentalSummary tinted />
 
     <SearchBar
       v-model="keywordInput"
