@@ -53,9 +53,9 @@ async function logout() {
         :class="{ active: isActive(menu.path) }"
       >
         {{ menu.label }}
-        <span v-if="menu.path === '/admin/returns' && counts.pendingReturns" aria-label="대기 건수">
+        <template v-if="menu.path === '/admin/returns' && counts.pendingReturns">
           {{ counts.pendingReturns }}
-        </span>
+        </template>
       </RouterLink>
     </nav>
     <main>

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { completeReturn } from '@/api/adminRentals'
 import { toApiError } from '@/api/errors'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -7,12 +7,14 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { formatDateTime } from '@/utils/datetime'
+import { focusFirstInvalid } from '@/utils/focus'
 
 // 확인할 신청을 넣으면 열리고, 닫으면 null이 된다.
 const request = defineModel('request', { type: Object, default: null })
 // changed: 목록을 다시 불러와야 한다. 완료했으면 안내 문구를, 실패 뒤 닫았으면 빈 문자열을 넘긴다.
 const emit = defineEmits(['changed'])
 
+const form = useTemplateRef('form')
 const itemStatus = ref('AVAILABLE')
 const memo = ref('')
 const memoError = ref('')
@@ -44,7 +46,10 @@ async function submit() {
   if (saving.value) return
   memoError.value =
     itemStatus.value === 'REPAIR' && !memo.value ? '어떤 이상이 있는지 적어 주세요.' : ''
-  if (memoError.value) return
+  if (memoError.value) {
+    focusFirstInvalid(form.value)
+    return
+  }
 
   saving.value = true
   failure.value = null
@@ -63,7 +68,7 @@ async function submit() {
 
 <template>
   <BaseModal v-model="open" title="반납 신청 확인" :busy="saving">
-    <form v-if="request" id="return-confirm" class="stack" @submit.prevent="submit">
+    <form v-if="request" id="return-confirm" ref="form" class="stack" @submit.prevent="submit">
       <div>
         <b>{{ request.itemName }} · {{ request.managementCode }}</b>
         <p>{{ request.memberName }} / 반납 기한 {{ formatDateTime(request.dueAt) }}</p>
