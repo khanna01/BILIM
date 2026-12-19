@@ -3,7 +3,7 @@
 Docker Compose로 화면·API·DB를 한 번에 띄운다. 로컬과 홈서버가 같은 `compose.yaml`을 쓴다.
 
 - 관련: NFR-06, 이슈 #26
-- 홈서버에 올리는 시점과 외부 공개 방식은 담당자가 따로 정한다.
+- 외부 공개는 Cloudflare Tunnel로 하고, 여는 기간은 담당자가 정한다.
 
 ## 시스템 구성
 
@@ -11,13 +11,17 @@ Docker Compose로 화면·API·DB를 한 번에 띄운다. 로컬과 홈서버�
 flowchart LR
   user[브라우저]
   subgraph host[서버 한 대 · Docker Compose]
+    tunnel["tunnel<br/>cloudflared · 평소 꺼짐"]
     web["web<br/>nginx + Vue 빌드 결과"]
     backend["backend<br/>Spring Boot · Java 21"]
     db[("db<br/>MySQL 8.4")]
     v1[/"볼륨 db-data"/]
     v2[/"볼륨 uploads"/]
   end
-  user -->|"127.0.0.1:5185 또는 HTTPS 터널"| web
+  user -->|"공개할 때만 HTTPS"| cf[Cloudflare]
+  cf -->|"서버가 먼저 걸어 둔 연결"| tunnel
+  tunnel --> web
+  user -->|"서버 안에서만 127.0.0.1:5185"| web
   web -->|"/api/ 만 전달"| backend
   backend -->|"내부 네트워크 data"| db
   db --- v1
@@ -29,6 +33,7 @@ flowchart LR
 | web | Vue 화면을 내보내고 `/api/` 요청을 backend로 넘긴다 | 그 컴퓨터의 `127.0.0.1:5185`만 | 128MB |
 | backend | API | 안 됨 | 768MB |
 | db | MySQL. 인터넷과 끊긴 내부 네트워크에만 연결 | 안 됨 | 768MB |
+| tunnel | 외부 공개용. 켤 때만 뜬다 | Cloudflare를 거쳐 web으로만 | 128MB |
 
 - 화면과 API의 주소가 같아서 브라우저의 CORS 제한에 걸리지 않는다.
 - Swagger는 넘기지 않으므로 이 구성에서는 열리지 않는다. 개발할 때 백엔드를 직접 실행해서 본다.
@@ -106,11 +111,37 @@ docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "
 
 서버나 인터넷을 쓸 수 없을 때는 노트북에서 「처음 띄우기」를 그대로 실행해 시연한다.
 
-### HTTPS 주소로 공개할 때
+### 외부에 공개할 때 (Cloudflare Tunnel)
 
-1. 터널(예: Tailscale Funnel)이 `http://127.0.0.1:5185`를 가리키게 한다.
-2. `.env`의 `PUBLIC_ORIGIN`에 그 주소를 넣고 `docker compose up -d`를 다시 실행한다. 터널이 `X-Forwarded-Proto: https`를 보내 주면 없어도 되지만, 안 보내면 화면은 열리는데 로그인이 403으로 실패한다.
-3. 주소를 연 동안에는 누구나 가입할 수 있다. 필요한 시간에만 연다.
+도메인이 Cloudflare에 있어야 한다. 아래 `bilim.example.com`은 실제 주소로 바꾼다.
+
+1. Cloudflare 대시보드의 **Networking → Tunnels**에서 터널을 만들고 토큰을 복사한다.
+2. 그 터널의 **Routes → Add route → Published application**에서 주소를 정하고 **Service URL**에 `http://web:80`을 넣는다. `web`은 `compose.yaml`의 서비스 이름이다.
+3. 「홈서버에 올리기」 2번의 `rsync`로 최신 `compose.yaml`을 보낸다. 서버의 `~/bilim/.env`에 `TUNNEL_TOKEN`과 `PUBLIC_ORIGIN=https://bilim.example.com`을 넣는다(줄이 없으면 추가한다). 토큰은 채팅·이슈·커밋에 적지 않는다.
+4. 바뀐 설정을 반영하고 터널을 켠다. 터널은 이렇게 이름을 적을 때만 켜진다.
+
+   ```bash
+   ssh deskmini 'cd ~/bilim && docker compose up -d --no-build --wait && docker compose up -d --no-build tunnel'
+   ```
+
+   토큰이 틀려도 위 명령은 성공으로 끝난다. 로그에 `Registered tunnel connection`이 나오는지 본다.
+
+   ```bash
+   ssh deskmini 'cd ~/bilim && docker compose logs --tail 20 tunnel'
+   ```
+
+5. 휴대폰 데이터처럼 다른 인터넷에서 주소를 열어 로그인까지 확인한다.
+
+닫을 때는 터널을 끄고, 상태가 `exited`인지 확인한다. 켜 둔 채로 두면 서버를 다시 켠 뒤에도 공개된다.
+
+```bash
+ssh deskmini 'cd ~/bilim && docker compose stop tunnel && docker compose ps -a tunnel'
+```
+
+다시 쓸 일이 없으면 Cloudflare 대시보드에서 터널도 지운다. 그래야 토큰이 무효가 된다.
+
+- 여는 동안에는 누구나 가입할 수 있다. 필요한 기간에만 연다.
+- 화면은 열리는데 로그인이 403이면 `PUBLIC_ORIGIN`이 실제 주소와 같은지 본다(`https://` 포함, 끝에 `/` 없음).
 
 ## 운영
 
@@ -119,7 +150,7 @@ docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "
 | 상태 | `docker compose ps` |
 | 로그 | `docker compose logs -f backend` |
 | 메모리 | `docker stats --no-stream` |
-| 멈추기(데이터 유지) | `docker compose down` |
+| 멈추기(데이터 유지) | `docker compose --profile tunnel down` |
 
 **`docker compose down -v`는 DB와 사진을 모두 지운다.**
 
