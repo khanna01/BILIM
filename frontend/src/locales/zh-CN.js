@@ -2,6 +2,14 @@
 export default {
   app: { name: 'BILIM' },
   language: { label: '界面语言', auto: '自动（跟随系统）' },
+  display: {
+    title: '显示设置',
+    theme: '主题',
+    auto: '自动',
+    light: '浅色',
+    dark: '深色',
+    autoHint: '“自动”会跟随系统设置。',
+  },
 
   common: {
     loading: '正在加载…',

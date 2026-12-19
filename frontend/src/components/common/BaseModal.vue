@@ -73,11 +73,13 @@ dialog {
   padding: 0;
   border: 0;
   border-radius: 16px;
+  background: var(--color-surface-raised);
   color: inherit;
 }
 
 dialog::backdrop {
-  background: rgb(23 45 55 / 55%);
+  /* 오래된 브라우저의 ::backdrop은 변수를 물려받지 못해 기본값을 함께 적는다 */
+  background: var(--color-backdrop, rgb(23 45 55 / 55%));
 }
 
 .body {

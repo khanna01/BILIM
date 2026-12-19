@@ -2,6 +2,14 @@
 export default {
   app: { name: 'BILIM' },
   language: { label: 'Display language', auto: 'Auto (device)' },
+  display: {
+    title: 'Display settings',
+    theme: 'Theme',
+    auto: 'Auto',
+    light: 'Light',
+    dark: 'Dark',
+    autoHint: 'Auto follows your device settings.',
+  },
 
   common: {
     loading: 'Loading…',

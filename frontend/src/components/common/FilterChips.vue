@@ -42,6 +42,6 @@ button {
 
 button.selected {
   background: var(--color-navy);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 </style>

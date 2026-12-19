@@ -1,6 +1,6 @@
 <script setup>
+import DisplaySettings from '@/components/common/DisplaySettings.vue'
 import ItemIllustration from '@/components/item/ItemIllustration.vue'
-import LanguageSelect from '@/components/common/LanguageSelect.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 
 // 로그인·회원가입 공통 배경(S01, S02). 넓은 화면은 좌우, 좁은 화면은 위아래로 놓는다.
@@ -12,7 +12,6 @@ defineProps({
 
 <template>
   <div class="auth">
-    <div class="corner"><LanguageSelect /></div>
     <section class="intro">
       <p class="brand">{{ $t('app.name') }}</p>
       <p class="slogan">
@@ -31,6 +30,7 @@ defineProps({
         <slot />
       </div>
     </main>
+    <div class="corner"><DisplaySettings /></div>
   </div>
 </template>
 
@@ -42,18 +42,12 @@ defineProps({
   min-height: 100vh;
 }
 
-.corner {
-  position: absolute;
-  top: 18px;
-  right: 20px;
-}
-
 .intro {
   display: flex;
   flex-direction: column;
   justify-content: center;
   padding: 48px 36px;
-  background: #e5f3ee;
+  background: var(--color-intro);
 }
 
 .intro > * {
@@ -85,7 +79,7 @@ defineProps({
   height: 156px;
   margin-top: 40px;
   border-radius: var(--radius);
-  background: #e8f1eb;
+  background: var(--color-picture-intro);
 }
 
 .picture .badge {
@@ -104,6 +98,12 @@ main {
 .form {
   width: 100%;
   max-width: 468px;
+}
+
+.corner {
+  position: absolute;
+  top: 16px;
+  right: 16px;
 }
 
 h1 {

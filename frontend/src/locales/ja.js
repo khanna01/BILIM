@@ -2,6 +2,14 @@
 export default {
   app: { name: 'BILIM' },
   language: { label: '表示言語', auto: '自動（端末の設定）' },
+  display: {
+    title: '表示設定',
+    theme: 'テーマ',
+    auto: '自動',
+    light: 'ライト',
+    dark: 'ダーク',
+    autoHint: '自動は端末の設定に従います。',
+  },
 
   common: {
     loading: '読み込み中です。',

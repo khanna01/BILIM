@@ -1,25 +1,73 @@
 /* 색과 간격은 화면 설계서(S01~S17)에서 가져왔다. 값이 필요하면 새로 쓰지 말고 아래 변수를 쓴다. */
 :root {
-  --color-primary: #087c72;
-  --color-primary-dark: #06655d;
-  --color-primary-soft: #dff1eb;
-  --color-mint: #edf8f5;
-  --color-mint-border: #cfe8e0;
-  --color-navy: #173d47;
+  /* light-dark(라이트, 다크)는 color-scheme에 맞는 쪽을 고른다. 여기서는 기기 설정을 따른다(자동). */
+  color-scheme: light dark;
 
-  --color-text: #182b37;
-  --color-muted: #5b6e79;
-  --color-border: #d8e3e7;
-  --color-surface: #ffffff;
-  --color-surface-soft: #f8fafb;
-  --color-chip: #f0f4f6;
-  --color-danger: #b42318;
+  --color-primary: light-dark(#087c72, #4dc0b0);
+  --color-primary-dark: light-dark(#06655d, #72d3c5); /* 주요 버튼에 마우스를 올렸을 때 */
+  --color-primary-soft: light-dark(#dff1eb, #1c433e);
+  --color-on-primary-soft: light-dark(#0d5c50, #a3e0d5);
+  --color-mint: light-dark(#edf8f5, #17312e);
+  --color-mint-border: light-dark(#cfe8e0, #2c534c);
+  --color-on-mint: light-dark(#1c5f54, #a9d9cf);
+  --color-navy: light-dark(#173d47, #c3dbe0);
+  --color-on-accent: light-dark(#ffffff, #0b2420); /* primary·navy 배경 위의 글자 */
+
+  --color-text: light-dark(#182b37, #e3ecef);
+  --color-muted: light-dark(#5b6e79, #9db0b8);
+  --color-placeholder: light-dark(#74828b, #85979f);
+  --color-disabled: light-dark(#9aa7ae, #62747c);
+  --color-border: light-dark(#d8e3e7, #31454d);
+  --color-surface: light-dark(#ffffff, #111c21);
+  --color-surface-soft: light-dark(#f8fafb, #17252b);
+  --color-surface-raised: light-dark(#ffffff, #1a2930); /* 화면 위에 뜨는 모달과 메뉴 */
+  --color-table-head: light-dark(#f5f8fa, #1a2930);
+  --color-chip: light-dark(#f0f4f6, #23343b);
+  --color-nav-active: light-dark(#ecf7f3, #1c433e);
+  --color-logo: light-dark(#d9f2ec, #1c433e);
+  --color-backdrop: light-dark(rgb(23 45 55 / 55%), rgb(0 0 0 / 65%));
+  --color-danger: light-dark(#b42318, #ff9a90);
+
+  /* 상태 배지: 배경(-soft)과 글자 */
+  --color-green-soft: light-dark(#dff4eb, #173f31);
+  --color-green: light-dark(#0d5c41, #8fdcbb);
+  --color-blue-soft: light-dark(#e6efff, #1f3659);
+  --color-blue: light-dark(#24509a, #abc8ff);
+  --color-orange-soft: light-dark(#fff0d9, #46320f);
+  --color-orange: light-dark(#85500d, #f3c583);
+  --color-red-soft: light-dark(#ffebe9, #512521);
+  --color-red: light-dark(#a92a22, #ffb3ab);
+  --color-gray-soft: light-dark(#e9eef1, #2c3d45);
+  --color-gray: light-dark(#4a5c66, #b9c8cf);
+
+  /* 안내 상자 */
+  --color-warning-soft: light-dark(#fff5e6, #3a2b10);
+  --color-warning: light-dark(#7a490c, #f3cb91);
+  --color-danger-soft: light-dark(#ffefed, #44211e);
+  --color-on-danger-soft: light-dark(#a12820, #ffb8b0);
+
+  /* 로그인 배경과 물품 그림의 뒤판 */
+  --color-intro: light-dark(#e5f3ee, #16302c);
+  --color-picture: light-dark(#edf3f5, #22343b);
+  --color-picture-intro: light-dark(#e8f1eb, #24443d);
+  --color-picture-green: light-dark(#e8f3ed, #203a34);
+  --color-picture-purple: light-dark(#f0eff8, #2c2d42);
+  --color-picture-sand: light-dark(#f7f0e7, #3a3126);
 
   --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 12px;
 
   --content-width: 1120px;
+}
+
+/* 화면 설정에서 고른 테마(composables/useTheme.js). 고르지 않았으면 위의 자동을 쓴다. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,
@@ -111,7 +159,7 @@ textarea.input {
 }
 
 .input::placeholder {
-  color: #74828b;
+  color: var(--color-placeholder);
 }
 
 .input[aria-invalid='true'] {

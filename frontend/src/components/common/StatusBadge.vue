@@ -26,27 +26,27 @@ const status = computed(() => STATUS[props.kind]?.[props.value] ?? { label: prop
 }
 
 .green {
-  background: #dff4eb;
-  color: #0d5c41;
+  background: var(--color-green-soft);
+  color: var(--color-green);
 }
 
 .blue {
-  background: #e6efff;
-  color: #24509a;
+  background: var(--color-blue-soft);
+  color: var(--color-blue);
 }
 
 .orange {
-  background: #fff0d9;
-  color: #85500d;
+  background: var(--color-orange-soft);
+  color: var(--color-orange);
 }
 
 .red {
-  background: #ffebe9;
-  color: #a92a22;
+  background: var(--color-red-soft);
+  color: var(--color-red);
 }
 
 .gray {
-  background: #e9eef1;
-  color: #4a5c66;
+  background: var(--color-gray-soft);
+  color: var(--color-gray);
 }
 </style>
