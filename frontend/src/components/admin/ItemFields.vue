@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import FormField from '@/components/common/FormField.vue'
 import { CATEGORIES, UNCATEGORIZED } from '@/constants/categories'
 import { STATUS } from '@/constants/status'
@@ -14,11 +14,18 @@ const props = defineProps({
 const INITIAL_STATUSES = ['AVAILABLE', 'REPAIR', 'LOST']
 const statuses = computed(() => (props.editing ? [form.value.status] : INITIAL_STATUSES))
 
-// 목록에 없는 분류로 저장된 물품도 그 값을 잃지 않게 선택지에 더한다.
-const categories = computed(() => {
-  const current = form.value.categoryName
-  return current && !CATEGORIES.includes(current) ? [...CATEGORIES, current] : CATEGORIES
-})
+// 목록에 없는 분류로 저장된 물품은 그 값을 선택지에 더한다. 다른 분류를 골라도 남겨 두어 되돌릴 수 있다.
+const savedCategory = ref('')
+watch(
+  () => form.value.categoryName,
+  (name) => {
+    if (name && !CATEGORIES.includes(name)) savedCategory.value = name
+  },
+  { immediate: true },
+)
+const categories = computed(() =>
+  savedCategory.value ? [...CATEGORIES, savedCategory.value] : CATEGORIES,
+)
 </script>
 
 <template>

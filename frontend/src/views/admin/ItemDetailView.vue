@@ -1,5 +1,6 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, useTemplateRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { fetchAdminItem, updateItem } from '@/api/adminItems'
 import { fetchAdminRentals } from '@/api/adminRentals'
 import { toApiError } from '@/api/errors'
@@ -14,6 +15,7 @@ import BasePagination from '@/components/common/BasePagination.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
+import { focusFirstInvalid } from '@/utils/focus'
 import { toItemForm, validateItemForm } from '@/utils/itemForm'
 
 const props = defineProps({
@@ -22,19 +24,22 @@ const props = defineProps({
 })
 
 const HISTORY_SIZE = 10
+const router = useRouter()
 const { data: item, loading, error, run } = useAsync(fetchAdminItem)
 const rentals = useAsync(fetchAdminRentals)
 const rentalPage = ref(1)
 
+const formElement = useTemplateRef('formElement')
 const form = ref(toItemForm())
 const errors = ref({})
 const errorMessage = ref('')
 const message = ref('')
 const saving = ref(false)
+const photoFailed = ref(false) // 등록하면서 사진만 올리지 못했다
 
 async function load() {
   await run(props.id)
-  if (String(item.value?.id) === props.id) resetForm()
+  if (item.value?.id === Number(props.id)) resetForm()
 }
 
 function loadRentals() {
@@ -52,6 +57,9 @@ watch(
   () => {
     item.value = null
     message.value = props.created === 'done' ? '물품을 등록했습니다.' : ''
+    photoFailed.value = props.created === 'photo-failed'
+    // 새로고침하거나 뒤로 왔을 때 등록 안내가 다시 나오지 않게 주소에서 뺀다.
+    if (props.created) router.replace({ params: { id: props.id }, query: {} })
     rentalPage.value = 1
     load()
     loadRentals()
@@ -62,7 +70,7 @@ watch(rentalPage, loadRentals)
 
 // 사진·상태만 바뀌었을 때는 저장하지 않은 입력을 지우지 않고 물품 정보만 새것으로 바꾼다.
 function applyItem(updated, text = '') {
-  if (String(updated.id) !== props.id) return // 응답을 기다리는 사이 다른 물품으로 옮겼다
+  if (updated.id !== Number(props.id)) return // 응답을 기다리는 사이 다른 물품으로 옮겼다
   item.value = updated
   form.value.status = updated.status
   message.value = text
@@ -81,7 +89,10 @@ async function save() {
   message.value = ''
   errorMessage.value = ''
   errors.value = validateItemForm(form.value)
-  if (Object.keys(errors.value).length > 0) return
+  if (Object.keys(errors.value).length > 0) {
+    focusFirstInvalid(formElement.value)
+    return
+  }
 
   saving.value = true
   try {
@@ -100,13 +111,13 @@ async function save() {
       <BaseButton :to="{ name: 'admin-items' }">목록</BaseButton>
     </PageHeader>
     <ResultNotice :message="message" />
-    <NoticeBox v-if="created === 'photo-failed' && item && !item.images?.length" tone="warning">
+    <NoticeBox v-if="photoFailed && item && !item.images?.length" tone="warning">
       물품은 등록했지만 사진을 올리지 못했습니다. 다시 등록하지 말고 아래에서 사진만 추가해 주세요.
     </NoticeBox>
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <template v-if="item">
-        <form class="stack" novalidate @submit.prevent="save">
+        <form ref="formElement" class="stack" novalidate @submit.prevent="save">
           <ItemFields v-model="form" :errors="errors" editing />
           <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
           <div class="actions">

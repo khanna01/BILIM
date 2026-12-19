@@ -1,5 +1,5 @@
 <script setup>
-import { onUnmounted, ref } from 'vue'
+import { onUnmounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { addItemImages, createItem, draftItem } from '@/api/adminItems'
 import { toApiError } from '@/api/errors'
@@ -8,9 +8,11 @@ import NewItemPhotos from '@/components/admin/NewItemPhotos.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import { focusFirstInvalid } from '@/utils/focus'
 import { toItemForm, validateItemForm } from '@/utils/itemForm'
 
 const router = useRouter()
+const formElement = useTemplateRef('formElement')
 const form = ref(toItemForm())
 const photos = ref([])
 const errors = ref({})
@@ -59,7 +61,10 @@ async function submit() {
   if (submitting.value) return
   errorMessage.value = ''
   errors.value = validateItemForm(form.value)
-  if (Object.keys(errors.value).length > 0) return
+  if (Object.keys(errors.value).length > 0) {
+    focusFirstInvalid(formElement.value)
+    return
+  }
 
   submitting.value = true
   try {
@@ -71,6 +76,10 @@ async function submit() {
     const { code, message } = toApiError(error)
     if (code === 'DUPLICATE_MANAGEMENT_CODE') {
       errors.value = { managementCode: message }
+      focusFirstInvalid(formElement.value)
+    } else if (code === 'NETWORK_ERROR') {
+      // 응답만 못 받았을 수 있어, 그대로 다시 누르기 전에 확인하게 한다.
+      errorMessage.value = `${message} 이미 등록됐을 수 있으니 물품 목록을 먼저 확인해 주세요.`
     } else {
       errorMessage.value = message
     }
@@ -99,7 +108,7 @@ async function uploadPhotos(itemId) {
       <BaseButton :to="{ name: 'admin-items' }">목록</BaseButton>
     </PageHeader>
 
-    <form class="stack" novalidate @submit.prevent="submit">
+    <form ref="formElement" class="stack" novalidate @submit.prevent="submit">
       <section class="card stack" aria-labelledby="photo-title">
         <div>
           <h2 id="photo-title">사진</h2>

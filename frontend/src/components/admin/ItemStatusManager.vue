@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { changeItemStatus, disposeItem } from '@/api/adminItems'
 import { toApiError } from '@/api/errors'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -7,6 +7,7 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { STATUS } from '@/constants/status'
+import { focusFirstInvalid } from '@/utils/focus'
 
 const props = defineProps({ item: { type: Object, required: true } })
 const emit = defineEmits([
@@ -44,6 +45,7 @@ const BLOCKED = {
 }
 const actions = computed(() => ACTIONS[props.item.status] ?? [])
 
+const form = useTemplateRef('form')
 const action = ref(null)
 const reason = ref('')
 const reasonError = ref('')
@@ -72,7 +74,10 @@ function close() {
 async function submit() {
   if (saving.value) return
   reasonError.value = reason.value ? '' : '처리 사유를 입력해 주세요.'
-  if (reasonError.value) return
+  if (reasonError.value) {
+    focusFirstInvalid(form.value)
+    return
+  }
 
   saving.value = true
   failure.value = ''
@@ -110,7 +115,7 @@ async function submit() {
     </div>
 
     <BaseModal v-model="open" :title="action?.label ?? ''" :busy="saving">
-      <form v-if="action" id="status-reason" class="stack" @submit.prevent="submit">
+      <form v-if="action" id="status-reason" ref="form" class="stack" @submit.prevent="submit">
         <p>{{ item.name }} / {{ item.managementCode }}</p>
         <NoticeBox :tone="action.danger ? 'warning' : 'info'">{{ action.notice }}</NoticeBox>
         <FormField v-slot="field" label="처리 사유" required :error="reasonError">
