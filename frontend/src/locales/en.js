@@ -236,7 +236,7 @@ export default {
     rentalType: 'Loan filter',
     unreturned: 'Not returned',
     overdueRentals: 'Overdue loans',
-    overdueMembers: 'Members with overdue loans',
+    overdueMembers: 'Overdue members',
     emptyPage: 'There are no loans on this page.',
     emptyFiltered: 'No loans match your search.',
     emptyAll: 'There are no loans yet.',
@@ -311,7 +311,7 @@ export default {
     limit: '{count} / {max} · JPG or PNG, up to 5 MB each',
     deleteTitle: 'Delete photo',
     deleteConfirm: 'Delete this photo? This cannot be undone.',
-    tooMany: 'Each item can have up to {max} photos. Photos you can still add: {room}.',
+    tooMany: 'Each item can have up to {max} photos. You can add up to {room} more.',
     wrongType: '{name}: Only JPG or PNG photos can be uploaded.',
     tooLarge: '{name}: Each photo can be up to 5 MB.',
   },
@@ -384,7 +384,7 @@ export default {
   },
 
   adminOverdue: {
-    description: 'Items that have not been returned by their due date.',
+    description: 'Loans that have not been returned by their due date.',
     pendingOverdue: 'Overdue with pending request',
     type: 'Overdue filter',
     count: 'Overdue loans',

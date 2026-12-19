@@ -74,7 +74,7 @@ const emptyText = computed(() => {
 <template>
   <div class="stack">
     <PageHeader :title="$t('page.adminMemberDetail')" :description="description">
-      <BaseButton :to="{ name: 'admin-members' }">{{ $t('common.list') }}</BaseButton>
+      <BaseButton :to="{ name: 'admin-members' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
 
     <AsyncState :loading="loading" :error="error" @retry="loadMember">

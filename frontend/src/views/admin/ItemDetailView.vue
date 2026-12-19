@@ -116,7 +116,7 @@ async function save() {
       :title="$t('page.adminItemDetail')"
       :description="item ? $t('adminItem.subtitle', { code: item.managementCode }) : ''"
     >
-      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.list') }}</BaseButton>
+      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
     <ResultNotice :message="message" />
     <NoticeBox v-if="photoFailed && item && !item.images?.length" tone="warning">

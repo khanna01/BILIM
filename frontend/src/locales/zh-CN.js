@@ -330,10 +330,10 @@ export default {
 
   adminRental: {
     description: '查看当前借用和历史记录。',
-    keyword: '用户名、物品名称或编号',
+    keyword: '用户姓名、物品名称或编号',
     subtitle: '借用编号 {id} · {name}',
     unknownMember: '用户 {id}',
-    period: '借用时间',
+    period: '借用时长',
     rentedAt: '借出时间',
     returnEffectiveAt: '认定归还时间',
     returnedAt: '归还完成',
@@ -341,7 +341,7 @@ export default {
     viewItem: '查看物品信息',
     timeline: '处理记录',
     rented: '借用成功',
-    rentedText: '借用时间和归还期限已确定',
+    rentedText: '借用时长和归还期限已确定',
     requested: '归还申请',
     memberMessage: '用户留言：{message}',
     completedText: '管理员已确认实物。',
@@ -388,7 +388,7 @@ export default {
 
   adminMember: {
     description: '查看每位用户的使用情况和状态。',
-    keyword: '用户名或邮箱',
+    keyword: '用户姓名或邮箱',
     name: '用户',
     overdue: '逾期',
     status: '状态',

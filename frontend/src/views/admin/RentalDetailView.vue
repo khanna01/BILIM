@@ -89,7 +89,7 @@ const timeline = computed(() => [
         rental ? $t('adminRental.subtitle', { id: rental.rentalId, name: rental.memberName }) : ''
       "
     >
-      <BaseButton :to="{ name: 'admin-rentals' }">{{ $t('common.list') }}</BaseButton>
+      <BaseButton :to="{ name: 'admin-rentals' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
     <ResultNotice :message="message" />
 

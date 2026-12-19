@@ -90,7 +90,7 @@ const emptyText = computed(() =>
           <p class="email muted">{{ row.email }}</p>
         </template>
         <template #cell-overdueCount="{ row }">
-          {{ $t('adminOverdue.countValue', { n: row.overdueCount }) }}
+          {{ $t('adminOverdue.countValue', row.overdueCount) }}
         </template>
         <template #cell-earliestDueAt="{ row }">{{ formatDateTime(row.earliestDueAt) }}</template>
         <template #cell-action="{ row }">

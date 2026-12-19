@@ -113,7 +113,7 @@ async function uploadPhotos(itemId) {
 <template>
   <div class="stack">
     <PageHeader :title="$t('page.adminItemNew')" :description="$t('itemCreate.description')">
-      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.list') }}</BaseButton>
+      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
 
     <form ref="formElement" class="stack" novalidate @submit.prevent="submit">
