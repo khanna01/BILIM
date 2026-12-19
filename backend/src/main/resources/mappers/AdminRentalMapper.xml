@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.admin.mapper.AdminRentalMapper">
+
+    <!-- 목록과 건수가 함께 쓰는 검색 조건 -->
+    <sql id="rentalSearch">
+        FROM rentals r
+        JOIN members m ON m.id = r.member_id
+        <where>
+            <if test="search.keyword != null">
+                (m.name LIKE CONCAT('%', #{search.keyword}, '%')
+                OR r.item_name_snapshot LIKE CONCAT('%', #{search.keyword}, '%')
+                OR r.management_code_snapshot LIKE CONCAT('%', #{search.keyword}, '%'))
+            </if>
+            <if test="search.progress != null and search.progress.name() == 'UNRETURNED'">
+                AND r.returned_at IS NULL
+            </if>
+            <if test="search.progress != null and search.progress.name() == 'RETURNED'">
+                AND r.returned_at IS NOT NULL
+            </if>
+            <if test="search.itemId != null">
+                AND r.item_id = #{search.itemId}
+            </if>
+            <if test="search.memberId != null">
+                AND r.member_id = #{search.memberId}
+            </if>
+        </where>
+    </sql>
+
+    <!-- 전체 대여 목록: 연체 여부는 신규 대여 제한과 같은 조건으로 계산 -->
+    <select id="findRentals" resultType="com.ssafy.bilim.admin.dto.AdminRentalResponse">
+        SELECT r.id AS rental_id,
+               r.member_id,
+               m.name AS member_name,
+               r.item_id,
+               r.item_name_snapshot AS item_name,
+               r.management_code_snapshot AS management_code,
+               r.rented_at,
+               r.due_at,
+               r.returned_at,
+               EXISTS (
+                   SELECT 1
+                   FROM return_requests p
+                   WHERE p.rental_id = r.id
+                   AND p.status = 'PENDING'
+               ) AS return_pending,
+               (<include refid="com.ssafy.bilim.rental.mapper.RentalMapper.currentOverdue"/>) AS overdue
+        <include refid="rentalSearch"/>
+        ORDER BY r.rented_at DESC, r.id DESC
+        LIMIT #{page.size} OFFSET #{page.offset}
+    </select>
+
+    <select id="countRentals" resultType="long">
+        SELECT COUNT(*)
+        <include refid="rentalSearch"/>
+    </select>
+</mapper>
