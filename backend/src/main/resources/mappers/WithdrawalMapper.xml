@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.member.mapper.WithdrawalMapper">
+
+    <select id="existsUnreturnedRental" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM rentals
+            WHERE member_id = #{memberId}
+            AND returned_at IS NULL
+        )
+    </select>
+
+    <update id="withdraw">
+        UPDATE members
+        SET status = 'WITHDRAWN',
+            withdrawn_at = #{now}
+        WHERE id = #{memberId}
+        AND status &lt;&gt; 'WITHDRAWN'
+    </update>
+
+    <!-- 본인 탈퇴이므로 처리자는 회원 자신이다 -->
+    <insert id="insertHistory">
+        INSERT INTO member_status_history (
+            member_id,
+            from_status,
+            to_status,
+            reason,
+            actor_id,
+            created_at
+        ) VALUES (
+            #{memberId},
+            #{fromStatus},
+            'WITHDRAWN',
+            #{reason},
+            #{memberId},
+            #{now}
+        )
+    </insert>
+
+    <update id="invalidateResetTokens">
+        UPDATE password_reset_tokens
+        SET used_at = #{now}
+        WHERE member_id = #{memberId}
+        AND used_at IS NULL
+    </update>
+
+    <!-- 처리 시각은 접수 시각보다 빠를 수 없다 (ck_queue_time) -->
+    <update id="failWaitingQueue">
+        UPDATE rental_queue
+        SET status = 'FAILED',
+            result_code = #{resultCode},
+            processed_at = GREATEST(requested_at, #{now})
+        WHERE member_id = #{memberId}
+        AND status = 'WAITING'
+    </update>
+</mapper>
