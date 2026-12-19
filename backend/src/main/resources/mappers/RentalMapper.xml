@@ -17,6 +17,43 @@
         )
     </sql>
 
+    <sql id="myRentalFilter">
+        WHERE r.member_id = #{memberId}
+        <choose>
+            <when test="progress.name() == 'RETURNED'">AND r.returned_at IS NOT NULL</when>
+            <otherwise>AND r.returned_at IS NULL</otherwise>
+        </choose>
+    </sql>
+
+    <select id="findMyRentals" resultType="com.ssafy.bilim.rental.dto.MyRentalResponse">
+        SELECT r.id AS rental_id, r.item_id, r.item_name_snapshot AS item_name,
+               r.management_code_snapshot AS management_code, r.rented_at, r.due_at,
+               r.return_effective_at, r.returned_at, p.id IS NOT NULL AS return_pending,
+               (<include refid="currentOverdue"/>) AS overdue,
+               (r.returned_at IS NOT NULL AND r.return_effective_at &gt; r.due_at) AS returned_late,
+               CASE WHEN r.returned_at IS NULL THEN
+                   GREATEST(0, TIMESTAMPDIFF(SECOND, r.due_at, COALESCE(p.requested_at, #{now})))
+                   ELSE 0 END AS overdue_seconds
+        FROM rentals r
+        LEFT JOIN return_requests p ON p.rental_id = r.id AND p.status = 'PENDING'
+        <include refid="myRentalFilter"/>
+        ORDER BY r.rented_at DESC, r.id DESC
+        LIMIT #{page.size} OFFSET #{page.offset}
+    </select>
+
+    <select id="countMyRentals" resultType="long">
+        SELECT COUNT(*) FROM rentals r
+        <include refid="myRentalFilter"/>
+    </select>
+
+    <select id="summarize" resultType="com.ssafy.bilim.rental.dto.RentalSummaryResponse">
+        SELECT COUNT(*) AS unreturned_count, COUNT(p.id) AS return_pending_count,
+               COUNT(CASE WHEN <include refid="currentOverdue"/> THEN 1 END) AS overdue_count
+        FROM rentals r
+        LEFT JOIN return_requests p ON p.rental_id = r.id AND p.status = 'PENDING'
+        WHERE r.member_id = #{memberId} AND r.returned_at IS NULL
+    </select>
+
     <select id="existsOverdueRental" resultType="int">
         SELECT EXISTS (
             SELECT 1
