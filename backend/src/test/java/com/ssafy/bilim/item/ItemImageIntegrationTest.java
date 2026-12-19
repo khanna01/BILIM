@@ -1,6 +1,8 @@
 package com.ssafy.bilim.item;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -15,6 +17,7 @@ import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.service.ItemImageService;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -39,6 +42,9 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -60,6 +66,7 @@ class ItemImageIntegrationTest {
     @Autowired JdbcTemplate db;
     @Autowired ObjectMapper json;
     @Autowired ItemImageService service;
+    @Autowired PlatformTransactionManager transactionManager;
 
     private Long itemId;
     private Long otherItemId;
@@ -146,10 +153,39 @@ class ItemImageIntegrationTest {
         mvc.perform(get(url))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
-                .andExpect(content().bytes(TestImages.png()))
                 .andExpect(header().string("Cache-Control", "max-age=604800"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));
         assertEquals(2, savedFiles().size());
+    }
+
+    @Test
+    void savedFileHasNoLocationAndMatchesRecordedSize() throws Exception {
+        String url = uploaded(TestImages.withExif(TestImages.jpeg(), 6)).get(0).get("url").asString();
+
+        byte[] downloaded = mvc.perform(get(url)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+
+        assertFalse(new String(downloaded, StandardCharsets.ISO_8859_1).contains(TestImages.LOCATION));
+        assertEquals(30, TestImages.read(downloaded).getWidth()); // 가로 40 x 세로 30으로 누워 있던 사진을 세움
+        assertEquals(downloaded.length, db.queryForObject(
+                "SELECT byte_size FROM item_images WHERE item_id = ?", Integer.class, itemId));
+    }
+
+    @Test
+    void changingPhotosInsideTransactionIsRefused() throws Exception {
+        long imageId = uploaded(TestImages.jpeg()).get(0).get("id").asLong();
+        MockMultipartFile photo = photo("file", TestImages.png());
+
+        // 바깥 트랜잭션이 있으면 커밋 전에 이전 파일을 지우게 되므로, 아무것도 하지 않고 예외
+        for (Runnable change : List.<Runnable>of(
+                () -> service.upload(itemId, List.of(photo)),
+                () -> service.replace(itemId, imageId, photo),
+                () -> service.delete(itemId, imageId))) {
+            assertThrows(IllegalTransactionStateException.class,
+                    () -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> change.run()));
+        }
+        assertEquals(List.of(1), positions());
+        assertEquals(1, savedFiles().size());
     }
 
     @Test

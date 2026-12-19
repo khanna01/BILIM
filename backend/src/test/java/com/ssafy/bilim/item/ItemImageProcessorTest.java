@@ -1,0 +1,176 @@
+package com.ssafy.bilim.item;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.ssafy.bilim.global.exception.BusinessException;
+import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.item.domain.ItemImageType;
+import com.ssafy.bilim.item.service.ItemImageProcessor;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.awt.image.IndexColorModel;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+
+class ItemImageProcessorTest {
+
+    private static final int MAX_BYTES = 5_242_880;
+
+    private final ItemImageProcessor processor = new ItemImageProcessor();
+
+    private MockMultipartFile file(String name, String contentType, byte[] bytes) {
+        return new MockMultipartFile("file", name, contentType, bytes);
+    }
+
+    private void assertRejected(ErrorCode code, byte[] bytes) {
+        BusinessException error = assertThrows(BusinessException.class,
+                () -> processor.process(file("photo.jpg", "image/jpeg", bytes)));
+        assertEquals(code, error.getErrorCode());
+    }
+
+    @Test
+    void typeComesFromContentNotFromNameOrContentType() {
+        // 이름과 Content-Type은 JPG라고 적었지만 내용은 PNG
+        var result = processor.process(file("photo.jpg", "image/jpeg", TestImages.png()));
+        assertEquals(ItemImageType.PNG, result.type());
+        assertEquals(40, TestImages.read(result.bytes()).getWidth());
+
+        assertEquals(ItemImageType.JPEG,
+                processor.process(file("x", "text/plain", TestImages.jpeg())).type());
+    }
+
+    @Test
+    void rejectsFilesThatAreNotJpegOrPng() {
+        byte[] gif = TestImages.write(new BufferedImage(10, 10, BufferedImage.TYPE_BYTE_INDEXED), "gif");
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE, gif);
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE, "<script>alert(1)</script>".getBytes());
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE, new byte[0]);
+    }
+
+    @Test
+    void rejectsBrokenImages() {
+        byte[] png = TestImages.png();
+        // 앞부분(PNG 표시)만 맞고 뒤가 잘린 파일
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE, Arrays.copyOf(png, png.length / 2));
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE, Arrays.copyOf(png, 8));
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE, Arrays.copyOf(TestImages.jpeg(), 20));
+    }
+
+    @Test
+    void rejectsSmallFileWithTooManyPixels() {
+        // 단색이라 파일은 작지만 1억 화소
+        byte[] bomb = TestImages.write(new BufferedImage(10_000, 10_000, BufferedImage.TYPE_BYTE_BINARY), "png");
+        assertTrue(bomb.length < MAX_BYTES);
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE, bomb);
+    }
+
+    @Test
+    void acceptsExactly25MillionPixels() {
+        byte[] limit = TestImages.write(new BufferedImage(5_000, 5_000, BufferedImage.TYPE_BYTE_BINARY), "png");
+        BufferedImage saved = TestImages.read(processor.process(file("a.png", "image/png", limit)).bytes());
+        assertEquals(2_000, saved.getWidth());
+        assertEquals(2_000, saved.getHeight());
+
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE,
+                TestImages.write(new BufferedImage(5_001, 5_000, BufferedImage.TYPE_BYTE_BINARY), "png"));
+    }
+
+    @Test
+    void acceptsExactly5MbAndRejectsOneByteMore() {
+        // JPEG는 끝 표시 뒤에 붙은 바이트를 무시하므로 크기만 늘릴 수 있음
+        byte[] limit = Arrays.copyOf(TestImages.jpeg(), MAX_BYTES);
+        assertEquals(ItemImageType.JPEG, processor.process(file("a.jpg", "image/jpeg", limit)).type());
+        assertRejected(ErrorCode.ITEM_IMAGE_TOO_LARGE, Arrays.copyOf(limit, MAX_BYTES + 1));
+    }
+
+    private BufferedImage saved(byte[] bytes) {
+        return TestImages.read(processor.process(file("photo.jpg", "image/jpeg", bytes)).bytes());
+    }
+
+    private void assertColor(Color expected, int rgb) {
+        // JPG는 색이 조금 달라질 수 있어 여유를 둠
+        Color actual = new Color(rgb);
+        int difference = Math.abs(expected.getRed() - actual.getRed())
+                + Math.abs(expected.getGreen() - actual.getGreen())
+                + Math.abs(expected.getBlue() - actual.getBlue());
+        assertTrue(difference < 60, "기대 " + expected + ", 실제 " + actual);
+    }
+
+    @Test
+    void photoInformationIsRemoved() {
+        byte[] original = TestImages.withExif(TestImages.jpeg(), 1);
+        assertTrue(new String(original, StandardCharsets.ISO_8859_1).contains(TestImages.LOCATION));
+
+        byte[] saved = processor.process(file("photo.jpg", "image/jpeg", original)).bytes();
+
+        String content = new String(saved, StandardCharsets.ISO_8859_1);
+        assertFalse(content.contains("Exif"));
+        assertFalse(content.contains(TestImages.LOCATION));
+    }
+
+    @Test
+    void photoIsTurnedUprightForEveryOrientation() {
+        // 네 귀퉁이 색이 다른 바로 선 그림 (가로 40, 세로 60)
+        Color[] corners = {Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW}; // 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래
+
+        // 방향 번호별로 카메라가 저장한 그림의 네 귀퉁이에 바로 선 그림의 어느 귀퉁이가 와 있는지 (EXIF 규격)
+        int[][] stored = {
+                {0, 1, 2, 3}, {1, 0, 3, 2}, {3, 2, 1, 0}, {2, 3, 0, 1},
+                {0, 2, 1, 3}, {1, 3, 0, 2}, {3, 1, 2, 0}, {2, 0, 3, 1}};
+
+        for (int orientation = 1; orientation <= 8; orientation++) {
+            int width = orientation >= 5 ? 60 : 40;
+            int height = orientation >= 5 ? 40 : 60;
+            BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+            Graphics2D graphics = image.createGraphics();
+            for (int i = 0; i < 4; i++) {
+                graphics.setColor(corners[stored[orientation - 1][i]]);
+                graphics.fillRect(i % 2 * width / 2, i / 2 * height / 2, width / 2, height / 2);
+            }
+            graphics.dispose();
+
+            BufferedImage saved = saved(TestImages.withExif(TestImages.write(image, "jpg"), orientation));
+
+            assertEquals(40, saved.getWidth(), "방향 " + orientation);
+            assertEquals(60, saved.getHeight(), "방향 " + orientation);
+            assertColor(corners[0], saved.getRGB(10, 15));
+            assertColor(corners[1], saved.getRGB(30, 15));
+            assertColor(corners[2], saved.getRGB(10, 45));
+            assertColor(corners[3], saved.getRGB(30, 45));
+        }
+    }
+
+    @Test
+    void transparentPngStaysTransparent() {
+        BufferedImage image = new BufferedImage(40, 30, BufferedImage.TYPE_INT_ARGB);
+        image.setRGB(5, 5, 0x80FF0000); // 반투명 빨강
+        BufferedImage saved = saved(TestImages.write(image, "png"));
+
+        assertEquals(0, saved.getRGB(0, 0) >>> 24);
+        assertEquals(0x80, saved.getRGB(5, 5) >>> 24);
+    }
+
+    @Test
+    void rejectsPhotoWhenSavedFileExceeds5Mb() {
+        // 256색 PNG는 작지만, 다시 만들면 색을 화소마다 저장해 5MB를 넘음
+        Random random = new Random(1);
+        byte[] palette = new byte[256 * 3];
+        random.nextBytes(palette);
+        BufferedImage noise = new BufferedImage(2_000, 1_800, BufferedImage.TYPE_BYTE_INDEXED,
+                new IndexColorModel(8, 256, palette, 0, false));
+        byte[] pixels = new byte[2_000 * 1_800];
+        random.nextBytes(pixels);
+        noise.getRaster().setDataElements(0, 0, 2_000, 1_800, pixels);
+        byte[] original = TestImages.write(noise, "png");
+
+        assertTrue(original.length < MAX_BYTES);
+        assertRejected(ErrorCode.ITEM_IMAGE_TOO_LARGE, original);
+    }
+}

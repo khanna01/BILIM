@@ -91,6 +91,13 @@
 			<version>3.0.2</version>
 		</dependency>
 
+		<!-- 사진의 촬영 방향(EXIF) 읽기 -->
+		<dependency>
+			<groupId>com.drewnoakes</groupId>
+			<artifactId>metadata-extractor</artifactId>
+			<version>2.22.0</version>
+		</dependency>
+
 		<!-- JJWT -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>

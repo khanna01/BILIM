@@ -11,11 +11,15 @@ import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 // 사진 파일과 DB 기록의 순서를 맞춤
 // 파일은 DB처럼 롤백되지 않으므로 [검사 → 새 파일 저장 → DB 커밋 → 이전 파일 삭제] 순서로 처리하고,
-// DB 기록이 실패하면 방금 저장한 파일을 직접 지움. 그래서 이 클래스에는 @Transactional을 붙이지 않음
+// DB 기록이 실패하면 방금 저장한 파일을 직접 지움
+// 바깥에서 이미 트랜잭션을 열고 부르면 ItemImageWriter가 끝나도 커밋되지 않아 이 순서가 깨짐
+// 그래서 파일을 바꾸는 메서드에는 NEVER(트랜잭션 안에서 부르면 바로 예외)를 붙임
 @Service
 @RequiredArgsConstructor
 public class ItemImageService {
@@ -23,7 +27,7 @@ public class ItemImageService {
     // 서버가 만드는 파일 이름 형식 (UUID + 확장자)
     private static final Pattern STORAGE_KEY = Pattern.compile("[0-9a-f-]{36}\\.(jpg|png)");
 
-    private final ItemImageValidator validator;
+    private final ItemImageProcessor processor;
     private final ItemImageStorage storage;
     private final ItemImageWriter writer;
     private final ItemImageMapper itemImageMapper;
@@ -32,13 +36,14 @@ public class ItemImageService {
     public record ImageContent(Resource resource, String mimeType) {}
 
     // 사진 추가 (여러 장 중 하나라도 잘못되면 한 장도 저장하지 않음)
+    @Transactional(propagation = Propagation.NEVER)
     public List<ItemImageResponse> upload(Long itemId, List<MultipartFile> uploads) {
         if (uploads.size() > ItemImageWriter.MAX_IMAGES) {
             throw new BusinessException(ErrorCode.ITEM_IMAGE_LIMIT_EXCEEDED);
         }
 
-        // 1. 전부 검사한 뒤에 저장 시작
-        List<ItemImageFile> files = uploads.stream().map(validator::validate).toList();
+        // 1. 전부 검사하고 저장용으로 다시 만든 뒤에 저장 시작
+        List<ItemImageFile> files = uploads.stream().map(processor::process).toList();
 
         List<String> storageKeys = new ArrayList<>();
         try {
@@ -58,8 +63,9 @@ public class ItemImageService {
     }
 
     // 사진 교체 (자리 유지)
+    @Transactional(propagation = Propagation.NEVER)
     public ItemImageResponse replace(Long itemId, Long imageId, MultipartFile upload) {
-        ItemImageFile file = validator.validate(upload);
+        ItemImageFile file = processor.process(upload);
         String newKey = storage.save(file);
 
         ItemImage before;
@@ -75,6 +81,7 @@ public class ItemImageService {
     }
 
     // 사진 삭제
+    @Transactional(propagation = Propagation.NEVER)
     public void delete(Long itemId, Long imageId) {
         ItemImage before = writer.delete(itemId, imageId);
         storage.delete(before.getStorageKey());

@@ -1,0 +1,156 @@
+package com.ssafy.bilim.item.service;
+
+import com.drew.imaging.jpeg.JpegMetadataReader;
+import com.drew.imaging.jpeg.JpegProcessingException;
+import com.drew.metadata.exif.ExifIFD0Directory;
+import com.drew.metadata.exif.ExifReader;
+import com.ssafy.bilim.global.exception.BusinessException;
+import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.item.domain.ItemImageType;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.Iterator;
+import java.util.List;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
+
+// 올라온 파일이 진짜 JPG·PNG 사진인지 확인하고, 저장할 파일을 새로 만듦
+// - 확장자와 Content-Type은 보내는 쪽이 마음대로 적을 수 있어 믿지 않고, 실제로 열어 봄
+// - 원본에는 촬영 위치·시각 같은 정보(EXIF)가 들어 있을 수 있어, 그림만 옮겨 그린 새 파일을 저장함
+@Component
+public class ItemImageProcessor {
+
+    private static final long MAX_BYTES = 5_242_880; // 5MB
+
+    // 용량은 작아도 펼치면 메모리를 크게 쓰는 파일(압축 폭탄)을 막는 가로×세로 상한
+    private static final long MAX_PIXELS = 25_000_000;
+
+    // 저장할 사진의 긴 변 화소 수. 다시 만든 파일이 원본보다 커져 5MB를 넘는 일을 막음
+    private static final int MAX_SIDE = 2_000;
+
+    public ItemImageFile process(MultipartFile upload) {
+        if (upload.getSize() > MAX_BYTES) {
+            throw new BusinessException(ErrorCode.ITEM_IMAGE_TOO_LARGE);
+        }
+
+        ItemImageFile file;
+        try {
+            file = rebuild(upload.getBytes());
+        } catch (IOException | RuntimeException e) {
+            // ImageIO는 깨진 파일에 IOException 말고도 여러 RuntimeException을 던짐
+            throw new BusinessException(ErrorCode.INVALID_ITEM_IMAGE);
+        }
+
+        // 실제로 저장할 파일도 제한 안이어야 함
+        if (file.bytes().length > MAX_BYTES) {
+            throw new BusinessException(ErrorCode.ITEM_IMAGE_TOO_LARGE);
+        }
+        return file;
+    }
+
+    private ItemImageFile rebuild(byte[] original) throws IOException {
+        try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(original))) {
+
+            // 1. 파일 내용으로 형식 확인
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                throw new IOException("이미지가 아닌 파일");
+            }
+
+            ImageReader reader = readers.next();
+            try {
+                ItemImageType type = ItemImageType.fromFormatName(reader.getFormatName())
+                        .orElseThrow(() -> new IOException("허용하지 않는 형식"));
+
+                // 2. 펼치기 전에 크기부터 확인
+                reader.setInput(input, true, true); // 한 번만 읽고, 사진에 딸린 부가 정보는 건너뜀
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if ((long) width * height > MAX_PIXELS) {
+                    throw new IOException("화소 수 초과");
+                }
+
+                // 3. 펼치기. 아주 큰 사진은 step 화소마다 하나씩만 읽어 메모리를 아낌
+                // 뒤가 조금 잘린 JPG는 브라우저처럼 남은 부분만 보여 주므로 통과함
+                int step = Math.max(1, Math.max(width, height) / MAX_SIDE);
+                ImageReadParam param = reader.getDefaultReadParam();
+                param.setSourceSubsampling(step, step, 0, 0);
+                BufferedImage image = reader.read(0, param);
+
+                // 4. 바로 세우고 줄여서 새 파일로 만들기
+                int orientation = type == ItemImageType.JPEG ? readOrientation(original) : 1;
+                return new ItemImageFile(write(redraw(image, orientation), type), type);
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
+    // 휴대폰은 세로로 찍어도 그림은 눕혀 저장하고 「돌려서 보여 달라」는 번호(1~8)만 EXIF에 적음
+    // EXIF를 버리면 이 번호도 사라지므로 먼저 읽어 둠. 없거나 읽을 수 없으면 1(그대로)
+    private int readOrientation(byte[] original) {
+        try {
+            ExifIFD0Directory exif = JpegMetadataReader
+                    .readMetadata(new ByteArrayInputStream(original), List.of(new ExifReader()))
+                    .getFirstDirectoryOfType(ExifIFD0Directory.class);
+            Integer orientation = exif == null ? null : exif.getInteger(ExifIFD0Directory.TAG_ORIENTATION);
+            return orientation == null ? 1 : orientation;
+        } catch (JpegProcessingException | IOException | RuntimeException e) {
+            return 1;
+        }
+    }
+
+    // 새 그림판에 바로 세워 옮겨 그림. 투명한 부분이 있으면 투명도 유지
+    private BufferedImage redraw(BufferedImage image, int orientation) {
+        double scale = Math.min(1.0, (double) MAX_SIDE / Math.max(image.getWidth(), image.getHeight()));
+        int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
+
+        // 5~8번은 90도 돌아간 사진이라 가로와 세로가 바뀜
+        boolean sideways = orientation >= 5 && orientation <= 8;
+        BufferedImage result = new BufferedImage(
+                sideways ? height : width,
+                sideways ? width : height,
+                image.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
+
+        Graphics2D graphics = result.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        graphics.transform(uprightTransform(orientation, width, height));
+        graphics.drawImage(image, 0, 0, width, height, null);
+        graphics.dispose();
+        return result;
+    }
+
+    // EXIF 방향 번호별로 똑바로 세우는 이동·회전·뒤집기. 여섯 숫자는 아래 식의 계수
+    // 새 x = a*x + c*y + e, 새 y = b*x + d*y + f  (a, b, c, d, e, f 순서)
+    private AffineTransform uprightTransform(int orientation, int width, int height) {
+        return switch (orientation) {
+            case 2 -> new AffineTransform(-1, 0, 0, 1, width, 0); // 좌우 뒤집힘
+            case 3 -> new AffineTransform(-1, 0, 0, -1, width, height); // 180도
+            case 4 -> new AffineTransform(1, 0, 0, -1, 0, height); // 위아래 뒤집힘
+            case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0); // 왼쪽으로 눕고 뒤집힘
+            case 6 -> new AffineTransform(0, 1, -1, 0, height, 0); // 왼쪽으로 누움 (세로 사진에 흔함)
+            case 7 -> new AffineTransform(0, -1, -1, 0, height, width); // 오른쪽으로 눕고 뒤집힘
+            case 8 -> new AffineTransform(0, -1, 1, 0, 0, width); // 오른쪽으로 누움
+            default -> new AffineTransform();
+        };
+    }
+
+    private byte[] write(BufferedImage image, ItemImageType type) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        if (!ImageIO.write(image, type.getExtension(), output)) {
+            throw new IOException("사진 파일을 만들지 못함");
+        }
+        return output.toByteArray();
+    }
+}
