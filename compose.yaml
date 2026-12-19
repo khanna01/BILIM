@@ -56,6 +56,11 @@ services:
       # 화면과 API가 같은 주소라 평소에는 비워 둔다.
       CORS_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-}
       UPLOAD_DIR: /app/uploads
+      # AI 물품 초안. 키가 비어 있으면 AI API만 503이고 나머지는 동작한다.
+      GMS_API_KEY: ${GMS_API_KEY:-}
+      # 값을 안 쓴 두 줄은 .env에 있을 때만 전달된다(없으면 앱의 기본값).
+      GMS_MODEL:
+      GMS_BASE_URL:
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
     volumes:
       - uploads:/app/uploads
