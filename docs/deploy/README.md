@@ -67,7 +67,7 @@ docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "
 
 ## 홈서버에 올리기
 
-이미지는 개발용 컴퓨터에서 만들어 보낸다. 서버의 메모리를 빌드에 쓰지 않고 서버에 소스도 두지 않는다. 아래 `deskmini`는 SSH 접속 이름이다.
+이미지는 개발용 컴퓨터에서 만들어 보낸다. 서버의 메모리를 빌드에 쓰지 않고 서버에 소스도 두지 않는다. 아래 `my-server`는 예시다. 실제 서버의 SSH 접속 이름으로 바꿔 쓴다.
 
 1. main의 최신 코드로 서버용(amd64) 이미지를 만든다. 태그는 커밋 번호로 붙인다. 레포 루트에 「처음 띄우기」에서 만든 `.env`가 있어야 한다.
 
@@ -82,29 +82,29 @@ docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "
 2. 같은 터미널에서 이미지와 설정 파일을 보낸다.
 
    ```bash
-   docker save bilim-backend:$TAG bilim-web:$TAG | gzip | ssh deskmini 'gunzip | docker load'
+   docker save bilim-backend:$TAG bilim-web:$TAG | gzip | ssh my-server 'gunzip | docker load'
    ```
 
    ```bash
-   ssh deskmini 'mkdir -p ~/bilim' && rsync -R compose.yaml .env.example docs/database/schema.sql deskmini:bilim/
+   ssh my-server 'mkdir -p ~/bilim' && rsync -R compose.yaml .env.example docs/database/schema.sql my-server:bilim/
    ```
 
 3. 처음 한 번만, 서버에서 환경 파일을 만들고 빈 값을 새로 생성해 채운다. 로컬의 `.env`를 복사하지 않는다.
 
    ```bash
-   ssh -t deskmini 'cd ~/bilim && cp -n .env.example .env && chmod 600 .env && nano .env'
+   ssh -t my-server 'cd ~/bilim && cp -n .env.example .env && chmod 600 .env && nano .env'
    ```
 
 4. 서버의 `~/bilim/.env`에서 `IMAGE_TAG`를 1번의 커밋 번호로 바꾸고 띄운다.
 
    ```bash
-   ssh deskmini 'cd ~/bilim && docker compose up -d --no-build --wait && docker compose ps'
+   ssh my-server 'cd ~/bilim && docker compose up -d --no-build --wait && docker compose ps'
    ```
 
 5. 개발용 컴퓨터에서 터널을 열고 <http://localhost:8185>로 확인한다.
 
    ```bash
-   ssh -N -L 8185:127.0.0.1:5185 deskmini
+   ssh -N -L 8185:127.0.0.1:5185 my-server
    ```
 
 **되돌리기:** 서버 `.env`의 `IMAGE_TAG`를 이전 커밋 번호로 바꾸고 4번을 다시 실행한다.
@@ -131,13 +131,13 @@ docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "
 4. 바뀐 설정을 반영하고 터널을 켠다. 터널은 이렇게 이름을 적을 때만 켜진다.
 
    ```bash
-   ssh deskmini 'cd ~/bilim && docker compose up -d --no-build --wait && docker compose up -d --no-build tunnel'
+   ssh my-server 'cd ~/bilim && docker compose up -d --no-build --wait && docker compose up -d --no-build tunnel'
    ```
 
    토큰이 틀려도 위 명령은 성공으로 끝난다. 로그에 `Registered tunnel connection`이 나오는지 본다.
 
    ```bash
-   ssh deskmini 'cd ~/bilim && docker compose logs --tail 20 tunnel'
+   ssh my-server 'cd ~/bilim && docker compose logs --tail 20 tunnel'
    ```
 
 5. 휴대폰 데이터처럼 다른 인터넷에서 주소를 열어 로그인까지 확인한다.
@@ -145,7 +145,7 @@ docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "
 닫을 때는 터널을 끄고, 상태가 `exited`인지 확인한다. 켜 둔 채로 두면 서버를 다시 켠 뒤에도 공개된다.
 
 ```bash
-ssh deskmini 'cd ~/bilim && docker compose stop tunnel && docker compose ps -a tunnel'
+ssh my-server 'cd ~/bilim && docker compose stop tunnel && docker compose ps -a tunnel'
 ```
 
 다시 쓸 일이 없으면 Cloudflare 대시보드에서 터널도 지운다. 그래야 토큰이 무효가 된다.
@@ -176,15 +176,25 @@ docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqldump -uroot
 docker compose exec -T backend tar -C /app/uploads -cf - . > uploads-$(date +%y%m%d).tar
 ```
 
-되살릴 때는 파일 이름을 바꿔 실행한다. 지금 있는 DB 내용은 백업 시점으로 바뀐다.
+되살릴 때는 파일 이름을 바꿔 아래 순서대로 실행한다. 지금 있는 DB 내용은 백업 시점으로 바뀐다. 복구 중의 요청이 섞이지 않게 backend를 먼저 멈춘다.
+
+```bash
+docker compose stop backend
+```
 
 ```bash
 docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot bilim' < bilim-날짜.sql
 ```
 
 ```bash
+docker compose start backend
+```
+
+```bash
 docker compose exec -T backend tar -C /app/uploads -xf - < uploads-날짜.tar
 ```
+
+사진 복구는 백업 뒤에 올라온 파일을 지우지 않는다. DB에 없는 사진 파일이 남을 수 있다.
 
 ### 스키마가 바뀌었을 때
 
