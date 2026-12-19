@@ -56,7 +56,7 @@ public class ItemImageValidator {
                         .orElseThrow(() -> new IOException("허용하지 않는 형식"));
 
                 // 2. 펼치기 전에 크기부터 확인
-                reader.setInput(input);
+                reader.setInput(input, true, true); // 한 번만 읽고, 사진에 딸린 부가 정보는 건너뜀
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if ((long) width * height > MAX_PIXELS) {
@@ -64,6 +64,7 @@ public class ItemImageValidator {
                 }
 
                 // 3. 끝까지 펼쳐 보기 (step 화소마다 하나씩만 남김)
+                // 뒤가 조금 잘린 JPG는 브라우저처럼 남은 부분만 보여 주므로 통과함
                 int step = Math.max(1, Math.max(width, height) / CHECK_SIZE);
                 ImageReadParam param = reader.getDefaultReadParam();
                 param.setSourceSubsampling(step, step, 0, 0);

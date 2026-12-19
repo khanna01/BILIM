@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @Slf4j
 @RestControllerAdvice
@@ -53,8 +54,8 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(error.getStatus()).body(ErrorResponse.from(error));
     }
 
-    // 형식이 깨진 multipart 요청
-    @ExceptionHandler(MultipartException.class)
+    // 형식이 깨진 multipart 요청, 또는 파일이 빠졌거나 파트 이름이 다른 요청
+    @ExceptionHandler({MultipartException.class, MissingServletRequestPartException.class})
     public ResponseEntity<ErrorResponse> handleInvalidMultipart() {
         return ResponseEntity.badRequest().body(ErrorResponse.from(ErrorCode.INVALID_INPUT));
     }
