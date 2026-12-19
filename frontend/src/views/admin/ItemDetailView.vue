@@ -1,0 +1,146 @@
+<script setup>
+import { ref, watch } from 'vue'
+import { fetchAdminItem, updateItem } from '@/api/adminItems'
+import { fetchAdminRentals } from '@/api/adminRentals'
+import { toApiError } from '@/api/errors'
+import ItemFields from '@/components/admin/ItemFields.vue'
+import ItemPhotoManager from '@/components/admin/ItemPhotoManager.vue'
+import ItemStatusManager from '@/components/admin/ItemStatusManager.vue'
+import RentalTable from '@/components/admin/RentalTable.vue'
+import ResultNotice from '@/components/admin/ResultNotice.vue'
+import AsyncState from '@/components/common/AsyncState.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BasePagination from '@/components/common/BasePagination.vue'
+import NoticeBox from '@/components/common/NoticeBox.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import { useAsync } from '@/composables/useAsync'
+import { toItemForm, validateItemForm } from '@/utils/itemForm'
+
+const props = defineProps({
+  id: { type: String, required: true },
+  created: { type: String, default: '' }, // 등록 화면에서 왔을 때: done | photo-failed
+})
+
+const HISTORY_SIZE = 10
+const { data: item, loading, error, run } = useAsync(fetchAdminItem)
+const rentals = useAsync(fetchAdminRentals)
+const rentalPage = ref(1)
+
+const form = ref(toItemForm())
+const errors = ref({})
+const errorMessage = ref('')
+const message = ref('')
+const saving = ref(false)
+
+async function load() {
+  await run(props.id)
+  if (String(item.value?.id) === props.id) resetForm()
+}
+
+function loadRentals() {
+  rentals.run({ itemId: props.id, page: rentalPage.value, size: HISTORY_SIZE })
+}
+
+function resetForm() {
+  form.value = toItemForm(item.value)
+  errors.value = {}
+  errorMessage.value = ''
+}
+
+watch(
+  () => props.id,
+  () => {
+    item.value = null
+    message.value = props.created === 'done' ? '물품을 등록했습니다.' : ''
+    rentalPage.value = 1
+    load()
+    loadRentals()
+  },
+  { immediate: true },
+)
+watch(rentalPage, loadRentals)
+
+// 사진·상태만 바뀌었을 때는 저장하지 않은 입력을 지우지 않고 물품 정보만 새것으로 바꾼다.
+function applyItem(updated, text = '') {
+  if (String(updated.id) !== props.id) return // 응답을 기다리는 사이 다른 물품으로 옮겼다
+  item.value = updated
+  form.value.status = updated.status
+  message.value = text
+}
+
+async function refreshItem() {
+  try {
+    applyItem(await fetchAdminItem(props.id))
+  } catch (cause) {
+    errorMessage.value = toApiError(cause).message
+  }
+}
+
+async function save() {
+  if (saving.value) return
+  message.value = ''
+  errorMessage.value = ''
+  errors.value = validateItemForm(form.value)
+  if (Object.keys(errors.value).length > 0) return
+
+  saving.value = true
+  try {
+    applyItem(await updateItem(props.id, form.value), '변경 내용을 저장했습니다.')
+  } catch (cause) {
+    errorMessage.value = toApiError(cause).message
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="stack">
+    <PageHeader title="물품 상세·수정" :description="item ? `${item.managementCode} · 개별 실물` : ''">
+      <BaseButton :to="{ name: 'admin-items' }">목록</BaseButton>
+    </PageHeader>
+    <ResultNotice :message="message" />
+    <NoticeBox v-if="created === 'photo-failed' && item && !item.images?.length" tone="warning">
+      물품은 등록했지만 사진을 올리지 못했습니다. 다시 등록하지 말고 아래에서 사진만 추가해 주세요.
+    </NoticeBox>
+
+    <AsyncState :loading="loading" :error="error" @retry="load">
+      <template v-if="item">
+        <form class="stack" novalidate @submit.prevent="save">
+          <ItemFields v-model="form" :errors="errors" editing />
+          <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
+          <div class="actions">
+            <BaseButton :disabled="saving" @click="resetForm">입력 되돌리기</BaseButton>
+            <BaseButton type="submit" variant="primary" :loading="saving">변경 저장</BaseButton>
+          </div>
+        </form>
+        <ItemPhotoManager :item="item" @changed="refreshItem" />
+        <ItemStatusManager :item="item" @updated="applyItem" @stale="refreshItem" />
+      </template>
+    </AsyncState>
+
+    <section v-if="item" class="card stack" aria-labelledby="history-title">
+      <h2 id="history-title">관련 대여 이력</h2>
+      <AsyncState
+        :loading="rentals.loading.value"
+        :error="rentals.error.value"
+        :empty="rentals.data.value?.items.length === 0"
+        empty-text="아직 대여한 기록이 없습니다."
+        @retry="loadRentals"
+      >
+        <RentalTable :rentals="rentals.data.value?.items ?? []" />
+      </AsyncState>
+      <BasePagination
+        v-model:page="rentalPage"
+        :size="HISTORY_SIZE"
+        :total="rentals.data.value?.total ?? 0"
+      />
+    </section>
+  </div>
+</template>
+
+<style scoped>
+h2 {
+  font-size: 16px;
+}
+</style>
