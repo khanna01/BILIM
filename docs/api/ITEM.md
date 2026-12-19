@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 회원·관리자 | `GET /api/v1/items` | 목록. 대여 가능·대여 중·수리 중만 | 200 |
 | 회원·관리자 | `GET /api/v1/items/{id}` | 상세. 분실·폐기는 404 | 200 |
-| 관리자 | `GET /api/v1/admin/items` | 전체 상태 목록 | 200 |
+| 관리자 | `GET /api/v1/admin/items` | 전체 상태 목록. 관리번호로도 검색 | 200 |
 | 관리자 | `GET /api/v1/admin/items/{id}` | 전체 상태 상세 | 200 |
 | 관리자 | `POST /api/v1/admin/items` | 등록 | 201 |
 | 관리자 | `PUT /api/v1/admin/items/{id}` | 이름·분류명·설명 수정 | 200 |
@@ -23,7 +23,7 @@
 
 ## 물품 응답
 
-목록은 이 객체의 배열이고, 나머지는 이 객체 하나를 반환합니다.
+목록은 이 객체를 `items`에 담은 페이지 응답이고([목록 검색](#목록-검색)), 나머지는 이 객체 하나를 반환합니다.
 
 ```json
 {
@@ -38,10 +38,25 @@
 
 ## 목록 검색
 
-`GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE`
+```http
+GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE&page=1&size=20
+```
 
-세 조건은 모두 선택이며 함께 보내면 전부 만족하는 물품만 나옵니다. `keyword`는 이름에 포함된 글자, `categoryName`은 정확히 같은 분류명입니다. 두 값이 공백뿐이면 조건이 없는 것으로 봅니다. `status`에 없는 값을 보내면 400입니다.
-회원 목록에서 `LOST`·`DISPOSED`를 고르면 오류가 아니라 빈 배열이 나옵니다.
+| 요청 값 (모두 선택) | 설명 |
+|---|---|
+| `keyword` | 회원 목록은 이름에 포함된 글자, 관리자 목록은 이름이나 관리번호에 포함된 글자. 영문 대소문자는 구분하지 않음 |
+| `categoryName` | 정확히 같은 분류명 |
+| `status` | 물품 상태. 없는 값을 보내면 400 |
+| `page`, `size` | [목록 공통 형식](ADMIN.md#목록-공통-형식-c17-제안). 기본값 1, 20 |
+
+```json
+{ "items": [], "page": 1, "size": 20, "total": 57 }
+```
+
+- 함께 보낸 조건을 전부 만족하는 물품만 나옵니다. `keyword`와 `categoryName`이 공백뿐이면 조건이 없는 것으로 봅니다.
+- 최근에 등록한 물품이 먼저 나옵니다.
+- `total`은 조건에 맞는 전체 건수입니다. 회원 목록의 `total`에는 분실·폐기 물품이 들어가지 않습니다.
+- 회원 목록에서 `LOST`·`DISPOSED`를 고르면 오류가 아니라 `items`가 빈 배열이고 `total`이 0입니다.
 
 ## 등록
 
@@ -144,7 +159,7 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 
 | HTTP | 코드 | 원인 |
 |---|---|---|
-| 400 | `INVALID_INPUT` | 필수값 누락, 길이 초과, 없는 상태 값, 사진 파트 누락 |
+| 400 | `INVALID_INPUT` | 필수값 누락, 길이 초과, 없는 상태 값, 페이지 범위 오류, 사진 파트 누락 |
 | 400 | `INVALID_ITEM_STATUS` | 등록할 수 없는 초기 상태 |
 | 400 | `INVALID_ITEM_IMAGE` | JPG·PNG로 열 수 없는 파일, 2,500만 화소 초과, 인쇄용(CMYK) JPG |
 | 401 | [인증 오류](AUTH.md) | 토큰 누락·만료 |
