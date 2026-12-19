@@ -102,8 +102,18 @@ npm run dev
 | `FormField` | 라벨·오류 문구와 입력칸 연결. 입력칸에 `v-bind="field"`와 `class="input"` |
 | `SearchBar`, `FilterChips` | 검색줄, 하나만 고르는 버튼 줄 |
 | `PageHeader`, `StatCard`, `NoticeBox`, `InfoList` | 제목, 숫자 카드, 안내 상자, 이름과 값 목록 |
+| `DisplaySettings` | 화면 설정 메뉴(테마). 레이아웃 세 개에 들어 있어 화면에서는 넣지 않음 |
 
 `main.css`의 `.card`, `.stack`(세로 간격), `.actions`(오른쪽 버튼 줄), `.grid-3`도 그대로 쓸 수 있습니다. 색은 같은 파일 위쪽 변수를 씁니다.
+
+## 테마와 색
+
+화면 설정 메뉴에서 자동(기기 설정), 라이트, 다크를 고릅니다. 처음에는 자동입니다.
+
+- 색은 `main.css` 위쪽에 `--color-이름: light-dark(라이트, 다크)`로 한 쌍씩 적혀 있습니다. 화면에서는 `var(--color-이름)`만 쓰면 두 테마에 모두 맞습니다.
+- `#fff`처럼 색을 직접 적으면 다크 화면에서 그 부분만 밝게 남습니다. 맞는 변수가 없으면 `main.css`에 한 쌍을 더합니다. 물품 기본 그림(`ItemIllustration`)의 색만 예외로 그 파일에 있습니다.
+- `--color-primary`나 `--color-navy`를 배경으로 쓰면 글자는 `--color-on-accent`로 씁니다. 다크에서는 배경이 밝아져 흰 글자가 보이지 않습니다.
+- 고른 값은 `localStorage`의 `bilim.theme`에 저장합니다. `index.html`의 스크립트가 화면을 그리기 전에 읽어 `<html data-theme>`에 적습니다.
 
 ## 대여 API 연결하기
 

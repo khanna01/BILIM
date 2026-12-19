@@ -1,4 +1,5 @@
 <script setup>
+import DisplaySettings from '@/components/common/DisplaySettings.vue'
 import ItemIllustration from '@/components/item/ItemIllustration.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 
@@ -27,11 +28,13 @@ defineProps({
         <slot />
       </div>
     </main>
+    <div class="corner"><DisplaySettings /></div>
   </div>
 </template>
 
 <style scoped>
 .auth {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 100vh;
@@ -42,7 +45,7 @@ defineProps({
   flex-direction: column;
   justify-content: center;
   padding: 48px 36px;
-  background: #e5f3ee;
+  background: var(--color-intro);
 }
 
 .intro > * {
@@ -74,7 +77,7 @@ defineProps({
   height: 156px;
   margin-top: 40px;
   border-radius: var(--radius);
-  background: #e8f1eb;
+  background: var(--color-picture-intro);
 }
 
 .picture .badge {
@@ -93,6 +96,12 @@ main {
 .form {
   width: 100%;
   max-width: 468px;
+}
+
+.corner {
+  position: absolute;
+  top: 16px;
+  right: 16px;
 }
 
 h1 {

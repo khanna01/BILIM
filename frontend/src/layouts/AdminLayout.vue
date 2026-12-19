@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppLogo from '@/components/common/AppLogo.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import DisplaySettings from '@/components/common/DisplaySettings.vue'
 import { useAdminCountsStore } from '@/stores/adminCounts'
 import { useAuthStore } from '@/stores/auth'
 
@@ -41,6 +42,7 @@ async function logout() {
     <RouterLink to="/admin"><AppLogo /></RouterLink>
     <span class="role">관리자</span>
     <span v-if="auth.user" class="user muted">{{ auth.user.name }}</span>
+    <DisplaySettings />
     <BaseButton :loading="loggingOut" @click="logout">로그아웃</BaseButton>
   </header>
   <div class="workspace">
@@ -77,8 +79,8 @@ async function logout() {
 .role {
   padding: 3px 9px;
   border-radius: var(--radius-sm);
-  background: #e9eef1;
-  color: #4a5c66;
+  background: var(--color-gray-soft);
+  color: var(--color-gray);
   font-size: 12px;
   font-weight: 700;
 }
@@ -125,7 +127,7 @@ nav a:hover {
 
 nav a.active {
   background: var(--color-primary-soft);
-  color: #0d5c50;
+  color: var(--color-on-primary-soft);
   font-weight: 700;
 }
 

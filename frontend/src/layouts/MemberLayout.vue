@@ -1,6 +1,7 @@
 <script setup>
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import AppLogo from '@/components/common/AppLogo.vue'
+import DisplaySettings from '@/components/common/DisplaySettings.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -28,6 +29,7 @@ const menus = [
       </RouterLink>
     </nav>
     <span v-if="auth.user" class="user muted">{{ auth.user.name }} 님</span>
+    <DisplaySettings />
   </header>
   <main class="content">
     <RouterView />
@@ -60,7 +62,7 @@ nav a:hover {
 }
 
 nav a.active {
-  background: #ecf7f3;
+  background: var(--color-nav-active);
   color: var(--color-primary);
   font-weight: 700;
 }

@@ -20,16 +20,16 @@ defineProps({
 
 .info {
   background: var(--color-mint);
-  color: #1c5f54;
+  color: var(--color-on-mint);
 }
 
 .warning {
-  background: #fff5e6;
-  color: #7a490c;
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
 }
 
 .danger {
-  background: #ffefed;
-  color: #a12820;
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
 }
 </style>
