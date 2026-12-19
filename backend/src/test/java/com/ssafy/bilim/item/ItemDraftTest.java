@@ -18,6 +18,8 @@ import com.ssafy.bilim.item.service.ItemDraftService;
 import com.ssafy.bilim.item.service.ItemImageValidator;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -91,7 +93,7 @@ class ItemDraftTest {
     }
 
     @Test
-    void photoIsSentAsSmallJpegWithoutOriginalBytes() throws Exception {
+    void photoIsSentAsSmallJpeg() throws Exception {
         answer = "{\"name\":\"우산\"}";
         // 투명 PNG도 JPG로 바뀌고, 긴 변이 2,000화소보다 작아짐
         byte[] large = TestImages.write(new BufferedImage(4000, 3000, BufferedImage.TYPE_INT_ARGB), "png");
@@ -104,6 +106,26 @@ class ItemDraftTest {
         assertEquals(750, sent.getHeight());
         assertFalse(sent.getColorModel().hasAlpha());
         assertEquals(0xFFFFFFFF, sent.getRGB(0, 0)); // 투명했던 곳은 흰색
+    }
+
+    @Test
+    void locationDataInPhotoIsNotSent() throws Exception {
+        // 휴대폰 사진처럼 촬영 정보(Exif) 구역이 든 JPG: 시작 표시 2바이트 뒤에 [FF E1][길이][내용]
+        byte[] jpeg = TestImages.jpeg();
+        byte[] exif = "Exif\0\0GPS 37.5,127.0".getBytes(StandardCharsets.ISO_8859_1);
+        ByteArrayOutputStream photo = new ByteArrayOutputStream();
+        photo.write(jpeg, 0, 2);
+        photo.write(new byte[]{(byte) 0xFF, (byte) 0xE1, 0, (byte) (exif.length + 2)});
+        photo.write(exif);
+        photo.write(jpeg, 2, jpeg.length - 2);
+
+        answer = "{\"name\":\"우산\"}";
+        draft(photo.toByteArray()).andExpect(status().isOk());
+
+        String sent = new String(received.jpegImage(), StandardCharsets.ISO_8859_1);
+        assertTrue(photo.toString(StandardCharsets.ISO_8859_1).contains("GPS 37.5"));
+        assertFalse(sent.contains("Exif"));
+        assertFalse(sent.contains("GPS"));
     }
 
     @Test

@@ -34,7 +34,9 @@ class GmsAiClientTest {
     // 서버가 받은 요청
     private String path;
     private String authorization;
+    private String contentLength;
     private JsonNode body;
+    private String bodyLength;
 
     @BeforeEach
     void startServer() throws IOException {
@@ -42,7 +44,10 @@ class GmsAiClientTest {
         server.createContext("/", exchange -> {
             path = exchange.getRequestURI().getPath();
             authorization = exchange.getRequestHeaders().getFirst("Authorization");
-            body = json.readTree(exchange.getRequestBody().readAllBytes());
+            contentLength = exchange.getRequestHeaders().getFirst("Content-Length");
+            byte[] requestBody = exchange.getRequestBody().readAllBytes();
+            bodyLength = String.valueOf(requestBody.length);
+            body = json.readTree(requestBody);
             try {
                 Thread.sleep(delayMillis);
             } catch (InterruptedException e) {
@@ -80,6 +85,7 @@ class GmsAiClientTest {
         assertEquals("서울", answer);
         assertEquals("/v1/chat/completions", path);
         assertEquals("Bearer " + KEY, authorization);
+        assertEquals(bodyLength, contentLength);
         assertEquals("test-model", body.path("model").asString());
         assertEquals("system", body.at("/messages/0/role").asString());
         assertEquals("짧게 답하세요.", body.at("/messages/0/content").asString());
@@ -97,8 +103,10 @@ class GmsAiClientTest {
     }
 
     @Test
-    void blankKeyFailsWithoutCallingServer() {
+    void blankOrMalformedKeyFailsWithoutCallingServer() {
         assertFails(ErrorCode.AI_NOT_CONFIGURED, client(" ", Duration.ofSeconds(10)));
+        // 안내 문구를 그대로 둔 경우처럼 헤더에 넣을 수 없는 글자가 든 키
+        assertFails(ErrorCode.AI_REQUEST_FAILED, client("발급받은_키", Duration.ofSeconds(10)));
         assertNull(path);
     }
 

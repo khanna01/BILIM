@@ -10,11 +10,12 @@ import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.JsonNode;
 
@@ -41,8 +42,12 @@ public class GmsAiClient implements AiClient {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(readTimeout);
 
-        this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory).build();
-        this.apiKey = apiKey;
+        // 본문 길이(Content-Length)를 함께 보내도록 다 만든 뒤에 전송. 길이 없는 요청을 거절하는 중계 서버가 있음
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(new BufferingClientHttpRequestFactory(requestFactory))
+                .build();
+        this.apiKey = apiKey.strip();
         this.model = model;
     }
 
@@ -67,9 +72,10 @@ public class GmsAiClient implements AiClient {
             // 오류 본문에 키 일부가 섞여 올 수 있어 상태 코드만 기록
             log.warn("AI 호출 실패: HTTP {}", e.getStatusCode().value());
             throw new BusinessException(ErrorCode.AI_REQUEST_FAILED);
-        } catch (RestClientException e) {
-            // 연결 실패·시간 초과·해석할 수 없는 응답
-            log.warn("AI 호출 실패: {}", e.getMostSpecificCause().getClass().getSimpleName());
+        } catch (RuntimeException e) {
+            // 연결 실패·시간 초과·해석할 수 없는 응답·잘못된 글자가 든 키
+            // 예외 메시지에 키가 들어 있을 수 있어 예외 종류만 기록
+            log.warn("AI 호출 실패: {}", NestedExceptionUtils.getMostSpecificCause(e).getClass().getSimpleName());
             throw new BusinessException(ErrorCode.AI_REQUEST_FAILED);
         }
 
