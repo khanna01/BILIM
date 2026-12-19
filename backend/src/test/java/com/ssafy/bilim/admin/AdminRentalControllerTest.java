@@ -31,7 +31,7 @@ class AdminRentalControllerTest {
     void usesDefaultPageAndReturnsCommonPageFormat() throws Exception {
         when(queries.getRentals(any(), any())).thenReturn(new PageResponse<>(List.of(
                 new AdminRentalResponse(3L, 7L, "회원", 5L, "우산", "A5",
-                        null, null, null, true, false)), 1, 20, 1));
+                        null, null, null, true, false, false)), 1, 20, 1));
 
         mvc.perform(get("/api/v1/admin/rentals"))
                 .andExpect(status().isOk())
