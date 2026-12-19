@@ -51,6 +51,68 @@ GET /api/v1/admin/rentals?keyword=우산&progress=UNRETURNED&page=1&size=20
 - `overdue`는 [트랜잭션 규칙](../database/TRANSACTIONS.md)의 현재 연체이며 신규 대여 제한과 같은 SQL 조건을 사용합니다. 기한 내 신청은 연체가 아니고, 늦은 신청은 관리자가 완료할 때까지 연체입니다. 이미 완료된 대여는 늦게 반납했어도 `false`입니다.
 - `returnPending`과 `overdue`는 동시에 `true`일 수 있습니다.
 
+## 관리 현황
+
+```http
+GET /api/v1/admin/dashboard
+```
+
+```json
+{
+  "returnPendingCount": 3, "overdueRentalCount": 4, "overdueMemberCount": 2, "overduePendingCount": 1,
+  "itemCounts": { "AVAILABLE": 12, "RENTED": 6, "REPAIR": 1, "LOST": 1, "DISPOSED": 0 }
+}
+```
+
+| 값 | 뜻 | 같은 숫자가 나오는 목록 (`total`) |
+|---|---|---|
+| `returnPendingCount` | 관리자 확인을 기다리는 반납 신청 | `/admin/return-requests?status=PENDING` |
+| `overdueRentalCount` | 현재 연체 중인 대여 | `/admin/overdue-rentals` |
+| `overdueMemberCount` | 연체 중인 회원 (중복 제거) | `/admin/overdue-members` |
+| `overduePendingCount` | 연체이면서 반납 신청이 대기 중인 대여 | `/admin/overdue-rentals`에서 `returnPending`이 `true`인 행 |
+| `itemCounts` | 물품 상태별 수. 물품이 없는 상태도 0으로 표시 | `/admin/items?status=` |
+
+- 현황과 목록은 같은 건수 쿼리를 사용합니다. 다만 요청마다 서버 시각으로 다시 계산하므로, 두 요청 사이에 기한이 지나거나 신청이 처리되면 숫자가 달라질 수 있습니다.
+- 반납 대기와 연체는 겹칠 수 있으므로 더해서 표시하지 않습니다.
+
+## 반납 신청 목록
+
+```http
+GET /api/v1/admin/return-requests?status=PENDING&page=1&size=20
+```
+
+`status`는 `PENDING`(기본값), `COMPLETED`, `REJECTED`, `CANCELLED`입니다. 대기는 오래 기다린 신청부터, 나머지는 최근 처리한 신청부터 나옵니다.
+
+```json
+{
+  "items": [{
+    "returnRequestId": 21, "rentalId": 9, "memberId": 7, "memberName": "김회원",
+    "itemId": 5, "itemName": "우산", "managementCode": "A5",
+    "status": "PENDING", "memberMessage": "구성품 포함",
+    "dueAt": "2026-12-18T01:00:00", "requestedAt": "2026-12-17T08:50:00", "resolvedAt": null
+  }],
+  "page": 1, "size": 20, "total": 1
+}
+```
+
+## 연체 목록
+
+```http
+GET /api/v1/admin/overdue-rentals?page=1&size=20
+GET /api/v1/admin/overdue-members?page=1&size=20
+```
+
+연체 대여는 기한이 오래 지난 것부터 나옵니다. 각 행은 `rentalId`, `memberId`, `memberName`, `itemId`, `itemName`, `managementCode`, `rentedAt`, `dueAt`, `returnPending`, `overdueMinutes`입니다.
+
+- `overdueMinutes`는 초과 시간(분)이며 1분 미만은 버립니다. 반납 신청이 대기 중이면 신청 시각에서 멈추고, 없으면 조회 시각까지 계산합니다.
+- 기한 내에 신청했다면 관리자 확인이 늦어져도 연체가 아닙니다. 화면 시안 S15의 「관리자 반납 완료 시점까지 연체를 계산」 문구는 확정 전 제안이며, 이 API는 [트랜잭션 규칙](../database/TRANSACTIONS.md)을 따릅니다.
+
+연체 회원의 각 행은 다음과 같고, 가장 오래된 기한이 빠른 회원부터 나옵니다.
+
+```json
+{ "memberId": 7, "memberName": "김회원", "email": "member@example.com", "overdueCount": 2, "earliestDueAt": "2026-12-15T01:00:00" }
+```
+
 ## 오류
 
 | HTTP | 코드 | 원인 |

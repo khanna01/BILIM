@@ -34,47 +34,13 @@ class AdminRentalQueryTest {
 
     private final String key = UUID.randomUUID().toString().substring(0, 8);
     private final LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
+    private RentalFixture data;
     private long memberId;
 
     @BeforeEach
     void createMember() {
-        memberId = insertMember("회원" + key);
-    }
-
-    private long lastId() {
-        return db.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
-    }
-
-    private long insertMember(String name) {
-        db.update("INSERT INTO members(email, name) VALUES (?, ?)", UUID.randomUUID() + "@example.com", name);
-        return lastId();
-    }
-
-    // 대여 기간은 1일로 고정하고 반납 기한을 기준으로 만든다.
-    private long insertRental(long member, String itemName, LocalDateTime dueAt) {
-        String code = "T-" + UUID.randomUUID().toString().substring(0, 13);
-        db.update("INSERT INTO items(name, management_code, status) VALUES (?, ?, 'RENTED')", itemName, code);
-        db.update("""
-                INSERT INTO rentals(member_id, item_id, rental_days, item_name_snapshot,
-                                    management_code_snapshot, rented_at, due_at)
-                VALUES (?, ?, 1, ?, ?, ?, ?)
-                """, member, lastId(), itemName, code, dueAt.minusDays(1), dueAt);
-        return lastId();
-    }
-
-    private void request(long rentalId, String status, LocalDateTime requestedAt) {
-        boolean pending = status.equals("PENDING");
-        db.update("""
-                INSERT INTO return_requests(rental_id, status, requested_at, resolved_at, resolved_by, public_reason)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """, rentalId, status, requestedAt, pending ? null : now, pending ? null : memberId,
-                status.equals("REJECTED") ? "구성품 누락" : null);
-    }
-
-    private void complete(long rentalId, LocalDateTime requestedAt) {
-        request(rentalId, "COMPLETED", requestedAt);
-        db.update("UPDATE rentals SET returned_at = ?, return_effective_at = ? WHERE id = ?",
-                now, requestedAt, rentalId);
+        data = new RentalFixture(db, now);
+        memberId = data.member("회원" + key);
     }
 
     private PageResponse<AdminRentalResponse> search(String keyword, RentalProgress progress) {
@@ -92,8 +58,8 @@ class AdminRentalQueryTest {
 
     @Test
     void searchesMemberNameItemNameAndManagementCode() {
-        long rental = insertRental(memberId, "우산" + key, now.plusDays(1));
-        insertRental(insertMember("다른 회원"), "다른 물품", now.plusDays(1));
+        long rental = data.rental(memberId, "우산" + key, now.plusDays(1));
+        data.rental(data.member("다른 회원"), "다른 물품", now.plusDays(1));
 
         var found = only(rental);
         assertEquals(memberId, found.memberId());
@@ -110,9 +76,9 @@ class AdminRentalQueryTest {
 
     @Test
     void separatesUnreturnedAndReturned() {
-        long open = insertRental(memberId, "우산", now.plusDays(1));
-        long done = insertRental(memberId, "충전기", now.minusDays(1));
-        complete(done, now.minusDays(2));
+        long open = data.rental(memberId, "우산", now.plusDays(1));
+        long done = data.rental(memberId, "충전기", now.minusDays(1));
+        data.complete(done, now.minusDays(2));
 
         assertEquals(List.of(open, done), ids(search(key, null)));
         assertEquals(List.of(open), ids(search(key, RentalProgress.UNRETURNED)));
@@ -122,8 +88,8 @@ class AdminRentalQueryTest {
 
     @Test
     void filtersByItemAndMember() {
-        long rental = insertRental(memberId, "우산", now.plusDays(1));
-        insertRental(memberId, "충전기", now.plusDays(1));
+        long rental = data.rental(memberId, "우산", now.plusDays(1));
+        data.rental(memberId, "충전기", now.plusDays(1));
         long itemId = only(rental).itemId();
 
         assertEquals(List.of(rental), ids(queries.getRentals(
@@ -135,7 +101,7 @@ class AdminRentalQueryTest {
     @Test
     void pagesDoNotOverlapAndShareTotal() {
         for (int i = 0; i < 5; i++) {
-            insertRental(memberId, "우산", now.plusDays(1)); // 대여 시각이 같아도 순서가 고정돼야 한다.
+            data.rental(memberId, "우산", now.plusDays(1)); // 대여 시각이 같아도 순서가 고정돼야 한다.
         }
         var search = new AdminRentalSearch(key, null, null, null);
         var first = queries.getRentals(search, new PageQuery(1, 2));
@@ -155,18 +121,18 @@ class AdminRentalQueryTest {
 
     @Test
     void marksPendingAndOverdueSeparately() {
-        long late = insertRental(memberId, "신청 없음", now.minusHours(1));
-        long onTimeRequest = insertRental(memberId, "기한 내 신청", now.minusHours(2));
-        request(onTimeRequest, "PENDING", now.minusHours(3));
-        long sameTimeRequest = insertRental(memberId, "기한과 같은 신청", now.minusHours(2));
-        request(sameTimeRequest, "PENDING", now.minusHours(2));
-        long lateRequest = insertRental(memberId, "늦은 신청", now.minusHours(2));
-        request(lateRequest, "PENDING", now.minusHours(1));
-        long rejected = insertRental(memberId, "반려", now.minusHours(2));
-        request(rejected, "REJECTED", now.minusHours(3));
-        long lateReturn = insertRental(memberId, "지연 반납 완료", now.minusHours(2));
-        complete(lateReturn, now.minusHours(1));
-        long notDue = insertRental(memberId, "기한 전", now.plusHours(1));
+        long late = data.rental(memberId, "신청 없음", now.minusHours(1));
+        long onTimeRequest = data.rental(memberId, "기한 내 신청", now.minusHours(2));
+        data.request(onTimeRequest, "PENDING", now.minusHours(3));
+        long sameTimeRequest = data.rental(memberId, "기한과 같은 신청", now.minusHours(2));
+        data.request(sameTimeRequest, "PENDING", now.minusHours(2));
+        long lateRequest = data.rental(memberId, "늦은 신청", now.minusHours(2));
+        data.request(lateRequest, "PENDING", now.minusHours(1));
+        long rejected = data.rental(memberId, "반려", now.minusHours(2));
+        data.request(rejected, "REJECTED", now.minusHours(3));
+        long lateReturn = data.rental(memberId, "지연 반납 완료", now.minusHours(2));
+        data.complete(lateReturn, now.minusHours(1));
+        long notDue = data.rental(memberId, "기한 전", now.plusHours(1));
 
         assertFlags(late, false, true);
         assertFlags(onTimeRequest, true, false);
@@ -185,10 +151,10 @@ class AdminRentalQueryTest {
 
     @Test
     void overdueFlagMatchesRentalRestriction() {
-        insertRental(memberId, "연체", now.minusHours(1));
-        long other = insertMember("정상" + key);
-        long pending = insertRental(other, "기한 내 신청", now.minusHours(1));
-        request(pending, "PENDING", now.minusHours(2));
+        data.rental(memberId, "연체", now.minusHours(1));
+        long other = data.member("정상" + key);
+        long pending = data.rental(other, "기한 내 신청", now.minusHours(1));
+        data.request(pending, "PENDING", now.minusHours(2));
 
         assertEquals(1, rentals.existsOverdueRental(memberId, now));
         assertEquals(0, rentals.existsOverdueRental(other, now));
