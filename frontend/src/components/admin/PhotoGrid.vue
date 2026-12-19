@@ -44,7 +44,7 @@ img {
   padding: 1px 7px;
   border-radius: var(--radius-sm);
   background: var(--color-navy);
-  color: #fff;
+  color: var(--color-on-accent);
   font-size: 12px;
 }
 

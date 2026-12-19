@@ -25,27 +25,18 @@ import { AUTO, language, LANGUAGES } from '@/i18n'
 
 <style scoped>
 .language {
-  display: inline-flex;
-  flex: none;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--color-muted);
+  gap: 8px;
 }
 
 select {
-  max-width: 150px;
-  min-height: 36px;
-  padding: 4px 6px;
+  flex: 1;
+  min-height: 40px;
+  padding: 4px 8px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
-  font-size: 13px;
-}
-
-/* 가장 긴 선택지(자동)에 맞춰 넓어져 좁은 상단 메뉴를 밀어내지 않게 한다 */
-@media (max-width: 720px) {
-  select {
-    max-width: 100px;
-  }
+  font-size: 14px;
 }
 </style>

@@ -47,7 +47,7 @@ defineProps({
 th {
   padding: 13px 12px;
   border-bottom: 1px solid var(--color-border);
-  background: #f5f8fa;
+  background: var(--color-table-head);
   color: var(--color-muted);
   font-size: 13px;
   text-align: left;
