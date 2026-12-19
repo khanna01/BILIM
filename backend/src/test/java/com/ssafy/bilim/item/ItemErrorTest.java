@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -112,7 +113,7 @@ class ItemErrorTest {
             return List.of(findById(1L));
         }
 
-        // 폐기용 물품: 10 AVAILABLE, 11 REPAIR, 12 LOST, 13 RENTED, 14 DISPOSED,
+        // 폐기·상태 변경용 물품: 10 AVAILABLE, 11 REPAIR, 12 LOST, 13 RENTED, 14 DISPOSED,
         // 15 LOST(대여 중 분실 — 미종료 대여 있음), 16 AVAILABLE(WAITING 대기열 있음), 17 AVAILABLE(그 사이 상태가 바뀜)
         public Item findByIdForUpdate(Long id) {
             ItemStatus status = switch (id.intValue()) {
@@ -133,6 +134,10 @@ class ItemErrorTest {
 
         public boolean existsActiveRentalOrWaitingQueue(Long itemId) {
             return itemId == 15L || itemId == 16L;
+        }
+
+        public boolean existsActiveRental(Long itemId) {
+            return itemId == 15L;
         }
 
         public int updateStatus(Long id, ItemStatus fromStatus, ItemStatus toStatus) {
@@ -461,6 +466,78 @@ class ItemErrorTest {
     @Test
     void disposeMissingItemReturns404() throws Exception {
         dispose("99", "{\"reason\":\"파손\"}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
+    }
+
+    private ResultActions changeStatus(String id, String body) throws Exception {
+        return mvc.perform(patch("/api/v1/admin/items/" + id + "/status")
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private String statusRequest(String status) {
+        return "{\"status\":\"%s\",\"reason\":\"  점검 결과  \"}".formatted(status);
+    }
+
+    @Test
+    void allowedStatusChangesAreSavedWithHistory() throws Exception {
+        // 10 AVAILABLE, 11 REPAIR, 12 LOST — 사유는 앞뒤 공백 제거, 처리자는 로그인 관리자
+        String[][] cases = {{"10", "REPAIR"}, {"10", "LOST"}, {"11", "AVAILABLE"}, {"12", "AVAILABLE"}};
+        for (String[] c : cases) {
+            changeStatus(c[0], statusRequest(c[1]))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(Long.parseLong(c[0])))
+                    .andExpect(jsonPath("$.status").value(c[1]));
+        }
+
+        assertEquals(List.of(
+                new History(10L, ItemStatus.AVAILABLE, ItemStatus.REPAIR, "점검 결과", ADMIN_ID),
+                new History(10L, ItemStatus.AVAILABLE, ItemStatus.LOST, "점검 결과", ADMIN_ID),
+                new History(11L, ItemStatus.REPAIR, ItemStatus.AVAILABLE, "점검 결과", ADMIN_ID),
+                new History(12L, ItemStatus.LOST, ItemStatus.AVAILABLE, "점검 결과", ADMIN_ID)), histories);
+    }
+
+    @Test
+    void notAllowedStatusChangesReturn409() throws Exception {
+        // 10 AVAILABLE, 11 REPAIR, 12 LOST, 13 RENTED, 14 DISPOSED, 17 확인 뒤 그 사이 상태가 바뀜(UPDATE 0행)
+        String[][] cases = {
+                {"10", "AVAILABLE"}, {"10", "RENTED"}, {"10", "DISPOSED"},
+                {"11", "LOST"}, {"12", "REPAIR"}, {"12", "RENTED"},
+                {"13", "AVAILABLE"}, {"13", "LOST"}, {"14", "AVAILABLE"}, {"17", "REPAIR"}};
+        for (String[] c : cases) {
+            changeStatus(c[0], statusRequest(c[1]))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("ITEM_STATUS_NOT_CHANGEABLE"));
+        }
+        assertTrue(statusChanges.isEmpty());
+        assertTrue(histories.isEmpty());
+    }
+
+    @Test
+    void lostItemWithActiveRentalCannotBecomeAvailable() throws Exception {
+        // 15 LOST(대여 중 분실) — 상태만 AVAILABLE로 바꿔 반납 절차를 건너뛰지 못함
+        changeStatus("15", statusRequest("AVAILABLE"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ACTIVE_RENTAL_EXISTS"));
+        assertTrue(statusChanges.isEmpty());
+        assertTrue(histories.isEmpty());
+    }
+
+    @Test
+    void statusChangeWithInvalidInputReturns400() throws Exception {
+        for (String body : new String[]{"", "{}", "{\"reason\":\"점검\"}", "{\"status\":\"REPAIR\"}",
+                "{\"status\":\"REPAIR\",\"reason\":\"   \"}", "{\"status\":\"BROKEN\",\"reason\":\"점검\"}",
+                "{\"status\":\"REPAIR\",\"reason\":\"%s\"}".formatted("가".repeat(1001))}) {
+            changeStatus("10", body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+        }
+        assertTrue(statusChanges.isEmpty());
+    }
+
+    @Test
+    void statusChangeOfMissingItemReturns404() throws Exception {
+        changeStatus("99", statusRequest("REPAIR"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ITEM_NOT_FOUND"));
     }
