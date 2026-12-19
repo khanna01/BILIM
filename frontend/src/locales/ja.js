@@ -32,7 +32,7 @@ export default {
     notFound: 'ページが見つかりません',
     items: '備品一覧',
     itemDetail: '備品の詳細',
-    rentals: '貸出状況',
+    rentals: '自分の貸出',
     rentalDetail: '貸出の詳細',
     myInfo: 'マイページ',
     adminDashboard: 'ダッシュボード',
