@@ -3,6 +3,7 @@ package com.ssafy.bilim.item.controller;
 
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ChangeItemStatusRequest;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.DisposeItemRequest;
 import com.ssafy.bilim.item.dto.ItemResponse;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -63,6 +65,15 @@ public class AdminItemController {
     public ItemResponse update(@PathVariable Long id,
                                @Valid @RequestBody UpdateItemRequest request) {
         return itemService.update(id, request);
+    }
+
+    // 물품 상태 변경 (수리·분실)
+    @Operation(summary = "물품 상태 변경 (수리·분실)")
+    @PatchMapping("/{id}/status")
+    public ItemResponse changeStatus(@PathVariable Long id,
+                                     @Valid @RequestBody ChangeItemStatusRequest request,
+                                     @AuthenticationPrincipal AuthenticatedMember member) {
+        return itemService.changeStatus(id, request, member.memberId());
     }
 
     // 물품 폐기
