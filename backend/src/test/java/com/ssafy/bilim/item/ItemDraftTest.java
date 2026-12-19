@@ -15,13 +15,10 @@ import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.global.exception.GlobalExceptionHandler;
 import com.ssafy.bilim.item.controller.AdminItemDraftController;
 import com.ssafy.bilim.item.service.ItemDraftService;
-import com.ssafy.bilim.item.service.ItemImageValidator;
+import com.ssafy.bilim.item.service.ItemImageProcessor;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,7 +36,7 @@ class ItemDraftTest {
     private String answer = "";
     private ErrorCode failure;
 
-    private final ItemDraftService service = new ItemDraftService(new ItemImageValidator(), request -> {
+    private final ItemDraftService service = new ItemDraftService(new ItemImageProcessor(), request -> {
         received = request;
         if (failure != null) {
             throw new BusinessException(failure);
@@ -95,37 +92,28 @@ class ItemDraftTest {
     @Test
     void photoIsSentAsSmallJpeg() throws Exception {
         answer = "{\"name\":\"우산\"}";
-        // 투명 PNG도 JPG로 바뀌고, 긴 변이 2,000화소보다 작아짐
+        // 투명 PNG도 JPG로 바뀌고, 긴 변이 2,000화소로 줄어듦
         byte[] large = TestImages.write(new BufferedImage(4000, 3000, BufferedImage.TYPE_INT_ARGB), "png");
         draft(large).andExpect(status().isOk());
 
-        BufferedImage sent = ImageIO.read(new ByteArrayInputStream(received.jpegImage()));
+        BufferedImage sent = TestImages.read(received.jpegImage());
         assertEquals((byte) 0xFF, received.jpegImage()[0]);
         assertEquals((byte) 0xD8, received.jpegImage()[1]);
-        assertEquals(1000, sent.getWidth());
-        assertEquals(750, sent.getHeight());
+        assertEquals(2000, sent.getWidth());
+        assertEquals(1500, sent.getHeight());
         assertFalse(sent.getColorModel().hasAlpha());
         assertEquals(0xFFFFFFFF, sent.getRGB(0, 0)); // 투명했던 곳은 흰색
     }
 
     @Test
-    void locationDataInPhotoIsNotSent() throws Exception {
-        // 휴대폰 사진처럼 촬영 정보(Exif) 구역이 든 JPG: 시작 표시 2바이트 뒤에 [FF E1][길이][내용]
-        byte[] jpeg = TestImages.jpeg();
-        byte[] exif = "Exif\0\0GPS 37.5,127.0".getBytes(StandardCharsets.ISO_8859_1);
-        ByteArrayOutputStream photo = new ByteArrayOutputStream();
-        photo.write(jpeg, 0, 2);
-        photo.write(new byte[]{(byte) 0xFF, (byte) 0xE1, 0, (byte) (exif.length + 2)});
-        photo.write(exif);
-        photo.write(jpeg, 2, jpeg.length - 2);
+    void photoIsSentUprightWithoutLocation() throws Exception {
+        byte[] photo = TestImages.withExif(TestImages.jpeg(), 6);
 
         answer = "{\"name\":\"우산\"}";
-        draft(photo.toByteArray()).andExpect(status().isOk());
+        draft(photo).andExpect(status().isOk());
 
-        String sent = new String(received.jpegImage(), StandardCharsets.ISO_8859_1);
-        assertTrue(photo.toString(StandardCharsets.ISO_8859_1).contains("GPS 37.5"));
-        assertFalse(sent.contains("Exif"));
-        assertFalse(sent.contains("GPS"));
+        assertFalse(new String(received.jpegImage(), StandardCharsets.ISO_8859_1).contains(TestImages.LOCATION));
+        assertEquals(30, TestImages.read(received.jpegImage()).getWidth()); // 가로 40 x 세로 30으로 누워 있던 사진을 세움
     }
 
     @Test
