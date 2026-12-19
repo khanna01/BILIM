@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.admin.mapper.OverdueMapper">
+
+    <!-- 목록과 건수가 모두 이 범위를 사용한다. 연체 조건의 정본은 RentalMapper.xml의 currentOverdue -->
+    <sql id="overdueRentals">
+        FROM rentals r
+        JOIN members m ON m.id = r.member_id
+        LEFT JOIN return_requests p ON p.rental_id = r.id AND p.status = 'PENDING'
+        WHERE <include refid="com.ssafy.bilim.rental.mapper.RentalMapper.currentOverdue"/>
+    </sql>
+
+    <select id="findOverdueRentals" resultType="com.ssafy.bilim.admin.dto.OverdueRentalResponse">
+        SELECT r.id AS rental_id,
+               r.member_id,
+               m.name AS member_name,
+               r.item_id,
+               r.item_name_snapshot AS item_name,
+               r.management_code_snapshot AS management_code,
+               r.rented_at,
+               r.due_at,
+               p.id IS NOT NULL AS return_pending,
+               TIMESTAMPDIFF(MINUTE, r.due_at, COALESCE(p.requested_at, #{now})) AS overdue_minutes
+        <include refid="overdueRentals"/>
+        ORDER BY r.due_at, r.id
+        LIMIT #{page.size} OFFSET #{page.offset}
+    </select>
+
+    <select id="countOverdueRentals" resultType="long">
+        SELECT COUNT(*)
+        <include refid="overdueRentals"/>
+    </select>
+
+    <select id="countOverduePending" resultType="long">
+        SELECT COUNT(p.id)
+        <include refid="overdueRentals"/>
+    </select>
+
+    <select id="findOverdueMembers" resultType="com.ssafy.bilim.admin.dto.OverdueMemberResponse">
+        SELECT m.id AS member_id,
+               m.name AS member_name,
+               m.email,
+               COUNT(*) AS overdue_count,
+               MIN(r.due_at) AS earliest_due_at
+        <include refid="overdueRentals"/>
+        GROUP BY m.id, m.name, m.email
+        ORDER BY earliest_due_at, m.id
+        LIMIT #{page.size} OFFSET #{page.offset}
+    </select>
+
+    <select id="countOverdueMembers" resultType="long">
+        SELECT COUNT(DISTINCT r.member_id)
+        <include refid="overdueRentals"/>
+    </select>
+</mapper>

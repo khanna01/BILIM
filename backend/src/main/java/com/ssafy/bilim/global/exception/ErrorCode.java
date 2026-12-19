@@ -12,8 +12,11 @@ public enum ErrorCode {
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "요청 처리 중 오류가 발생했습니다."),
 
     // 회원
+    MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."),
     DUPLICATE_EMAIL(HttpStatus.CONFLICT, "이미 가입된 이메일입니다."),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 일치하지 않습니다."),
+    PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다."),
+    UNRETURNED_RENTAL_EXISTS(HttpStatus.CONFLICT, "반납이 끝나지 않은 대여가 있어 탈퇴할 수 없습니다."),
     INVALID_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 액세스 토큰입니다."),
     EXPIRED_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "만료된 액세스 토큰입니다."),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 리프레시 토큰입니다."),
@@ -27,6 +30,15 @@ public enum ErrorCode {
     ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "물품을 찾을 수 없습니다."),
     ITEM_NOT_DISPOSABLE(HttpStatus.CONFLICT, "폐기할 수 없는 물품 상태입니다."),
     ITEM_IN_USE(HttpStatus.CONFLICT, "진행 중인 대여나 대기 요청이 있어 폐기할 수 없습니다."),
+    ITEM_STATUS_NOT_CHANGEABLE(HttpStatus.CONFLICT, "현재 상태에서 변경할 수 없는 물품 상태입니다."),
+    INVALID_ITEM_IMAGE(HttpStatus.BAD_REQUEST, "2,500만 화소 이하의 JPG 또는 PNG 사진만 올릴 수 있습니다."),
+    ITEM_IMAGE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "사진은 한 장에 5MB, 한 번에 5장까지 올릴 수 있습니다."),
+    ITEM_IMAGE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "사진은 물품마다 5장까지 등록할 수 있습니다."),
+    ITEM_IMAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "사진을 찾을 수 없습니다."),
+
+    // AI
+    AI_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "AI 기능이 아직 설정되지 않았습니다. 직접 입력해 주세요."),
+    AI_REQUEST_FAILED(HttpStatus.BAD_GATEWAY, "AI가 답하지 못했습니다. 다시 시도하거나 직접 입력해 주세요."),
 
     // 대여
     RENTAL_NOT_FOUND(HttpStatus.NOT_FOUND, "대여를 찾을 수 없습니다."),

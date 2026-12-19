@@ -1,0 +1,128 @@
+# 빌림 배포 구성. 사용법은 docs/deploy/README.md
+name: bilim
+
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  db:
+    <<: *common
+    image: mysql:8.4
+    # 홈서버 메모리를 아끼려고 줄인 값이다.
+    command:
+      - --innodb-buffer-pool-size=256M
+      - --performance-schema=OFF
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_DATABASE: bilim
+      MYSQL_USER: bilim
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 넣으세요}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env에 DB_ROOT_PASSWORD를 넣으세요}
+    volumes:
+      - db-data:/var/lib/mysql
+      # 볼륨이 비어 있는 첫 실행에만 적용된다.
+      - ./docs/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    # ports를 두지 않는다. DB는 backend만 접근한다.
+    networks: [data]
+    mem_limit: 768m
+    healthcheck:
+      # 초기화 중의 임시 서버는 TCP를 열지 않으므로 127.0.0.1로 확인한다.
+      # schema.sql의 마지막 테이블을 본다. 스키마가 중간까지만 적용된 DB는 healthy가 되지 않는다.
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -u$$MYSQL_USER -e 'SELECT 1 FROM daily_rental_statistics LIMIT 1' $$MYSQL_DATABASE"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+      start_interval: 2s
+
+  backend:
+    <<: *common
+    image: bilim-backend:${IMAGE_TAG:-latest}
+    build: ./backend
+    environment:
+      DB_URL: jdbc:mysql://db:3306/bilim?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+      DB_USERNAME: bilim
+      DB_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 넣으세요}
+      JWT_SECRET: ${JWT_SECRET:?.env에 JWT_SECRET을 넣으세요}
+      JWT_ACCESS_EXPMIN: ${JWT_ACCESS_EXPMIN:-15}
+      JWT_REFRESH_EXPMIN: ${JWT_REFRESH_EXPMIN:-10080}
+      # HTTPS 터널 뒤에서도 같은 주소의 요청으로 알아보게 nginx가 넘긴 X-Forwarded-Proto를 쓴다.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      # 화면과 API가 같은 주소라 평소에는 비워 둔다.
+      CORS_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-}
+      UPLOAD_DIR: /app/uploads
+      # AI 물품 초안. 키가 비어 있으면 AI API만 503이고 나머지는 동작한다.
+      GMS_API_KEY: ${GMS_API_KEY:-}
+      # 값을 안 쓴 두 줄은 .env에 있을 때만 전달된다(없으면 앱의 기본값).
+      GMS_MODEL:
+      GMS_BASE_URL:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+    volumes:
+      - uploads:/app/uploads
+    # data는 DB 전용, web은 nginx와 외부 API(AI) 통신용
+    networks: [data, web]
+    mem_limit: 768m
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # 로그인 없이 부르면 401이 오면 정상이다. 응답이 아예 없을 때만 실패한다.
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://127.0.0.1:8080/api/v1/items"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+      start_interval: 2s
+
+  web:
+    <<: *common
+    image: bilim-web:${IMAGE_TAG:-latest}
+    build: ./frontend
+    ports:
+      # 127.0.0.1을 빼지 마세요. 도커가 여는 포트는 서버 방화벽(ufw)을 거치지 않는다.
+      - "127.0.0.1:${WEB_PORT:-5185}:80"
+    networks: [web, edge]
+    mem_limit: 128m
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+      start_interval: 2s
+
+  # 외부 공개용 Cloudflare Tunnel. 평소의 up에는 포함되지 않고 이름을 적어 켤 때만 뜬다.
+  # 서버가 Cloudflare로 먼저 연결하므로 공유기나 방화벽 포트를 열지 않는다.
+  tunnel:
+    <<: *common
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    # 이 네트워크에는 web만 있어 backend와 db 컨테이너에는 닿지 않는다.
+    # 서버 자신과 같은 공유기의 기기까지 막지는 못한다. 어디로 연결할지는 Cloudflare 대시보드의 Service URL이 정한다.
+    networks: [edge]
+    mem_limit: 128m
+    depends_on:
+      web:
+        condition: service_healthy
+
+networks:
+  data:
+    internal: true
+  web:
+  edge:
+
+volumes:
+  db-data:
+  uploads:

@@ -3,18 +3,25 @@ package com.ssafy.bilim.item.service;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.Item;
+import com.ssafy.bilim.item.domain.ItemImage;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ChangeItemStatusRequest;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.DisposeItemRequest;
+import com.ssafy.bilim.item.dto.ItemImageResponse;
 import com.ssafy.bilim.item.dto.ItemResponse;
 import com.ssafy.bilim.item.dto.UpdateItemRequest;
+import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +32,7 @@ public class ItemService {
     private static final String REGISTER_REASON = "물품 등록";
 
     private final ItemMapper itemMapper;
+    private final ItemImageMapper itemImageMapper;
 
     // 물품 등록 (actorId: 등록을 처리한 관리자 id)
     @Transactional
@@ -73,8 +81,8 @@ public class ItemService {
             throw new IllegalStateException("물품 이력 기록에 실패했습니다.");
         }
 
-        // 6. 등록 결과 응답 반환
-        return ItemResponse.from(item);
+        // 6. 등록 결과 응답 반환 (사진은 등록 뒤 별도 API로 추가)
+        return ItemResponse.from(item, List.of());
     }
 
     // 회원용 물품 상세 (LOST 및 DISPOSED는 404)
@@ -85,7 +93,7 @@ public class ItemService {
             throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
         }
 
-        return ItemResponse.from(item);
+        return toResponse(item);
     }
 
     // 회원용 물품 목록 (LOST, DISPOSED 제외)
@@ -106,7 +114,7 @@ public class ItemService {
             throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
         }
 
-        return ItemResponse.from(item);
+        return toResponse(item);
     }
 
     // 물품 정보 수정
@@ -124,7 +132,55 @@ public class ItemService {
         }
 
         // 수정된 값을 DB에서 다시 읽어 응답
-        return ItemResponse.from(itemMapper.findById(id));
+        return toResponse(itemMapper.findById(id));
+    }
+
+    // 물품 상태 변경 (수리·분실)
+    // AVAILABLE ↔ REPAIR, AVAILABLE ↔ LOST
+    // 변경 사유 & 처리 유저 기록
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ItemResponse changeStatus(Long id, ChangeItemStatusRequest request, Long actorId) {
+
+        // 1. 물품 행 lock 조회 (대여·반납·폐기와 같은 행을 잠가 순서대로 처리됨)
+        Item item = itemMapper.findByIdForUpdate(id);
+
+        if (item == null) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+
+        // 2. 허용된 상태 전환인지 확인
+        if (!item.getStatus().canChangeTo(request.getStatus())) {
+            throw new BusinessException(ErrorCode.ITEM_STATUS_NOT_CHANGEABLE);
+        }
+
+        // 3. 미종료 대여가 있나 확인
+        // 대여 중 분실(LOST)은 대여가 남아 있으므로, 여기서 AVAILABLE로 바꾸면 반납 절차를 건너뛰게 됨
+        if (itemMapper.existsActiveRental(id)) {
+            throw new BusinessException(ErrorCode.ACTIVE_RENTAL_EXISTS);
+        }
+
+        // 4. 상태 변경
+        int result = itemMapper.updateStatus(id, item.getStatus(), request.getStatus());
+
+        if (result == 0) {
+            throw new BusinessException(ErrorCode.ITEM_STATUS_NOT_CHANGEABLE);
+        }
+
+        // 5. 상태 변경 이력 기록
+        int historyResult = itemMapper.insertStatusHistory(
+                id,
+                item.getStatus(),
+                request.getStatus(),
+                request.getReason(),
+                actorId
+        );
+
+        if (historyResult != 1) {
+            throw new IllegalStateException("물품 이력 기록에 실패했습니다.");
+        }
+
+        // 6. 변경된 물품 응답
+        return toResponse(itemMapper.findById(id));
     }
 
     // 물품 폐기
@@ -171,14 +227,31 @@ public class ItemService {
         }
 
         // 6. 폐기된 물품 응답
-        return ItemResponse.from(itemMapper.findById(id));
+        return toResponse(itemMapper.findById(id));
     }
 
     // blankToNull 메서드 이용 : 공백뿐인 검색어 & 분류명은 -> 조건 없음(null)으로 바꿔 조회
     private List<ItemResponse> searchItems(String keyword, String categoryName, ItemStatus status, boolean visibleOnly) {
-        return itemMapper.findItems(blankToNull(keyword), blankToNull(categoryName), status, visibleOnly)
-                .stream()
-                .map(ItemResponse::from)
+        return toResponses(itemMapper.findItems(blankToNull(keyword), blankToNull(categoryName), status, visibleOnly));
+    }
+
+    private ItemResponse toResponse(Item item) {
+        return toResponses(List.of(item)).getFirst();
+    }
+
+    // 물품들의 사진을 한 번에 조회해 물품별로 나눠 붙임 (물품마다 조회하면 쿼리가 물품 수만큼 늘어남)
+    private List<ItemResponse> toResponses(List<Item> items) {
+        if (items.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> itemIds = items.stream().map(Item::getId).toList();
+        Map<Long, List<ItemImageResponse>> imagesByItem = itemImageMapper.findByItemIds(itemIds).stream()
+                .collect(Collectors.groupingBy(ItemImage::getItemId,
+                        Collectors.mapping(ItemImageResponse::from, Collectors.toList())));
+
+        return items.stream()
+                .map(item -> ItemResponse.from(item, imagesByItem.getOrDefault(item.getId(), List.of())))
                 .toList();
     }
 

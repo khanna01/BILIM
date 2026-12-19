@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.item.mapper.ItemImageMapper">
+    <sql id="columns">
+        id,
+        item_id,
+        storage_key,
+        position,
+        mime_type,
+        byte_size
+    </sql>
+
+    <!-- 여러 물품의 사진 조회 (목록에서 물품마다 따로 조회하지 않도록 한 번에) -->
+    <select id="findByItemIds" resultType="com.ssafy.bilim.item.domain.ItemImage">
+        SELECT <include refid="columns"/>
+        FROM item_images
+        WHERE item_id IN
+        <foreach collection="itemIds" item="itemId" open="(" separator="," close=")">
+            #{itemId}
+        </foreach>
+        ORDER BY item_id, position
+    </select>
+
+    <!-- 물품에 속한 사진 단건 조회 -->
+    <select id="findByIdAndItemId" resultType="com.ssafy.bilim.item.domain.ItemImage">
+        SELECT <include refid="columns"/>
+        FROM item_images
+        WHERE id = #{id}
+            AND item_id = #{itemId}
+    </select>
+
+    <!-- 파일 이름으로 조회 (사진 파일 응답용) -->
+    <select id="findByStorageKey" resultType="com.ssafy.bilim.item.domain.ItemImage">
+        SELECT <include refid="columns"/>
+        FROM item_images
+        WHERE storage_key = #{storageKey}
+    </select>
+
+    <!-- 사진 추가 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO item_images (
+            item_id,
+            storage_key,
+            position,
+            mime_type,
+            byte_size
+        ) VALUES (
+            #{itemId},
+            #{storageKey},
+            #{position},
+            #{mimeType},
+            #{byteSize}
+        )
+    </insert>
+
+    <!-- 사진 교체 -->
+    <update id="updateFile">
+        UPDATE item_images
+        SET storage_key = #{storageKey},
+            mime_type = #{mimeType},
+            byte_size = #{byteSize}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 사진 삭제 -->
+    <delete id="delete">
+        DELETE FROM item_images
+        WHERE id = #{id}
+    </delete>
+</mapper>

@@ -20,4 +20,14 @@ public enum ItemStatus {
     public boolean isDisposable() {
         return this == AVAILABLE || this == REPAIR || this == LOST;
     }
+
+    // 관리자가 직접 바꿀 수 있는 전환: AVAILABLE ↔ REPAIR, AVAILABLE ↔ LOST
+    // RENTED는 대여·반납 API, DISPOSED는 폐기 API로만 바뀜
+    public boolean canChangeTo(ItemStatus target) {
+        return switch (this) {
+            case AVAILABLE -> target == REPAIR || target == LOST;
+            case REPAIR, LOST -> target == AVAILABLE;
+            case RENTED, DISPOSED -> false;
+        };
+    }
 }

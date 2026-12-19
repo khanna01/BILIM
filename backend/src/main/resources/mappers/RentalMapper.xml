@@ -4,20 +4,25 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.bilim.rental.mapper.RentalMapper">
 
+    <!-- 현재 연체 조건: 신규 대여 제한과 관리자 목록·집계가 함께 사용 (rentals 별칭 r, 기준 시각 now 필요) -->
+    <sql id="currentOverdue">
+        r.returned_at IS NULL
+        AND r.due_at &lt; #{now}
+        AND NOT EXISTS (
+            SELECT 1
+            FROM return_requests rr
+            WHERE rr.rental_id = r.id
+            AND rr.status = 'PENDING'
+            AND rr.requested_at &lt;= r.due_at
+        )
+    </sql>
+
     <select id="existsOverdueRental" resultType="int">
         SELECT EXISTS (
             SELECT 1
             FROM rentals r
             WHERE r.member_id = #{memberId}
-            AND r.returned_at IS NULL
-            AND r.due_at &lt; #{now}
-            AND NOT EXISTS (
-                SELECT 1
-                FROM return_requests rr
-                WHERE rr.rental_id = r.id
-                AND rr.status = 'PENDING'
-                AND rr.requested_at &lt;= r.due_at
-            )
+            AND <include refid="currentOverdue"/>
         )
     </select>
 

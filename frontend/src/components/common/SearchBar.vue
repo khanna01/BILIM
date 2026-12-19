@@ -1,0 +1,50 @@
+<script setup>
+import BaseButton from './BaseButton.vue'
+
+// 검색어 입력과 검색 버튼. 상태 선택 같은 추가 조건은 슬롯에 넣는다.
+const keyword = defineModel({ type: String, default: '' })
+defineProps({
+  placeholder: { type: String, default: '검색어' },
+})
+defineEmits(['search'])
+</script>
+
+<template>
+  <form class="search" role="search" @submit.prevent="$emit('search')">
+    <input
+      v-model.trim="keyword"
+      class="input"
+      type="search"
+      :placeholder="placeholder"
+      :aria-label="placeholder"
+    />
+    <slot />
+    <BaseButton type="submit">검색</BaseButton>
+  </form>
+</template>
+
+<style scoped>
+.search {
+  display: flex;
+  gap: 8px;
+}
+
+.search :slotted(select) {
+  width: 110px;
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .search {
+    flex-wrap: wrap;
+  }
+
+  .search > input {
+    flex: 1 0 100%;
+  }
+
+  .search :slotted(select) {
+    flex: 1;
+  }
+}
+</style>

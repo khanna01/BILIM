@@ -52,6 +52,26 @@ class SignupErrorTest {
         public Member findByIdForUpdate(Long id) {
             throw new AssertionError("회원가입 중 회원 잠금 조회가 호출되었습니다.");
         }
+
+        @Override
+        public Member findProfileById(Long id) {
+            throw new AssertionError("회원가입 중 내 정보 조회가 호출되었습니다.");
+        }
+
+        @Override
+        public String findPasswordHashByIdForUpdate(Long id) {
+            throw new AssertionError("회원가입 중 비밀번호 해시 조회가 호출되었습니다.");
+        }
+
+        @Override
+        public int updateName(Long id, String name) {
+            throw new AssertionError("회원가입 중 이름 수정이 호출되었습니다.");
+        }
+
+        @Override
+        public int updatePasswordHash(Long id, String passwordHash) {
+            throw new AssertionError("회원가입 중 비밀번호 변경이 호출되었습니다.");
+        }
     };
 
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new MemberController(

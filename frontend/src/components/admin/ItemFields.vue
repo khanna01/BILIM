@@ -1,0 +1,107 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import FormField from '@/components/common/FormField.vue'
+import { CATEGORIES, UNCATEGORIZED } from '@/constants/categories'
+import { STATUS } from '@/constants/status'
+
+// 물품 등록과 수정이 함께 쓰는 입력칸. 값은 utils/itemForm.js의 toItemForm 모양이다.
+const form = defineModel({ type: Object, required: true })
+const props = defineProps({
+  errors: { type: Object, required: true },
+  editing: Boolean, // 수정 화면: 관리번호와 상태는 여기서 바꿀 수 없다
+})
+
+const INITIAL_STATUSES = ['AVAILABLE', 'REPAIR', 'LOST']
+const statuses = computed(() => (props.editing ? [form.value.status] : INITIAL_STATUSES))
+
+// 목록에 없는 분류로 저장된 물품은 그 값을 선택지에 더한다. 다른 분류를 골라도 남겨 두어 되돌릴 수 있다.
+const savedCategory = ref('')
+watch(
+  () => form.value.categoryName,
+  (name) => {
+    if (name && !CATEGORIES.includes(name)) savedCategory.value = name
+  },
+  { immediate: true },
+)
+const categories = computed(() =>
+  savedCategory.value ? [...CATEGORIES, savedCategory.value] : CATEGORIES,
+)
+</script>
+
+<template>
+  <div class="fields">
+    <FormField
+      v-slot="field"
+      label="관리번호"
+      required
+      :error="errors.managementCode"
+      :hint="editing ? '등록한 뒤에는 바꿀 수 없습니다.' : '영문은 대문자로 저장됩니다.'"
+    >
+      <input
+        v-model.trim="form.managementCode"
+        v-bind="field"
+        class="input"
+        maxlength="64"
+        placeholder="예: CAM-007"
+        autocomplete="off"
+        :readonly="editing"
+      />
+    </FormField>
+    <FormField v-slot="field" label="물품명" required :error="errors.name">
+      <input
+        v-model.trim="form.name"
+        v-bind="field"
+        class="input"
+        maxlength="200"
+        placeholder="물품명"
+        autocomplete="off"
+      />
+    </FormField>
+    <FormField v-slot="field" label="분류">
+      <select v-model="form.categoryName" v-bind="field" class="input">
+        <option value="">{{ UNCATEGORIZED }}</option>
+        <option v-for="name in categories" :key="name" :value="name">{{ name }}</option>
+      </select>
+    </FormField>
+    <FormField v-slot="field" :label="editing ? '현재 상태' : '초기 상태'">
+      <select v-model="form.status" v-bind="field" class="input" :disabled="editing">
+        <option v-for="status in statuses" :key="status" :value="status">
+          {{ STATUS.item[status].label }}
+        </option>
+      </select>
+    </FormField>
+    <FormField v-slot="field" class="wide" label="설명·주의사항">
+      <textarea
+        v-model.trim="form.description"
+        v-bind="field"
+        class="input"
+        maxlength="2000"
+        placeholder="구성품과 사용 시 주의사항"
+      ></textarea>
+    </FormField>
+  </div>
+</template>
+
+<style scoped>
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.input:read-only:not(select),
+.input:disabled {
+  background: var(--color-surface-soft);
+  color: var(--color-muted);
+}
+
+@media (max-width: 720px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

@@ -1,0 +1,21 @@
+<script setup>
+import { fetchMyRentalSummary } from '@/api/rentals'
+import StatCard from '@/components/common/StatCard.vue'
+import { useAsync } from '@/composables/useAsync'
+
+// 내 대여 건수 세 칸(S03, S05). 불러오기 전이나 실패했을 때는 '-'로 보인다.
+defineProps({
+  tinted: Boolean,
+})
+
+const { data, run } = useAsync(fetchMyRentalSummary)
+run()
+</script>
+
+<template>
+  <div class="grid-3">
+    <StatCard label="미반납" :value="data?.unreturnedCount" :tinted="tinted" />
+    <StatCard label="반납 대기" :value="data?.returnPendingCount" :tinted="tinted" />
+    <StatCard label="현재 연체" :value="data?.overdueCount" :tinted="tinted" />
+  </div>
+</template>

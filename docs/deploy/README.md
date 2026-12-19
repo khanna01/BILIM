@@ -1,0 +1,209 @@
+# 배포
+
+Docker Compose로 화면·API·DB를 한 번에 띄운다. 로컬과 홈서버가 같은 `compose.yaml`을 쓴다.
+
+- 관련: NFR-06, 이슈 #26
+- 외부 공개는 Cloudflare Tunnel로 하고, 여는 기간은 담당자가 정한다.
+
+## 시스템 구성
+
+```mermaid
+flowchart LR
+  user[브라우저]
+  subgraph host[서버 한 대 · Docker Compose]
+    tunnel["tunnel<br/>cloudflared · 평소 꺼짐"]
+    web["web<br/>nginx + Vue 빌드 결과"]
+    backend["backend<br/>Spring Boot · Java 21"]
+    db[("db<br/>MySQL 8.4")]
+    v1[/"볼륨 db-data"/]
+    v2[/"볼륨 uploads"/]
+  end
+  user -->|"공개할 때만 HTTPS"| cf[Cloudflare]
+  cf -->|"서버가 먼저 걸어 둔 연결"| tunnel
+  tunnel --> web
+  user -->|"서버 안에서만 127.0.0.1:5185"| web
+  web -->|"/api/ 만 전달"| backend
+  backend -->|"내부 네트워크 data"| db
+  db --- v1
+  backend --- v2
+```
+
+| 서비스 | 하는 일 | 밖에서 접근 | 메모리 상한 |
+|---|---|---|---|
+| web | Vue 화면을 내보내고 `/api/` 요청을 backend로 넘긴다 | 그 컴퓨터의 `127.0.0.1:5185`만 | 128MB |
+| backend | API | 안 됨 | 768MB |
+| db | MySQL. 인터넷과 끊긴 내부 네트워크에만 연결 | 안 됨 | 768MB |
+| tunnel | 외부 공개용. 켤 때만 뜬다 | Cloudflare를 거쳐 web으로만 | 128MB |
+
+- 화면과 API의 주소가 같아서 브라우저의 CORS 제한에 걸리지 않는다.
+- Swagger는 넘기지 않으므로 이 구성에서는 열리지 않는다. 개발할 때 백엔드를 직접 실행해서 본다.
+- `compose.yaml`의 `127.0.0.1`을 지우지 않는다. 도커가 여는 포트는 서버 방화벽(ufw)을 거치지 않아 바로 외부에 열린다.
+
+## 처음 띄우기
+
+1. 레포 루트에서 환경 파일을 만들고 빈 값 세 개를 채운다. 만드는 명령은 파일 안에 있다. `backend/.env.example`의 예시 키는 공개된 값이므로 쓰지 않는다.
+
+   ```bash
+   cp .env.example .env && chmod 600 .env
+   ```
+
+2. 빌드하고 띄운다. 세 서비스가 모두 준비될 때까지 기다린다.
+
+   ```bash
+   docker compose up -d --build --wait
+   ```
+
+3. <http://localhost:5185>를 연다. 화면 작업(#24)이 들어오기 전에는 Vue 기본 화면이 나온다.
+
+`docs/database/schema.sql`은 DB 볼륨이 비어 있는 첫 실행에만 적용된다.
+
+### 관리자 계정 만들기
+
+회원가입으로 만든 계정의 역할을 DB에서 바꾼다. 이메일은 소문자로 저장되어 있다.
+
+```bash
+docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "UPDATE members SET role=\"ADMIN\" WHERE email=\"admin@example.com\""'
+```
+
+## 홈서버에 올리기
+
+이미지는 개발용 컴퓨터에서 만들어 보낸다. 서버의 메모리를 빌드에 쓰지 않고 서버에 소스도 두지 않는다. 아래 `my-server`는 예시다. 실제 서버의 SSH 접속 이름으로 바꿔 쓴다.
+
+1. main의 최신 코드로 서버용(amd64) 이미지를 만든다. 태그는 커밋 번호로 붙인다. 레포 루트에 「처음 띄우기」에서 만든 `.env`가 있어야 한다.
+
+   ```bash
+   git switch main && git pull && git status --short
+   ```
+
+   ```bash
+   TAG=$(git rev-parse --short HEAD); IMAGE_TAG=$TAG DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose build
+   ```
+
+2. 같은 터미널에서 이미지와 설정 파일을 보낸다.
+
+   ```bash
+   docker save bilim-backend:$TAG bilim-web:$TAG | gzip | ssh my-server 'gunzip | docker load'
+   ```
+
+   ```bash
+   ssh my-server 'mkdir -p ~/bilim' && rsync -R compose.yaml .env.example docs/database/schema.sql my-server:bilim/
+   ```
+
+3. 처음 한 번만, 서버에서 환경 파일을 만들고 빈 값을 새로 생성해 채운다. 로컬의 `.env`를 복사하지 않는다.
+
+   ```bash
+   ssh -t my-server 'cd ~/bilim && cp -n .env.example .env && chmod 600 .env && nano .env'
+   ```
+
+4. 서버의 `~/bilim/.env`에서 `IMAGE_TAG`를 1번의 커밋 번호로 바꾸고 띄운다.
+
+   ```bash
+   ssh my-server 'cd ~/bilim && docker compose up -d --no-build --wait && docker compose ps'
+   ```
+
+5. 개발용 컴퓨터에서 터널을 열고 <http://localhost:8185>로 확인한다.
+
+   ```bash
+   ssh -N -L 8185:127.0.0.1:5185 my-server
+   ```
+
+**되돌리기:** 서버 `.env`의 `IMAGE_TAG`를 이전 커밋 번호로 바꾸고 4번을 다시 실행한다.
+
+서버나 인터넷을 쓸 수 없을 때는 노트북에서 「처음 띄우기」를 그대로 실행해 시연한다.
+
+### 외부에 공개할 때 (Cloudflare Tunnel)
+
+도메인이 Cloudflare에 있어야 한다. 아래 `bilim.example.com`은 실제 주소로 바꾼다.
+
+**열기 전 점검**
+
+- [ ] 기능 PR이 모두 병합됐고, 그 버전으로 홈서버에 다시 배포했다.
+- [ ] 대여 화면(#38)이 예시 데이터가 아니라 실제 API를 쓴다. 아직이면 열지 않는다.
+- [ ] 로그인 시도 횟수 제한이 없다. 여는 기간을 짧게 정하거나 Cloudflare Access로 들어올 사람을 제한했다.
+- [ ] Cloudflare 계정에 2단계 인증을 켰다. 이 계정에 들어오면 터널의 연결 대상을 바꿔 집 안의 다른 기기까지 밖에 내놓을 수 있다.
+- [ ] 배포 담당자가 여는 것을 승인했다.
+
+**여는 순서**
+
+1. Cloudflare 대시보드의 **Networking → Tunnels**에서 터널을 만들고 토큰을 복사한다.
+2. 그 터널의 **Routes → Add route → Published application**에서 주소를 정하고 **Service URL**에 `http://web:80`을 넣는다. `web`은 `compose.yaml`의 서비스 이름이다. **다른 주소는 넣지 않는다.**
+3. 「홈서버에 올리기」 2번의 `rsync`로 최신 `compose.yaml`을 보낸다. 서버의 `~/bilim/.env`에 `TUNNEL_TOKEN`과 `PUBLIC_ORIGIN=https://bilim.example.com`을 넣는다(줄이 없으면 추가한다). 토큰은 이 서버 한 곳에만 두고 채팅·이슈·커밋에 적지 않는다. `docker inspect`와 `docker compose config`의 출력에도 토큰과 DB 비밀번호가 그대로 보이니 붙여 넣지 않는다.
+4. 바뀐 설정을 반영하고 터널을 켠다. 터널은 이렇게 이름을 적을 때만 켜진다.
+
+   ```bash
+   ssh my-server 'cd ~/bilim && docker compose up -d --no-build --wait && docker compose up -d --no-build tunnel'
+   ```
+
+   토큰이 틀려도 위 명령은 성공으로 끝난다. 로그에 `Registered tunnel connection`이 나오는지 본다.
+
+   ```bash
+   ssh my-server 'cd ~/bilim && docker compose logs --tail 20 tunnel'
+   ```
+
+5. 휴대폰 데이터처럼 다른 인터넷에서 주소를 열어 로그인까지 확인한다.
+
+닫을 때는 터널을 끄고, 상태가 `exited`인지 확인한다. 켜 둔 채로 두면 서버를 다시 켠 뒤에도 공개된다.
+
+```bash
+ssh my-server 'cd ~/bilim && docker compose stop tunnel && docker compose ps -a tunnel'
+```
+
+다시 쓸 일이 없으면 Cloudflare 대시보드에서 터널도 지운다. 그래야 토큰이 무효가 된다.
+
+- 여는 동안에는 누구나 가입할 수 있다. 필요한 기간에만 연다.
+- 화면은 열리는데 로그인이 403이면 `PUBLIC_ORIGIN`이 실제 주소와 같은지 본다(`https://` 포함, 끝에 `/` 없음).
+
+## 운영
+
+| 할 일 | 명령 |
+|---|---|
+| 상태 | `docker compose ps` |
+| 로그 | `docker compose logs -f backend` |
+| 메모리 | `docker stats --no-stream` |
+| 멈추기(데이터 유지) | `docker compose --profile tunnel down` |
+
+**`docker compose --profile tunnel down -v`는 DB와 사진을 모두 지운다.** `--profile tunnel`을 빼면 켜 둔 터널이 남아, 다시 띄우는 순간 빈 DB가 공개된다.
+
+### 백업
+
+DB와 사진은 함께 백업한다.
+
+```bash
+docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction bilim' > bilim-$(date +%y%m%d).sql
+```
+
+```bash
+docker compose exec -T backend tar -C /app/uploads -cf - . > uploads-$(date +%y%m%d).tar
+```
+
+되살릴 때는 파일 이름을 바꿔 아래 순서대로 실행한다. 지금 있는 DB 내용은 백업 시점으로 바뀐다. 복구 중의 요청이 섞이지 않게 backend를 먼저 멈춘다.
+
+```bash
+docker compose stop backend
+```
+
+```bash
+docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot bilim' < bilim-날짜.sql
+```
+
+```bash
+docker compose start backend
+```
+
+```bash
+docker compose exec -T backend tar -C /app/uploads -xf - < uploads-날짜.tar
+```
+
+사진 복구는 백업 뒤에 올라온 파일을 지우지 않는다. DB에 없는 사진 파일이 남을 수 있다.
+
+### 스키마가 바뀌었을 때
+
+이미 데이터가 있는 DB에는 `schema.sql`이 다시 적용되지 않는다. 먼저 백업하고 바뀐 부분의 SQL을 직접 실행한다. 지워도 되는 시연 데이터뿐이라면 `docker compose --profile tunnel down -v` 뒤 다시 띄운다.
+
+첫 실행이 스키마 적용 중에 실패했을 때도 볼륨이 반쯤 만들어진 채 남으므로 같은 방법으로 처음부터 다시 만든다.
+
+### 환경변수나 파일 저장을 추가할 때
+
+- 사진은 `UPLOAD_DIR`(`/app/uploads`)에 저장해야 재배포 뒤에도 남는다.
+- 사진을 내려 주는 주소는 `/api/` 아래에 둔다. 다른 주소는 nginx가 화면(index.html)으로 응답한다.
+- 환경변수는 `.env`에 적는 것만으로는 컨테이너에 전달되지 않는다. `compose.yaml`의 `backend.environment`와 `.env.example`에도 추가한다.
