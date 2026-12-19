@@ -1,0 +1,139 @@
+# PR과 main의 코드를 검사하고, main에서는 통과한 커밋의 이미지를 GHCR에 올린다.
+# 홈서버는 이 워크플로가 전부 성공한 main 커밋만 가져간다(deploy/autodeploy.sh).
+name: CI
+
+on:
+  # 포크 PR은 읽기 전용 토큰으로 돌고 secret도 받지 않는다. pull_request_target으로 바꾸지 않는다.
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# 같은 PR에 새 커밋이 오면 이전 실행은 멈춘다. main은 멈추지 않는다.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend-test:
+    name: 백엔드 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # 이 실행 안에서만 쓰고 사라지는 DB의 비밀번호다. 실제 서버와 관계없다.
+      MYSQL_PWD: ci-only
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "mysqladmin ping -h127.0.0.1 -uroot -pci-only"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: 자동 배포가 멈추는 변경인지 알림
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- compose.yaml docs/database/schema.sql; then
+            echo "::warning::compose.yaml 또는 schema.sql이 바뀌었습니다. 병합해도 홈서버에 자동으로 올라가지 않습니다. docs/deploy/README.md의 「자동 배포가 멈췄을 때」를 보세요."
+          fi
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      # 대여 테스트 두 개는 실제 MySQL이 있어야 돈다(docs/test/RENTAL_CONCURRENCY.md).
+      - name: 대여 테스트용 DB 만들기
+        run: |
+          mysql -h127.0.0.1 -uroot -e "
+            CREATE DATABASE rental_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+            CREATE DATABASE bilim_race CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+            CREATE USER rental_test IDENTIFIED BY '$MYSQL_PWD';
+            GRANT ALL ON rental_test.* TO rental_test;"
+          for db in rental_test bilim_race; do
+            grep -viE '^(CREATE DATABASE|USE) ' docs/database/schema.sql | mysql -h127.0.0.1 -uroot "$db"
+          done
+
+      - name: 테스트
+        working-directory: backend
+        env:
+          RENTAL_TEST_MYSQL_PORT: 3306
+          RENTAL_TEST_MYSQL_PASSWORD: ${{ env.MYSQL_PWD }}
+          RENTAL_RACE_DB_URL: jdbc:mysql://127.0.0.1:3306/bilim_race?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+          RENTAL_RACE_DB_USERNAME: root
+          RENTAL_RACE_DB_PASSWORD: ${{ env.MYSQL_PWD }}
+        run: sh ./mvnw -B test
+
+      # 환경 변수가 빠지면 대여 테스트가 조용히 건너뛰어지므로 건너뜀도 실패로 본다.
+      - name: 건너뛴 테스트가 없는지 확인
+        working-directory: backend/target/surefire-reports
+        run: |
+          count() { grep -h '<testsuite ' TEST-*.xml | grep -o " $1=\"[0-9]*\"" | tr -dc '0-9\n' | paste -sd+ | bc; }
+          total=$(count tests) skipped=$(count skipped)
+          echo "테스트 ${total}개, 건너뜀 ${skipped}개" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$total" -gt 0 ] && [ "$skipped" -eq 0 ]
+
+  # 화면은 이미지 안에서 빌드하므로 화면 빌드 검사도 겸한다.
+  image-build:
+    name: 이미지 빌드 (${{ matrix.dir }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker build ${{ matrix.dir }}
+
+  # 패키지 쓰기 권한은 이 작업에만 있고, main에 push됐을 때만 돈다.
+  publish:
+    name: 이미지 올리기
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend-test, image-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      BACKEND: ghcr.io/khanna01/bilim-backend:${{ github.sha }}
+      WEB: ghcr.io/khanna01/bilim-web:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 빌드
+        run: |
+          docker build -t "$BACKEND" backend
+          docker build -t "$WEB" frontend
+
+      - name: 올리기
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$BACKEND"
+          docker push "$WEB"
+          docker logout ghcr.io
+
+      - name: 로그인 없이 받을 수 있는지 확인
+        run: |
+          for image in "$BACKEND" "$WEB"; do
+            docker manifest inspect "$image" > /dev/null ||
+              echo "::warning::${image%%:*} 이(가) 비공개라 홈서버가 받지 못합니다. docs/deploy/README.md의 「처음 한 번 설치」를 보세요."
+          done
