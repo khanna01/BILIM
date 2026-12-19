@@ -7,6 +7,7 @@ import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.member.domain.MemberRole;
 import com.ssafy.bilim.rental.controller.RentalController;
 import com.ssafy.bilim.rental.dto.CreateRentalRequest;
+import com.ssafy.bilim.rental.dto.CreateRentalResponse;
 import com.ssafy.bilim.rental.service.RentalService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,10 +47,12 @@ class RentalControllerTest {
 
     @Test
     void createsRentalForAuthenticatedMember() throws Exception {
+        when(service.createRental(7L, new CreateRentalRequest(3L, 2)))
+                .thenReturn(new CreateRentalResponse(42L));
         mvc.perform(post("/api/v1/rentals").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itemId\":3,\"rentalDays\":2}"))
                 .andExpect(status().isCreated())
-                .andExpect(content().string(""));
+                .andExpect(jsonPath("$.rentalId").value(42));
         verify(service).createRental(7L, new CreateRentalRequest(3L, 2));
     }
 

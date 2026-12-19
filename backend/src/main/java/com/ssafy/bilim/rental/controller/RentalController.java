@@ -2,6 +2,7 @@ package com.ssafy.bilim.rental.controller;
 
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.rental.dto.CreateRentalRequest;
+import com.ssafy.bilim.rental.dto.CreateRentalResponse;
 import com.ssafy.bilim.rental.service.RentalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -25,9 +26,9 @@ public class RentalController {
     @Operation(summary = "대여")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public void createRental(
+    public CreateRentalResponse createRental(
             @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
             @Valid @RequestBody CreateRentalRequest request) {
-        rentalService.createRental(member.memberId(), request);
+        return rentalService.createRental(member.memberId(), request);
     }
 }
