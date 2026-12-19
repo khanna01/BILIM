@@ -65,7 +65,91 @@ flowchart LR
 docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "UPDATE members SET role=\"ADMIN\" WHERE email=\"admin@example.com\""'
 ```
 
+## 자동 배포
+
+main에 병합하면 홈서버가 스스로 새 버전으로 바뀐다. 병합부터 보통 10분 안쪽이다.
+
+```mermaid
+flowchart LR
+  merge[main에 병합] --> ci["GitHub Actions<br/>테스트 · 이미지 빌드"]
+  ci -->|"모두 성공"| ghcr[("GHCR<br/>커밋 번호로 저장")]
+  server["홈서버 cron<br/>3분마다 확인"] -->|"성공한 최신 커밋을 받아 감"| ghcr
+  server --> check{"정상으로 뜨나"}
+  check -->|예| done[새 버전 사용]
+  check -->|아니요| back[이전 버전으로 복구]
+```
+
+- 검사와 이미지 게시는 `.github/workflows/ci.yml`, 서버에서 바꾸는 일은 `deploy/autodeploy.sh`가 한다.
+- 서버가 먼저 확인하러 나가므로 서버로 들어오는 접속을 열지 않고, 레포에도 서버 비밀번호나 키가 없다.
+- backend와 web만 바꾼다. 바뀌는 동안 20~40초쯤 화면이 열리지 않을 수 있다.
+- DB, 사진, 터널은 건드리지 않고 `.env`에서는 `IMAGE_TAG`만 고친다.
+- **발표나 시연 전에는 꺼 둔다.** 누군가 병합하면 시연 중에도 바뀐다.
+
+| 할 일 | 서버의 `~/bilim`에서 |
+|---|---|
+| 기록 보기 | `tail -n 20 autodeploy/log` |
+| 끄기 | `touch autodeploy/off` |
+| 켜기 | `rm autodeploy/off` |
+| 실패한 커밋 다시 시도 | `rm autodeploy/failed` |
+
+**되돌리기:** 먼저 끄고(켜 두면 3분 안에 최신 버전으로 돌아간다), `.env`의 `IMAGE_TAG`를 이전 커밋 번호로 바꾼 뒤 아래를 실행한다.
+
+```bash
+docker compose up -d --no-build --wait
+```
+
+고친 커밋이 병합되면, 문제가 있던 커밋 번호를 적어 두고 켠다. 적지 않으면 고친 커밋의 테스트가 끝나기 전에 문제 버전이 다시 올라갈 수 있다.
+
+```bash
+echo 문제커밋7자리 >> autodeploy/failed && rm autodeploy/off
+```
+
+손으로 배포할 때(「홈서버에 올리기」)도 먼저 끈다.
+
+### 자동 배포가 멈췄을 때
+
+기록에 `멈춤`이 있으면 사람이 할 일이 있다는 뜻이다. 서버의 파일이 main과 같아지면 다음 확인 때 스스로 배포한다.
+
+- **`schema.sql`이 바뀜:** 이미 데이터가 있는 DB에는 적용되지 않는다. 「스키마가 바뀌었을 때」대로 백업하고 바뀐 SQL을 직접 실행한 다음, 새 `schema.sql`을 서버에 복사한다. **SQL을 실행하기 전에 파일부터 복사하면 DB가 옛 구조인 채로 배포된다.**
+- **`compose.yaml`이 바뀜:** 새 환경 변수가 있으면 서버 `.env`에 먼저 넣고, 새 `compose.yaml`을 복사한다. db나 tunnel, 네트워크가 바뀌었으면 자동으로 반영되지 않으므로 서버에서 `docker compose up -d --no-build --wait`도 직접 실행한다.
+
+파일은 main을 받은 컴퓨터의 레포 루트에서 보낸다. 바뀐 파일만 적는다.
+
+```bash
+rsync -R docs/database/schema.sql my-server:bilim/
+```
+
+`배포 실패`는 새 버전이 정상으로 뜨지 않아 이전 버전으로 돌아간 것이다. 바로 위에 컨테이너 로그가 있다. 같은 커밋은 다시 시도하지 않고 다음 커밋을 기다린다.
+
+### 처음 한 번 설치
+
+「홈서버에 올리기」로 서버가 이미 떠 있고, 이 기능이 병합된 뒤 main의 CI가 한 번 성공한 다음에 한다.
+
+1. 스크립트를 보낸다. 스크립트는 자동으로 갱신되지 않으므로 고치면 다시 보낸다.
+
+   ```bash
+   scp deploy/autodeploy.sh my-server:bilim/
+   ```
+
+2. 서버에서 한 번 직접 실행하고 기록을 본다.
+
+   ```bash
+   ssh my-server 'cd ~/bilim && ./autodeploy.sh; tail -n 20 autodeploy/log'
+   ```
+
+   `이미지를 받지 못함`이면 GHCR의 패키지가 비공개인 것이다. 둘 중 하나를 한다.
+   - 레포 주인이 GitHub 프로필의 **Packages**에서 `bilim-backend`와 `bilim-web`을 각각 열고 **Package settings → Change visibility → Public**을 누른다. 코드가 이미 공개라 새로 드러나는 것은 없다. 공개한 패키지는 다시 비공개로 바꿀 수 없다.
+   - 또는 레포에 권한이 있는 사람이 `read:packages`만 있는 토큰을 만들어 서버에서 `docker login ghcr.io`를 한다.
+
+3. 3분마다 실행되게 등록한다.
+
+   ```bash
+   ssh my-server '(crontab -l 2>/dev/null; echo "*/3 * * * * \$HOME/bilim/autodeploy.sh >> \$HOME/bilim/autodeploy/cron.log 2>&1") | crontab - && crontab -l'
+   ```
+
 ## 홈서버에 올리기
+
+평소에는 「자동 배포」가 한다. 아래는 처음 설치하거나 손으로 올릴 때의 순서다.
 
 이미지는 개발용 컴퓨터에서 만들어 보낸다. 서버의 메모리를 빌드에 쓰지 않고 서버에 소스도 두지 않는다. 아래 `my-server`는 예시다. 실제 서버의 SSH 접속 이름으로 바꿔 쓴다.
 
