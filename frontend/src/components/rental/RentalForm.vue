@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toApiError } from '@/api/errors'
-import { createRental } from '@/api/rentals'
+import { CAN_REQUEST_RENTAL, createRental } from '@/api/rentals'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import FormField from '@/components/common/FormField.vue'
@@ -37,8 +37,8 @@ async function submit() {
   errorMessage.value = ''
   submitting.value = true
   try {
-    const { rentalId } = await createRental({ itemId: props.item.id, rentalDays: rentalDays.value })
-    router.push({ name: 'rental-detail', params: { id: rentalId } })
+    await createRental({ itemId: props.item.id, rentalDays: rentalDays.value })
+    router.push({ name: 'rentals' })
   } catch (error) {
     errorMessage.value = toApiError(error).message
   } finally {
@@ -49,7 +49,8 @@ async function submit() {
 
 <template>
   <div class="rental-form">
-    <template v-if="available">
+    <BaseButton v-if="available && !CAN_REQUEST_RENTAL" block disabled>대여 준비 중입니다</BaseButton>
+    <template v-else-if="available">
       <FormField v-slot="field" label="대여 기간" hint="대여 확정 시각부터 1일당 24시간으로 계산합니다.">
         <select v-model="rentalDays" v-bind="field" class="input">
           <option v-for="days in MAX_RENTAL_DAYS" :key="days" :value="days">{{ days }}일</option>

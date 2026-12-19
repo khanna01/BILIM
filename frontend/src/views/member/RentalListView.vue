@@ -1,12 +1,13 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { fetchMyRentals } from '@/api/rentals'
+import { CAN_REQUEST_RENTAL, fetchMyRentals } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import FilterChips from '@/components/common/FilterChips.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalBadges from '@/components/rental/RentalBadges.vue'
 import RentalSummary from '@/components/rental/RentalSummary.vue'
 import ReturnRequestModal from '@/components/rental/ReturnRequestModal.vue'
@@ -42,6 +43,7 @@ function onRequested() {
 <template>
   <div class="stack">
     <PageHeader title="내 대여" description="빌린 물품과 반납 일정을 확인하세요." />
+    <ExampleDataNotice />
     <RentalSummary :key="summaryKey" />
 
     <FilterChips
@@ -72,7 +74,7 @@ function onRequested() {
             </h2>
             <p class="muted">
               <template v-if="rental.returnedAt">
-                반납 인정 {{ formatDateTime(rental.returnEffectiveAt) }} · 반납 완료 {{ formatDateTime(rental.returnedAt) }}
+                반납 완료 {{ formatDateTime(rental.returnedAt) }}
               </template>
               <template v-else>반납 기한 {{ formatDateTime(rental.dueAt) }}</template>
             </p>
@@ -87,6 +89,7 @@ function onRequested() {
             <BaseButton
               v-if="!rental.returnedAt && !rental.returnPending"
               variant="primary"
+              :disabled="!CAN_REQUEST_RENTAL"
               :aria-label="`${rental.itemName} 반납 신청`"
               @click="returning = rental"
             >
