@@ -78,7 +78,7 @@ const emptyText = computed(() =>
       <RentalTable :rentals="data?.items ?? []" />
     </AsyncState>
     <BasePagination
-      v-if="data"
+      v-if="data && !error"
       :page="page"
       :size="data.size"
       :total="data.total"
