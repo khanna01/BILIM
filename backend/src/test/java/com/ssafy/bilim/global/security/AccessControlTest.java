@@ -106,6 +106,13 @@ class AccessControlTest {
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {RENTALS, RENTALS + "/summary"})
+    void memberRentalQueriesRequireMemberToken(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("Authorization", adminToken)).andExpect(status().isForbidden());
+    }
+
     @Test
     void returnRoutesRejectWrongRole() throws Exception {
         mvc.perform(patch("/api/v1/admin/return-requests/1/complete").header("Authorization", memberToken))

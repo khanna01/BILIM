@@ -1,14 +1,27 @@
 package com.ssafy.bilim.rental.mapper;
 
+import com.ssafy.bilim.admin.dto.RentalProgress;
+import com.ssafy.bilim.global.dto.PageQuery;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.rental.domain.Rental;
+import com.ssafy.bilim.rental.dto.MyRentalResponse;
+import com.ssafy.bilim.rental.dto.RentalSummaryResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Mapper
 public interface RentalMapper {
+
+    List<MyRentalResponse> findMyRentals(@Param("memberId") Long memberId,
+                                         @Param("progress") RentalProgress progress,
+                                         @Param("page") PageQuery page, @Param("now") LocalDateTime now);
+
+    long countMyRentals(@Param("memberId") Long memberId, @Param("progress") RentalProgress progress);
+
+    RentalSummaryResponse summarize(@Param("memberId") Long memberId, @Param("now") LocalDateTime now);
 
     // 연체 기록이 있는지
     int existsOverdueRental(@Param("memberId") Long memberId, @Param("now") LocalDateTime now);

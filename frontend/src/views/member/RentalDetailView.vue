@@ -1,26 +1,23 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { CAN_REQUEST_RENTAL, fetchRental } from '@/api/rentals'
+import { fetchRental } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalBadges from '@/components/rental/RentalBadges.vue'
 import ReturnRequestModal from '@/components/rental/ReturnRequestModal.vue'
 import { useAsync } from '@/composables/useAsync'
 import { formatDateTime } from '@/utils/datetime'
-import { withProgress } from '@/utils/rental'
 
 const props = defineProps({
   id: { type: String, required: true }, // 주소의 /rentals/:id
 })
 
-const { data, loading, error, run } = useAsync(fetchRental)
+const { data: rental, loading, error, run } = useAsync(fetchRental)
 const load = () => run(props.id)
 watch(() => props.id, load, { immediate: true })
 
-const rental = computed(() => data.value && withProgress(data.value))
 const returning = ref(false)
 
 const RESOLVED_LABELS = {
@@ -57,7 +54,6 @@ function onRequested() {
     <PageHeader title="대여 상세" :description="`대여번호 ${id}`">
       <BaseButton :to="{ name: 'rentals' }">목록</BaseButton>
     </PageHeader>
-    <ExampleDataNotice />
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <div v-if="rental" class="stack">
@@ -70,6 +66,7 @@ function onRequested() {
               { label: '선택 기간', value: `${rental.rentalDays}일` },
               { label: '대여 시각', value: formatDateTime(rental.rentedAt) },
               { label: '반납 기한', value: formatDateTime(rental.dueAt) },
+              { label: '반납 인정', value: formatDateTime(rental.returnEffectiveAt) },
               { label: '반납 완료', value: formatDateTime(rental.returnedAt) },
             ]"
           />
@@ -87,7 +84,6 @@ function onRequested() {
         <div v-if="!rental.returnedAt && !rental.returnPending" class="actions">
           <BaseButton
             variant="primary"
-            :disabled="!CAN_REQUEST_RENTAL"
             @click="returning = true"
           >
             반납 신청

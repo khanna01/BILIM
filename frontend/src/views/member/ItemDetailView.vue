@@ -8,7 +8,6 @@ import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import ItemPicture from '@/components/item/ItemPicture.vue'
-import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalForm from '@/components/rental/RentalForm.vue'
 import { useAsync } from '@/composables/useAsync'
 import { UNCATEGORIZED } from '@/constants/categories'
@@ -31,7 +30,6 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
       <BaseButton v-if="cameFromList" @click="$router.back()">목록</BaseButton>
       <BaseButton v-else :to="{ name: 'items' }">목록</BaseButton>
     </PageHeader>
-    <ExampleDataNotice />
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <div v-if="item" class="stack">

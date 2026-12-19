@@ -10,6 +10,7 @@ defineProps({
 <template>
   <div class="badges">
     <StatusBadge v-for="value in rentalBadges(rental)" :key="value" kind="rental" :value="value" />
+    <small v-if="rental.returnedLate">지연 반납</small>
   </div>
 </template>
 

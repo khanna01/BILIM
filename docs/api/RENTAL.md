@@ -45,6 +45,38 @@ Content-Type: application/json
 | 409 | `OVERDUE_RENTAL_EXISTS` | 현재 연체 중인 대여가 있음 |
 | 409 | `ITEM_NOT_AVAILABLE`, `ACTIVE_RENTAL_EXISTS` | 대여 불가 상태이거나 미종료 대여가 있음 |
 
+## 내 대여 목록과 요약 (4.4)
+
+회원 토큰의 본인 기록만 조회합니다. 미인증은 401, 관리자 토큰은 403입니다.
+연체 중에도 조회와 반납 신청이 가능합니다. 시각은 오프셋 없는 UTC이며 화면은 한국 시간으로 표시합니다.
+
+### GET /api/v1/rentals?progress=UNRETURNED&page=1&size=10
+
+기본값은 위와 같습니다. progress는 미반납 UNRETURNED 또는 완료 RETURNED입니다.
+page는 1 이상, size는 1~100이며 유효하지 않은 조건은 400입니다.
+대여 시각과 ID 내림차순으로 정렬합니다. 빈 페이지의 items는 빈 배열입니다.
+
+```json
+{
+  "items": [{
+    "rentalId": 42, "itemId": 3, "itemName": "우산", "managementCode": "A3",
+    "rentedAt": "2026-12-15T03:00:00", "dueAt": "2026-12-17T03:00:00",
+    "returnEffectiveAt": null, "returnedAt": null,
+    "returnPending": true, "overdue": true, "returnedLate": false, "overdueSeconds": 600
+  }],
+  "page": 1, "size": 10, "total": 1
+}
+```
+
+### GET /api/v1/rentals/summary
+
+```json
+{ "unreturnedCount": 1, "returnPendingCount": 1, "overdueCount": 1 }
+```
+
+탭과 페이지에 관계없이 본인의 전체 미반납 대여에서 계산합니다. 위 예시처럼 10분 늦게 신청한 한 건이 세 항목에 모두 포함될 수 있습니다.
+판정 기준과 경계값은 [내 대여 가이드](MY_RENTALS_GUIDE.md)를 참고하세요.
+
 ## 반납 신청·확인 및 대여 상세
 
 모든 요청은 `Authorization: Bearer <accessToken>`을 사용합니다. 날짜와 시각은 UTC 기준이며 오프셋 없는 ISO 8601 형식입니다.
@@ -106,6 +138,7 @@ returnHistory는 신청 시각과 ID 오름차순입니다. 완료 전에는 ret
   "rentalId": 9, "itemId": 5, "itemName": "우산", "managementCode": "A5",
   "rentalDays": 2, "rentedAt": "2026-12-16T09:00:00", "dueAt": "2026-12-18T09:00:00",
   "returnEffectiveAt": "2026-12-18T08:50:00", "returnedAt": "2026-12-19T01:00:00",
+  "returnPending": false, "overdue": false, "returnedLate": false,
   "returnHistory": [{
     "returnRequestId": 21, "status": "COMPLETED", "memberMessage": "구성품 포함",
     "requestedAt": "2026-12-18T08:50:00", "resolvedAt": "2026-12-19T01:00:00", "publicReason": null
