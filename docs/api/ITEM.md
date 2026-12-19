@@ -116,7 +116,8 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 - 촬영 위치·시각·기종 같은 정보(EXIF)는 남지 않습니다.
 - 세로로 찍은 휴대폰 사진은 똑바로 세워 저장합니다.
 - 긴 변이 2,000화소를 넘으면 2,000화소로 줄입니다. 형식(JPG·PNG)과 PNG의 투명한 부분은 유지합니다.
-- 5MB 제한은 올린 파일과 새로 만든 파일에 모두 적용합니다. 크기가 큰 PNG는 새로 만들면서 5MB를 넘어 거절될 수 있으니 JPG로 올립니다.
+- 5MB 제한은 올린 파일과 새로 만든 파일에 모두 적용합니다. 사진을 PNG로 저장한 파일은 새로 만들면서 커져, 5MB보다 작아도 거절될 수 있으니 JPG로 올립니다.
+- JPG는 다시 압축하므로 화질이 조금 낮아집니다.
 
 ### 서버 설정
 
@@ -129,7 +130,7 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 |---|---|---|
 | 400 | `INVALID_INPUT` | 필수값 누락, 길이 초과, 없는 상태 값, 사진 파트 누락 |
 | 400 | `INVALID_ITEM_STATUS` | 등록할 수 없는 초기 상태 |
-| 400 | `INVALID_ITEM_IMAGE` | JPG·PNG로 열 수 없는 파일, 2,500만 화소 초과 |
+| 400 | `INVALID_ITEM_IMAGE` | JPG·PNG로 열 수 없는 파일, 2,500만 화소 초과, 인쇄용(CMYK) JPG |
 | 401 | [인증 오류](AUTH.md) | 토큰 누락·만료 |
 | 403 | `FORBIDDEN` | 회원이 관리자 API 호출 |
 | 404 | `ITEM_NOT_FOUND` | 없는 물품, 또는 회원에게 숨긴 물품 |
