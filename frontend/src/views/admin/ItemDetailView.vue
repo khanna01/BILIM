@@ -15,8 +15,9 @@ import BasePagination from '@/components/common/BasePagination.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import { focusFirstInvalid } from '@/utils/focus'
-import { toItemForm, validateItemForm } from '@/utils/itemForm'
+import { isItemFormChanged, toItemForm, validateItemForm } from '@/utils/itemForm'
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -36,6 +37,9 @@ const errorMessage = ref('')
 const message = ref('')
 const saving = ref(false)
 const photoFailed = ref(false) // 등록하면서 사진만 올리지 못했다
+
+// 사진과 상태는 누르는 즉시 저장되므로 입력칸만 비교한다.
+useLeaveGuard(() => item.value !== null && isItemFormChanged(form.value, toItemForm(item.value)))
 
 async function load() {
   await run(props.id)

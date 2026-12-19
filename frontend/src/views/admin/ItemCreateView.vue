@@ -8,8 +8,9 @@ import NewItemPhotos from '@/components/admin/NewItemPhotos.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import { focusFirstInvalid } from '@/utils/focus'
-import { toItemForm, validateItemForm } from '@/utils/itemForm'
+import { isItemFormChanged, toItemForm, validateItemForm } from '@/utils/itemForm'
 
 const router = useRouter()
 const formElement = useTemplateRef('formElement')
@@ -18,6 +19,11 @@ const photos = ref([])
 const errors = ref({})
 const errorMessage = ref('')
 const submitting = ref(false)
+
+let registered = false // 등록에 성공해 상세로 옮길 때는 나갈지 묻지 않는다
+useLeaveGuard(
+  () => !registered && (photos.value.length > 0 || isItemFormChanged(form.value, toItemForm())),
+)
 
 // 등록이나 AI 응답을 기다리다 다른 화면으로 갔으면 결과로 화면을 바꾸지 않는다.
 let left = false
@@ -71,6 +77,7 @@ async function submit() {
     const item = await createItem(form.value)
     // 물품은 이미 등록됐다. 사진만 실패하면 다시 등록하지 않고 상세 화면에서 올리게 한다.
     const created = await uploadPhotos(item.id)
+    registered = true
     if (!left) router.push({ name: 'admin-item-detail', params: { id: item.id }, query: { created } })
   } catch (error) {
     const { code, message } = toApiError(error)
