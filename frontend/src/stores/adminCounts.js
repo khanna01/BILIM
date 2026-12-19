@@ -6,10 +6,13 @@ import { fetchReturnRequests } from '@/api/adminRentals'
 export const useAdminCountsStore = defineStore('adminCounts', () => {
   const pendingReturns = ref(0)
 
+  let latestCall = 0
+
   async function refresh() {
+    const call = ++latestCall
     try {
       const { total } = await fetchReturnRequests({ status: 'PENDING', size: 1 })
-      pendingReturns.value = total
+      if (call === latestCall) pendingReturns.value = total // 늦게 온 옛 숫자로 덮지 않는다
     } catch {
       // 메뉴의 보조 숫자라 실패해도 화면을 막지 않고 이전 값을 둔다.
     }

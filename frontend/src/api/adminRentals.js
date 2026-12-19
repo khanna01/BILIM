@@ -29,12 +29,16 @@ export async function fetchAdminRental(id) {
   const { memberId, rental, adminNotes } = data
   const { items } = await fetchAdminRentals({ memberId, itemId: rental.itemId, size: 100 })
   const summary = items.find((item) => item.rentalId === rental.rentalId)
+  const memberName = summary?.memberName ?? `회원 ${memberId}`
+  const pending = rental.returnHistory.find((request) => request.status === 'PENDING')
   return {
     ...rental,
     memberId,
-    memberName: summary?.memberName ?? `회원 ${memberId}`,
+    memberName,
     overdue: summary?.overdue ?? false,
-    returnPending: rental.returnHistory.some((request) => request.status === 'PENDING'),
+    returnPending: Boolean(pending),
+    // 반납 확인 창(ReturnConfirmModal)에 그대로 넘길 수 있는 신청 정보
+    pendingRequest: pending ? { ...rental, ...pending, memberName } : null,
     adminNotes,
   }
 }

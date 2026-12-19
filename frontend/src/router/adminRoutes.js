@@ -1,4 +1,3 @@
-import { STATUS } from '@/constants/status'
 import { oneOf, toPageNumber } from '@/utils/query'
 
 // 관리자 화면 경로. 화면은 src/views/admin/ 에 만들고 PlaceholderView 자리를 바꾼다.
@@ -52,7 +51,7 @@ export default {
       name: 'admin-returns',
       component: () => import('@/views/admin/ReturnRequestListView.vue'),
       props: ({ query }) => ({
-        status: oneOf(query.status, Object.keys(STATUS.returnRequest), 'PENDING'),
+        status: oneOf(query.status, ['PENDING', 'COMPLETED'], 'PENDING'),
         page: toPageNumber(query.page),
       }),
       meta: { title: '반납 신청 관리' },

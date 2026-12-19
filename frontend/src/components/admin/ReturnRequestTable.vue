@@ -10,7 +10,7 @@ import ReturnConfirmModal from './ReturnConfirmModal.vue'
 // 관리 현황과 반납 신청 관리가 함께 쓰는 표. 대기 중인 신청은 확인 창을 연다.
 const props = defineProps({
   requests: { type: Array, required: true },
-  showResolved: Boolean, // 처리 일시 열 (완료·반려·취소)
+  showResolved: Boolean, // 처리 일시 열 (처리가 끝난 신청)
 })
 defineEmits(['changed'])
 

@@ -1,26 +1,56 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAdminRental } from '@/api/adminRentals'
 import RentalStatusBadges from '@/components/admin/RentalStatusBadges.vue'
+import ResultNotice from '@/components/admin/ResultNotice.vue'
+import ReturnConfirmModal from '@/components/admin/ReturnConfirmModal.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
-import { formatDateTime } from '@/utils/datetime'
+import { useAdminCountsStore } from '@/stores/adminCounts'
+import { formatDateTime, parseUtc } from '@/utils/datetime'
 
 const props = defineProps({ id: { type: String, required: true } })
 const { data: rental, loading, error, run } = useAsync(fetchAdminRental)
 const load = () => run(props.id)
-watch(() => props.id, load, { immediate: true })
+const counts = useAdminCountsStore()
+const confirming = ref(null) // 확인 창에 띄울 반납 신청
+const message = ref('')
+
+watch(
+  () => props.id,
+  () => {
+    message.value = ''
+    load()
+  },
+  { immediate: true },
+)
+
+function onChanged(text) {
+  message.value = text
+  load()
+  counts.refresh()
+}
+
+// 완료된 대여가 늦었는지는 관리자 완료 시각이 아니라 인정 시각(신청 시각)으로 본다.
+const returnedLate = computed(
+  () =>
+    rental.value.returnEffectiveAt !== null &&
+    parseUtc(rental.value.returnEffectiveAt) > parseUtc(rental.value.dueAt),
+)
 
 const info = computed(() => [
   { label: '관리번호', value: rental.value.managementCode },
   { label: '선택 기간', value: `${rental.value.rentalDays}일` },
   { label: '대여 일시', value: formatDateTime(rental.value.rentedAt) },
   { label: '반납 기한', value: formatDateTime(rental.value.dueAt) },
-  { label: '반납 인정', value: formatDateTime(rental.value.returnEffectiveAt) },
+  {
+    label: '반납 인정',
+    value: formatDateTime(rental.value.returnEffectiveAt) + (returnedLate.value ? ' (지연 반납)' : ''),
+  },
   { label: '반납 완료', value: formatDateTime(rental.value.returnedAt) },
 ])
 
@@ -54,6 +84,7 @@ const timeline = computed(() => [
     >
       <BaseButton :to="{ name: 'admin-rentals' }">목록</BaseButton>
     </PageHeader>
+    <ResultNotice :message="message" />
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <template v-if="rental">
@@ -93,11 +124,14 @@ const timeline = computed(() => [
           <p class="muted">회원에게 노출되지 않습니다.</p>
         </section>
 
-        <div v-if="rental.returnPending" class="actions">
-          <BaseButton variant="primary" :to="{ name: 'admin-returns' }">반납 신청 관리</BaseButton>
+        <div v-if="rental.pendingRequest" class="actions">
+          <BaseButton variant="primary" @click="confirming = rental.pendingRequest">
+            반납 신청 확인
+          </BaseButton>
         </div>
       </template>
     </AsyncState>
+    <ReturnConfirmModal v-model:request="confirming" @changed="onChanged" />
   </div>
 </template>
 

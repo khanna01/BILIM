@@ -21,7 +21,11 @@ const router = useRouter()
 const counts = useAdminCountsStore()
 const message = ref('')
 
-const statusOptions = Object.entries(STATUS.returnRequest).map(([value, { label }]) => ({ value, label }))
+// 반려·취소는 아직 처리하는 기능이 없어 늘 비어 있으므로 고르는 버튼을 두지 않는다.
+const statusOptions = ['PENDING', 'COMPLETED'].map((value) => ({
+  value,
+  label: STATUS.returnRequest[value].label,
+}))
 
 const { data, loading, error, run } = useAsync(fetchReturnRequests)
 const load = () => run({ ...props })
