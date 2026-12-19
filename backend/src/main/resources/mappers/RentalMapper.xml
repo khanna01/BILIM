@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.rental.mapper.RentalMapper">
+
+    <select id="existsOverdueRental" resultType="int">
+        SELECT EXISTS (
+            SELECT 1
+            FROM rentals r
+            WHERE r.member_id = #{memberId}
+            AND r.returned_at IS NULL
+            AND r.due_at &lt; #{now}
+            AND NOT EXISTS (
+                SELECT 1
+                FROM return_requests rr
+                WHERE rr.rental_id = r.id
+                AND rr.status = 'PENDING'
+                AND rr.requested_at &lt;= r.due_at
+            )
+        )
+    </select>
+
+    <select id="existsActiveRentalByItemId" resultType="int">
+        SELECT EXISTS (
+            SELECT 1
+            FROM rentals
+            WHERE item_id = #{itemId}
+            AND returned_at IS NULL
+        )
+    </select>
+
+    <insert id="insertRental" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO rentals
+        (
+            member_id,
+            item_id,
+            rental_days,
+            item_name_snapshot,
+            management_code_snapshot,
+            rented_at,
+            due_at
+        ) VALUES (
+            #{memberId},
+            #{itemId},
+            #{rentalDays},
+            #{itemNameSnapshot},
+            #{managementCodeSnapshot},
+            #{rentedAt},
+            #{dueAt}
+        )
+    </insert>
+
+    <insert id="insertRentalStatusHistory">
+        INSERT INTO item_status_history (
+            item_id,
+            from_status,
+            to_status,
+            reason,
+            actor_id,
+            rental_id
+        ) VALUES (
+            #{rental.itemId},
+            #{fromStatus},
+            #{toStatus},
+            #{reason},
+            #{rental.memberId},
+            #{rental.id}
+        )
+    </insert>
+</mapper>
