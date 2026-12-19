@@ -9,12 +9,12 @@ sequenceDiagram
     actor 관리자
     participant 화면
     participant 서버
-    participant GMS as GMS(AI)
+    participant AI as AI(Claude)
     관리자->>화면: 사진 선택
     화면->>서버: POST /admin/items/draft (사진)
     서버->>서버: 사진 검사, 줄인 JPG로 변환
-    서버->>GMS: 지시문 + 사진
-    GMS-->>서버: JSON 글자
+    서버->>AI: 지시문 + 사진
+    AI-->>서버: JSON 글자
     서버->>서버: 이름·분류·설명만 꺼내 검사
     서버-->>화면: 초안 (저장하지 않음)
     관리자->>화면: 확인·수정, 관리번호 입력
@@ -29,7 +29,7 @@ AI 호출에 실패해도 등록은 막히지 않습니다. 화면은 빈 입력
 | 파일 | 하는 일 |
 |---|---|
 | `ai/client/AiClient` | AI 호출 창구. 사진 없이 글자만 보내는 요청도 같은 메서드를 씀 |
-| `ai/client/GmsAiClient` | GMS에 실제로 요청하고 답을 꺼냄 |
+| `ai/client/GmsAiClient` | AI 서버에 실제로 요청하고 답을 꺼냄. OpenAI의 chat/completions 형식을 써서 GMS와 Claude API에 모두 연결됨 |
 | `item/service/ItemImageProcessor` | 사진 검사, 줄인 JPG로 변환 (사진 추가와 함께 씀) |
 | `item/service/ItemDraftService` | 지시문(프롬프트), 답 검사 |
 | `item/controller/AdminItemDraftController` | 관리자용 API |
@@ -82,19 +82,26 @@ String answer = aiClient.generate(AiRequest.ofText("짧고 정중하게 답하�
 
 ## 설정
 
-`backend/.env`에 적습니다. 키는 커밋하지 않습니다.
+`backend/.env`에 적습니다. 홈서버는 `~/bilim/.env`입니다. 키는 커밋하지 않습니다.
 
-| 이름 | 필수 | 기본값 |
-|---|---|---|
-| `GMS_API_KEY` | AI 기능을 쓸 때 | 없음. 비우면 이 기능만 503으로 응답하고 서버는 정상 동작 |
-| `GMS_MODEL` | 선택 | `gpt-5.4-nano` |
-| `GMS_BASE_URL` | 선택 | `https://gms.ssafy.io/gmsapi/api.openai.com/v1` |
+| 이름 | 필수 | 기본값 | 홈서버에서 쓰는 값 |
+|---|---|---|---|
+| `GMS_API_KEY` | AI 기능을 쓸 때 | 없음. 비우면 이 기능만 503으로 응답하고 서버는 정상 동작 | Claude API 키 |
+| `GMS_MODEL` | 선택 | `gpt-5.4-nano` | `claude-opus-5-5` |
+| `GMS_BASE_URL` | 선택 | `https://gms.ssafy.io/gmsapi/api.openai.com/v1` | `https://api.anthropic.com/v1` |
+
+처음에는 SSAFY GMS로 만들었고, 최종 관통용 키를 받기 전이라 Claude API를 씁니다. 두 곳이 같은 요청 형식을 받으므로 코드는 그대로 두고 이 세 값만 바꿨습니다. 이름은 처음 정한 `GMS_`를 유지합니다.
+
+- Claude API의 [OpenAI 호환 창구](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk)를 씁니다. Anthropic은 이 창구를 시험과 비교용으로 안내하므로, 오래 운영한다면 Claude 전용 API로 바꾸는 편이 좋습니다.
+- 키는 workspace 하나에 속한 것이어야 합니다. 조직 전체용 키는 요청마다 workspace를 적어야 해서 지금 코드로는 400 오류가 납니다.
 
 ## 확인한 것과 남은 것
 
 - 확인함: 가짜 AI와 테스트용 HTTP 서버로 요청 모양, 오류·시간 초과 처리, 답 검사
-- **아직 확인하지 못함: 실제 GMS 호출.** 최종 관통용 키를 받으면 아래를 확인합니다.
-  - 기본 모델을 쓸 수 있는지, 사진을 읽는지, 30초 안에 답하는지
-  - 답이 JSON으로 오고 분류가 목록과 글자까지 같은지
-  - 어두운 사진과 물품이 여러 개인 사진에서도 쓸 만한지
-  - 배포 서버에서 GMS로 연결되고, 앞단 서버의 시간 제한이 35초보다 긴지
+- 확인함(2026-12-20): 홈서버에서 `claude-opus-5-5`를 실제로 호출. 노트북 그림 한 장을 두 번 보내 4.0초와 5.9초에 답을 받았고, JSON 형식과 분류(「노트북」)가 맞았습니다. 앞단 서버(nginx)를 거친 시간입니다.
+
+  ```json
+  {"name": "Apple MacBook Air 노트북", "categoryName": "노트북", "description": "은색 알루미늄 본체에 검은색 키보드가 있는 노트북으로, 화면 아래 베젤에 'MacBook Air' 문구가 보입니다. 사진에는 화면이 열린 본체만 보이며 충전기 등 다른 구성품은 확인되지 않습니다. 정면에서 보이는 범위에는 눈에 띄는 흠집이나 파손이 없습니다."}
+  ```
+
+- 아직 확인하지 못함: 휴대폰으로 찍은 실제 사진, 어두운 사진, 물품이 여러 개인 사진. GMS 호출
