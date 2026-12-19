@@ -30,7 +30,8 @@ AI 호출에 실패해도 등록은 막히지 않습니다. 화면은 빈 입력
 |---|---|
 | `ai/client/AiClient` | AI 호출 창구. 사진 없이 글자만 보내는 요청도 같은 메서드를 씀 |
 | `ai/client/GmsAiClient` | GMS에 실제로 요청하고 답을 꺼냄 |
-| `item/service/ItemDraftService` | 지시문(프롬프트), 사진 변환, 답 검사 |
+| `item/service/ItemImageProcessor` | 사진 검사, 줄인 JPG로 변환 (사진 추가와 함께 씀) |
+| `item/service/ItemDraftService` | 지시문(프롬프트), 답 검사 |
 | `item/controller/AdminItemDraftController` | 관리자용 API |
 
 글자만 보내는 기능을 만들 때는 새 서비스에서 이렇게 부릅니다.

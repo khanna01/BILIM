@@ -36,7 +36,7 @@ public class ItemImageProcessor {
     // 용량은 작아도 펼치면 메모리를 크게 쓰는 파일(압축 폭탄)을 막는 가로×세로 상한
     private static final long MAX_PIXELS = 25_000_000;
 
-    // 저장할 사진의 긴 변 화소 수. 다시 만든 파일이 원본보다 커져 5MB를 넘는 일을 막음
+    // 저장할 사진의 긴 변 화소 수. 다시 만든 파일이 원본보다 커져 5MB를 넘는 일을 줄임 (PNG는 그래도 넘을 수 있음)
     private static final int MAX_SIDE = 2_000;
 
     // 저장용. 올린 형식(JPG·PNG) 그대로 만듦
@@ -96,7 +96,7 @@ public class ItemImageProcessor {
                 int step = Math.max(1, Math.max(width, height) / MAX_SIDE);
                 ImageReadParam param = reader.getDefaultReadParam();
                 param.setSourceSubsampling(step, step, 0, 0);
-                BufferedImage image = reader.read(0, param);
+                BufferedImage image = fixGrayWithAlpha(reader.read(0, param));
 
                 // 4. 바로 세우고 줄여서 새 파일로 만들기
                 int orientation = type == ItemImageType.JPEG ? readOrientation(original) : 1;
@@ -120,6 +120,25 @@ public class ItemImageProcessor {
         } catch (JpegProcessingException | IOException | RuntimeException e) {
             return 1;
         }
+    }
+
+    // 「회색 + 투명」 PNG는 그대로 옮겨 그리면 Java가 회색의 밝기를 다르게 해석해 밝아짐
+    // 그래서 회색 값을 빨강·초록·파랑에 똑같이 넣은 보통 그림으로 바꿔 둠
+    private BufferedImage fixGrayWithAlpha(BufferedImage image) {
+        if (image.getRaster().getNumBands() != 2) {
+            return image;
+        }
+
+        int shift = image.getSampleModel().getSampleSize(0) - 8; // 16비트 값은 8비트로 줄임
+        BufferedImage fixed = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int gray = image.getRaster().getSample(x, y, 0) >> shift;
+                int alpha = image.getRaster().getSample(x, y, 1) >> shift;
+                fixed.setRGB(x, y, alpha << 24 | gray << 16 | gray << 8 | gray);
+            }
+        }
+        return fixed;
     }
 
     // 새 그림판에 바로 세워 옮겨 그림. PNG의 투명한 부분은 유지하고, 투명을 담지 못하는 JPG에는 흰 바탕을 깖

@@ -11,11 +11,17 @@ import com.ssafy.bilim.item.domain.ItemImageType;
 import com.ssafy.bilim.item.service.ItemImageProcessor;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Transparency;
+import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
+import java.awt.image.ComponentColorModel;
+import java.awt.image.DataBuffer;
 import java.awt.image.IndexColorModel;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Random;
+import java.util.zip.CRC32;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -172,5 +178,61 @@ class ItemImageProcessorTest {
 
         assertTrue(original.length < MAX_BYTES);
         assertRejected(ErrorCode.ITEM_IMAGE_TOO_LARGE, original);
+    }
+
+    @Test
+    void largePhotoIsShrunkAndTurnedTogether() {
+        // 위쪽 절반이 빨강인 세로 사진을 휴대폰처럼 왼쪽으로 눕혀 저장 → 누운 그림에서는 왼쪽 절반이 빨강
+        BufferedImage image = new BufferedImage(4_200, 2_800, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.RED);
+        graphics.fillRect(0, 0, 2_100, 2_800);
+        graphics.setColor(Color.BLUE);
+        graphics.fillRect(2_100, 0, 2_100, 2_800);
+        graphics.dispose();
+
+        BufferedImage saved = saved(TestImages.withExif(TestImages.write(image, "jpg"), 6));
+
+        assertEquals(1_333, saved.getWidth());
+        assertEquals(2_000, saved.getHeight());
+        assertColor(Color.RED, saved.getRGB(0, 0));
+        assertColor(Color.RED, saved.getRGB(1_332, 990));
+        assertColor(Color.BLUE, saved.getRGB(0, 1_010));
+        assertColor(Color.BLUE, saved.getRGB(1_332, 1_999));
+    }
+
+    @Test
+    void textInPngIsRemoved() {
+        // PNG 첫 구역(33바이트) 뒤에 글자 구역(tEXt)을 끼워 넣음: [길이][이름][내용][검사값]
+        byte[] png = TestImages.png();
+        byte[] text = ("tEXtComment\0" + TestImages.LOCATION).getBytes(StandardCharsets.ISO_8859_1);
+        CRC32 crc = new CRC32();
+        crc.update(text);
+        byte[] original = ByteBuffer.allocate(png.length + text.length + 8)
+                .put(png, 0, 33).putInt(text.length - 4).put(text).putInt((int) crc.getValue())
+                .put(png, 33, png.length - 33).array();
+
+        byte[] saved = processor.process(file("photo.png", "image/png", original)).bytes();
+
+        assertFalse(new String(saved, StandardCharsets.ISO_8859_1).contains(TestImages.LOCATION));
+    }
+
+    @Test
+    void grayPngWithAlphaKeepsBrightness() {
+        for (int dataType : new int[]{DataBuffer.TYPE_BYTE, DataBuffer.TYPE_USHORT}) {
+            ComponentColorModel model = new ComponentColorModel(ColorSpace.getInstance(ColorSpace.CS_GRAY),
+                    true, false, Transparency.TRANSLUCENT, dataType);
+            BufferedImage image = new BufferedImage(
+                    model, model.createCompatibleWritableRaster(10, 10), false, null);
+            int scale = dataType == DataBuffer.TYPE_BYTE ? 1 : 257; // 16비트는 0~65535
+            image.getRaster().setPixel(3, 3, new int[]{100 * scale, 200 * scale});
+
+            BufferedImage saved = saved(TestImages.write(image, "png"));
+
+            Color pixel = new Color(saved.getRGB(3, 3), true);
+            assertEquals(200, pixel.getAlpha());
+            assertEquals(100, pixel.getRed(), 1); // 반투명을 옮겨 그릴 때의 반올림 차이 1까지 허용
+            assertEquals(pixel.getRed(), pixel.getBlue());
+        }
     }
 }

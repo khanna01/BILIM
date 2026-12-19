@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 // DB 기록이 실패하면 방금 저장한 파일을 직접 지움
 // 바깥에서 이미 트랜잭션을 열고 부르면 ItemImageWriter가 끝나도 커밋되지 않아 이 순서가 깨짐
 // 그래서 파일을 바꾸는 메서드에는 NEVER(트랜잭션 안에서 부르면 바로 예외)를 붙임
+// 이 메서드들의 DB 작업은 ItemImageWriter에만 맡김 (mapper를 직접 부르면 파일을 저장하는 동안 DB 연결을 붙잡음)
 @Service
 @RequiredArgsConstructor
 public class ItemImageService {
