@@ -33,46 +33,48 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout title="다시 만나 반가워요" description="회원 또는 관리자 계정으로 로그인하세요.">
+  <AuthLayout :title="$t('login.title')" :description="$t('login.description')">
     <form class="stack" @submit.prevent="submit">
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
       <NoticeBox v-else-if="route.query.expired" tone="warning">
-        로그인이 만료되었습니다. 다시 로그인해 주세요.
+        {{ $t('login.expired') }}
       </NoticeBox>
-      <NoticeBox v-else-if="route.query.joined">가입이 완료되었습니다. 로그인해 주세요.</NoticeBox>
+      <NoticeBox v-else-if="route.query.joined">{{ $t('login.joined') }}</NoticeBox>
       <NoticeBox v-else-if="route.query.passwordChanged">
-        비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.
+        {{ $t('login.passwordChanged') }}
       </NoticeBox>
       <NoticeBox v-else-if="route.query.withdrawn">
-        탈퇴가 완료되었습니다. 그동안 이용해 주셔서 감사합니다.
+        {{ $t('login.withdrawn') }}
       </NoticeBox>
 
-      <FormField v-slot="field" label="이메일">
+      <FormField v-slot="field" :label="$t('auth.email')">
         <input
           v-model="form.email"
           v-bind="field"
           class="input"
           type="email"
-          placeholder="이메일을 입력하세요"
+          :placeholder="$t('auth.emailPlaceholder')"
           autocomplete="username"
           required
         />
       </FormField>
-      <FormField v-slot="field" label="비밀번호">
+      <FormField v-slot="field" :label="$t('auth.password')">
         <input
           v-model="form.password"
           v-bind="field"
           class="input"
           type="password"
-          placeholder="비밀번호를 입력하세요"
+          :placeholder="$t('auth.passwordPlaceholder')"
           autocomplete="current-password"
           required
         />
       </FormField>
 
       <div class="buttons">
-        <BaseButton type="submit" variant="primary" block :loading="submitting">로그인</BaseButton>
-        <BaseButton :to="{ name: 'signup' }" block>계정이 없나요? 회원가입</BaseButton>
+        <BaseButton type="submit" variant="primary" block :loading="submitting">
+          {{ $t('login.submit') }}
+        </BaseButton>
+        <BaseButton :to="{ name: 'signup' }" block>{{ $t('login.toSignup') }}</BaseButton>
       </div>
     </form>
   </AuthLayout>

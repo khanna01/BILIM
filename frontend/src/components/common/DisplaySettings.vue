@@ -1,16 +1,18 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 import FilterChips from '@/components/common/FilterChips.vue'
+import LanguageSelect from '@/components/common/LanguageSelect.vue'
 import { useTheme } from '@/composables/useTheme'
+import { t } from '@/i18n'
 
-// 화면 설정 메뉴. 회원·관리자·로그인 화면이 함께 쓴다.
+// 화면 언어와 테마를 고르는 화면 설정 메뉴. 회원·관리자·로그인 화면이 함께 쓴다.
 // 항목을 더할 때는 아래 <section>을 하나 더 만든다.
 const theme = useTheme()
-const THEMES = [
-  { value: 'auto', label: '자동' },
-  { value: 'light', label: '라이트' },
-  { value: 'dark', label: '다크' },
-]
+const themes = computed(() => [
+  { value: 'auto', label: t('display.auto') },
+  { value: 'light', label: t('display.light') },
+  { value: 'dark', label: t('display.dark') },
+])
 
 const open = ref(false)
 const root = useTemplateRef('root')
@@ -43,8 +45,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
       ref="button"
       type="button"
       class="toggle"
-      aria-label="화면 설정"
-      title="화면 설정"
+      :aria-label="$t('display.title')"
+      :title="$t('display.title')"
       :aria-expanded="open"
       :aria-controls="panelId"
       @click="open = !open"
@@ -57,9 +59,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
     </button>
     <div v-show="open" :id="panelId" class="panel">
       <section>
-        <p class="name">테마</p>
-        <FilterChips v-model="theme" label="테마" :options="THEMES" />
-        <p class="muted">자동은 기기 설정을 따릅니다.</p>
+        <p class="name">{{ $t('language.label') }}</p>
+        <LanguageSelect />
+      </section>
+      <section>
+        <p class="name">{{ $t('display.theme') }}</p>
+        <FilterChips v-model="theme" :label="$t('display.theme')" :options="themes" />
+        <p class="muted">{{ $t('display.autoHint') }}</p>
       </section>
     </div>
   </div>

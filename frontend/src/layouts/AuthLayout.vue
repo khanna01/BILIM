@@ -13,9 +13,11 @@ defineProps({
 <template>
   <div class="auth">
     <section class="intro">
-      <p class="brand">빌림</p>
-      <p class="slogan">함께 쓰는 물품, <br />더 편하게 빌리고<br />정확하게 돌려주기.</p>
-      <p class="muted">우리 공간의 공용 물품을 한곳에서 관리해요.</p>
+      <p class="brand">{{ $t('app.name') }}</p>
+      <p class="slogan">
+        {{ $t('auth.slogan1') }} <br />{{ $t('auth.slogan2') }}<br />{{ $t('auth.slogan3') }}
+      </p>
+      <p class="muted">{{ $t('auth.intro') }}</p>
       <div class="picture">
         <StatusBadge kind="item" value="AVAILABLE" />
         <ItemIllustration category="카메라" />

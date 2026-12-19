@@ -24,7 +24,9 @@ npm run dev
 | `src/layouts/` | 로그인, 회원, 관리자 배경과 메뉴 | 공통 |
 | `src/components/common/` | 공용 부품 | 공통 |
 | `src/views/member/`, `src/views/admin/` | 화면 | 화면 담당자 |
-| `src/constants/status.js` | 상태 값의 한글 문구와 색 | 공통 |
+| `src/constants/status.js` | 상태 값의 이름표와 색 | 공통 |
+| `src/locales/` | 화면 문구. 언어마다 파일 하나(`ko`·`en`·`ja`·`zh-CN`) | 화면 담당자 |
+| `src/i18n/` | 화면 언어 선택과 저장 | 공통 |
 
 ## 화면 하나를 추가하는 순서
 
@@ -47,7 +49,7 @@ npm run dev
 
    ```vue
    <script setup>
-   import { ref, watch } from 'vue'
+   import { computed, ref, watch } from 'vue'
    import { fetchAdminMembers } from '@/api/adminMembers'
    import AsyncState from '@/components/common/AsyncState.vue'
    import BasePagination from '@/components/common/BasePagination.vue'
@@ -55,21 +57,23 @@ npm run dev
    import PageHeader from '@/components/common/PageHeader.vue'
    import StatusBadge from '@/components/common/StatusBadge.vue'
    import { useAsync } from '@/composables/useAsync'
+   import { t } from '@/i18n'
 
    const page = ref(1)
    const { data, loading, error, run } = useAsync(fetchAdminMembers)
    const load = () => run({ page: page.value, size: 20 })
    watch(page, load, { immediate: true })
 
-   const columns = [
-     { key: 'name', label: '회원' },
-     { key: 'status', label: '상태' },
-   ]
+   // 언어를 바꾸면 다시 계산되도록 computed로 감싼다
+   const columns = computed(() => [
+     { key: 'name', label: t('adminMember.name') },
+     { key: 'status', label: t('adminMember.status') },
+   ])
    </script>
 
    <template>
      <div class="stack">
-       <PageHeader title="회원 관리" description="회원별 이용 현황과 상태를 확인합니다." />
+       <PageHeader :title="$t('page.adminMembers')" :description="$t('adminMember.description')" />
        <AsyncState :loading="loading" :error="error" :empty="data?.items.length === 0" @retry="load">
          <BaseTable :columns="columns" :rows="data?.items ?? []">
            <template #cell-status="{ row }"><StatusBadge kind="member" :value="row.status" /></template>
@@ -87,7 +91,35 @@ npm run dev
    component: () => import('@/views/admin/MemberListView.vue'),
    ```
 
+   탭 제목(`meta.title`)에는 문구의 key를 적습니다(`'page.adminMembers'`).
+
 배경과 메뉴는 레이아웃이 그리므로 화면에는 본문만 넣습니다.
+
+## 화면 언어
+
+화면 설정 메뉴에서 자동·한국어·중국어(간체)·일본어·영어를 고릅니다. 자동은 브라우저가 알려 주는 기기 언어를 따르고, 네 언어가 아니면 영어입니다. 고른 값은 이 브라우저의 `localStorage`(`bilim.language`)에 남습니다.
+
+문구를 더하는 순서:
+
+1. `src/locales/ko.js`의 알맞은 묶음에 문구를 넣습니다. 값이 들어갈 자리는 `{name}`처럼 씁니다.
+2. 같은 key로 `en.js`, `ja.js`, `zh-CN.js`에도 넣습니다. 영어에서 개수에 따라 말이 달라지면 `'{n} day | {n} days'`처럼 단수와 복수를 적습니다.
+3. 화면에서 부릅니다.
+
+   | 쓰는 곳 | 방법 |
+   |---|---|
+   | `<template>` | `{{ $t('common.search') }}`, `:label="$t('auth.email')"` |
+   | `<script>`, `.js` | `import { t } from '@/i18n'` 뒤 `t('auth.nameRequired')` |
+   | 값 넣기 | `t('nav.userName', { name })` |
+   | 개수 | `'{n} day \| {n} days'`로 적고 `t(key, 3)` |
+
+4. `npm run check:i18n`으로 빠진 문구가 없는지 확인합니다.
+
+알아 둘 것:
+
+- `<script>`에서 표의 열이나 탭처럼 문구가 든 목록은 `computed`로 감쌉니다. 그냥 상수로 두면 언어를 바꿔도 처음 문구가 남습니다. 메뉴처럼 바뀌지 않는 목록은 상수에 key만 적고 `<template>`에서 `$t(menu.label)`로 불러도 됩니다.
+- 물품 이름·설명·메모처럼 사람이 입력한 내용은 번역하지 않습니다.
+- 서버 오류는 한국어 화면에서 서버의 `message`를, 다른 언어에서 `error.<code>` 문구를 보여 줍니다. 서버에 `ErrorCode`를 더하면 네 파일의 `error`에도 넣습니다. 빠뜨리면 다른 언어에서도 서버의 한국어 문구가 나옵니다. `INVALID_INPUT`은 칸마다 다른 서버 문구가 다른 언어에서는 일반 안내 하나로 나오므로, 칸별 검사는 화면에서 먼저 합니다.
+- 이미 떠 있는 입력 오류와 완료 안내는 언어를 바꿔도 그대로이고, 다음에 누를 때 새 언어로 나옵니다.
 
 ## 공용 부품
 
@@ -102,7 +134,7 @@ npm run dev
 | `FormField` | 라벨·오류 문구와 입력칸 연결. 입력칸에 `v-bind="field"`와 `class="input"` |
 | `SearchBar`, `FilterChips` | 검색줄, 하나만 고르는 버튼 줄 |
 | `PageHeader`, `StatCard`, `NoticeBox`, `InfoList` | 제목, 숫자 카드, 안내 상자, 이름과 값 목록 |
-| `DisplaySettings` | 화면 설정 메뉴(테마). 레이아웃 세 개에 들어 있어 화면에서는 넣지 않음 |
+| `DisplaySettings` | 화면 설정 메뉴(언어·테마). 레이아웃 세 개에 들어 있어 화면에서는 넣지 않음 |
 
 `main.css`의 `.card`, `.stack`(세로 간격), `.actions`(오른쪽 버튼 줄), `.grid-3`도 그대로 쓸 수 있습니다. 색은 같은 파일 위쪽 변수를 씁니다.
 

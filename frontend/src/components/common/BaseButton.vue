@@ -25,7 +25,7 @@ defineProps({
     :disabled="disabled || loading"
     :aria-busy="loading"
   >
-    <template v-if="loading">처리 중…</template>
+    <template v-if="loading">{{ $t('common.processing') }}</template>
     <slot v-else />
   </button>
 </template>

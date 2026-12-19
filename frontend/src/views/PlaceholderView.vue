@@ -9,7 +9,7 @@ const route = useRoute()
 
 <template>
   <div class="stack">
-    <PageHeader :title="route.meta.title" />
-    <NoticeBox>준비 중인 화면입니다.</NoticeBox>
+    <PageHeader :title="$t(route.meta.title)" />
+    <NoticeBox>{{ $t('placeholder') }}</NoticeBox>
   </div>
 </template>

@@ -4,7 +4,7 @@
       <rect width="34" height="34" rx="8" />
       <path d="M12 11v12h10V11M12 17h10" fill="none" stroke="currentColor" stroke-width="2.6" />
     </svg>
-    빌림
+    {{ $t('app.name') }}
   </span>
 </template>
 

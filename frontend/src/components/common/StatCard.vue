@@ -3,7 +3,7 @@
 defineProps({
   label: { type: String, required: true },
   value: { type: Number, default: null }, // 아직 모르면 '-'
-  unit: { type: String, default: '건' },
+  unit: { type: String, default: null }, // 비우면 '건'
   tinted: Boolean, // 연한 초록 배경(S03, S08)
 })
 </script>
@@ -12,7 +12,7 @@ defineProps({
   <div class="stat" :class="{ tinted }">
     <p class="label">{{ label }}</p>
     <p>
-      <strong>{{ value ?? '-' }}</strong> <span class="unit">{{ unit }}</span>
+      <strong>{{ value ?? '-' }}</strong> <span class="unit">{{ unit ?? $t('common.caseUnit') }}</span>
     </p>
   </div>
 </template>

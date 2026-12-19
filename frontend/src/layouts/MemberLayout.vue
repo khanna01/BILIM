@@ -8,16 +8,16 @@ const auth = useAuthStore()
 const route = useRoute()
 
 const menus = [
-  { path: '/items', label: '물품 목록' },
-  { path: '/rentals', label: '내 대여' },
-  { path: '/me', label: '내 정보' },
+  { path: '/items', label: 'page.items' },
+  { path: '/rentals', label: 'page.rentals' },
+  { path: '/me', label: 'page.myInfo' },
 ]
 </script>
 
 <template>
   <header class="topbar">
     <RouterLink to="/items"><AppLogo /></RouterLink>
-    <nav aria-label="주요 메뉴">
+    <nav :aria-label="$t('nav.member')">
       <!-- 상세 화면(/items/3)에서도 메뉴가 켜져 있도록 경로 앞부분으로 판단한다 -->
       <RouterLink
         v-for="menu in menus"
@@ -25,10 +25,10 @@ const menus = [
         :to="menu.path"
         :class="{ active: route.path.startsWith(menu.path) }"
       >
-        {{ menu.label }}
+        {{ $t(menu.label) }}
       </RouterLink>
     </nav>
-    <span v-if="auth.user" class="user muted">{{ auth.user.name }} 님</span>
+    <span v-if="auth.user" class="user muted">{{ $t('nav.userName', { name: auth.user.name }) }}</span>
     <DisplaySettings />
   </header>
   <main class="content">

@@ -14,9 +14,9 @@ function retry() {
 
 <template>
   <main class="message" role="alert">
-    <h1>서버에 연결할 수 없습니다</h1>
-    <p class="muted">잠시 후 다시 시도해 주세요. 로그인 상태는 그대로 유지됩니다.</p>
-    <BaseButton variant="primary" @click="retry">다시 시도</BaseButton>
+    <h1>{{ $t('serverError.title') }}</h1>
+    <p class="muted">{{ $t('serverError.description') }}</p>
+    <BaseButton variant="primary" @click="retry">{{ $t('common.retry') }}</BaseButton>
   </main>
 </template>
 

@@ -6,7 +6,7 @@ defineProps({
   loading: Boolean,
   error: { type: Object, default: null }, // useAsync의 error
   empty: Boolean,
-  emptyText: { type: String, default: '표시할 내용이 없습니다.' },
+  emptyText: { type: String, default: '' }, // 비우면 기본 문구
 })
 defineEmits(['retry'])
 </script>
@@ -14,14 +14,14 @@ defineEmits(['retry'])
 <template>
   <div v-if="loading" class="state" role="status">
     <span class="spinner" aria-hidden="true"></span>
-    불러오는 중입니다.
+    {{ $t('common.loading') }}
   </div>
   <div v-else-if="error" class="state" role="alert">
     <p>{{ error.message }}</p>
-    <BaseButton size="sm" @click="$emit('retry')">다시 시도</BaseButton>
+    <BaseButton size="sm" @click="$emit('retry')">{{ $t('common.retry') }}</BaseButton>
   </div>
   <div v-else-if="empty" class="state" role="status">
-    <p>{{ emptyText }}</p>
+    <p>{{ emptyText || $t('common.empty') }}</p>
     <slot name="empty-action" />
   </div>
   <slot v-else />
