@@ -1,3 +1,4 @@
+import { STATUS } from '@/constants/status'
 import { oneOf, toPageNumber } from '@/utils/query'
 
 // 관리자 화면 경로. 화면은 src/views/admin/ 에 만들고 PlaceholderView 자리를 바꾼다.
@@ -15,17 +16,28 @@ export default {
       component: () => import('@/views/admin/DashboardView.vue'),
       meta: { title: '관리 현황' },
     },
-    { path: 'items', name: 'admin-items', component: PlaceholderView, meta: { title: '물품 관리' } },
+    {
+      path: 'items',
+      name: 'admin-items',
+      component: () => import('@/views/admin/ItemListView.vue'),
+      props: ({ query }) => ({
+        keyword: String(query.keyword ?? ''),
+        status: oneOf(query.status, Object.keys(STATUS.item)),
+        page: toPageNumber(query.page),
+      }),
+      meta: { title: '물품 관리' },
+    },
     {
       path: 'items/new',
       name: 'admin-item-new',
-      component: PlaceholderView,
+      component: () => import('@/views/admin/ItemCreateView.vue'),
       meta: { title: '물품 등록' },
     },
     {
       path: 'items/:id(\\d+)',
       name: 'admin-item-detail',
-      component: PlaceholderView,
+      component: () => import('@/views/admin/ItemDetailView.vue'),
+      props: ({ params, query }) => ({ id: params.id, created: String(query.created ?? '') }),
       meta: { title: '물품 상세·수정' },
     },
     {
