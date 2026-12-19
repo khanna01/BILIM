@@ -9,6 +9,7 @@ import com.ssafy.bilim.member.domain.Member;
 import com.ssafy.bilim.member.mapper.MemberMapper;
 import com.ssafy.bilim.rental.domain.Rental;
 import com.ssafy.bilim.rental.dto.CreateRentalRequest;
+import com.ssafy.bilim.rental.dto.CreateRentalResponse;
 import com.ssafy.bilim.rental.mapper.RentalMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -29,7 +30,7 @@ public class RentalService {
     private final ItemMapper itemMapper;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void createRental(Long memberId, CreateRentalRequest request) {
+    public CreateRentalResponse createRental(Long memberId, CreateRentalRequest request) {
         // 1. 회원 잠금 조회
         Member member = memberMapper.findByIdForUpdate(memberId);
 
@@ -93,5 +94,7 @@ public class RentalService {
         if (historyResult != 1) {
             throw new IllegalStateException("물품 상태 변경 이력 저장에 실패했습니다.");
         }
+
+        return new CreateRentalResponse(rental.getId());
     }
 }

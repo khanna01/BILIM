@@ -92,13 +92,14 @@ class RentalMySqlTest {
 
     @Test
     void savesSnapshotsAndLinkedHistory() {
-        service.createRental(1L, fixture(1));
+        var response = service.createRental(1L, fixture(1));
         checkCounts(1, 1);
         db.queryForObject("""
                 SELECT r.*, h.actor_id, h.from_status, h.to_status
                 FROM rentals r JOIN item_status_history h ON h.rental_id=r.id AND h.item_id=r.item_id
                 WHERE r.item_id=1
                 """, (row, index) -> {
+            assertEquals(row.getLong("id"), response.rentalId());
             assertEquals(1L, row.getLong("member_id"));
             assertEquals(1L, row.getLong("actor_id"));
             assertEquals("AVAILABLE", row.getString("from_status"));
