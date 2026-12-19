@@ -22,7 +22,7 @@ export default {
     close: '닫기',
     cancel: '취소',
     save: '저장',
-    list: '목록',
+    backToList: '목록',
     all: '전체',
     search: '검색',
     keyword: '검색어',

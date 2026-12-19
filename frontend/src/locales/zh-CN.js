@@ -19,7 +19,7 @@ export default {
     close: '关闭',
     cancel: '取消',
     save: '保存',
-    list: '返回列表',
+    backToList: '返回列表',
     all: '全部',
     search: '搜索',
     keyword: '关键词',
@@ -157,7 +157,7 @@ export default {
 
   itemDetail: {
     description: '借用前请确认物品状态和说明。',
-    maxDays: '最长借用时间',
+    maxDays: '最长借用时长',
     guide: '物品说明',
     noGuide: '暂无说明。',
     notice: '提交归还申请后，管理员确认实物即完成归还。借用数量没有限制。',

@@ -19,7 +19,7 @@ export default {
     close: 'Close',
     cancel: 'Cancel',
     save: 'Save',
-    list: 'Back to list',
+    backToList: 'Back to list',
     all: 'All',
     search: 'Search',
     keyword: 'Keyword',
@@ -173,7 +173,7 @@ export default {
     suspended:
       'Your account is suspended, so you cannot borrow items. You can still browse items and request returns.',
     overdue:
-      'You have an overdue item, so you cannot borrow another one. Check My loans and return it.',
+      'You have an overdue item, so you cannot borrow items. Check My loans and return it.',
     active: 'Your account is in good standing.',
     toRentals: 'View my loans',
     edit: 'Edit my account',
