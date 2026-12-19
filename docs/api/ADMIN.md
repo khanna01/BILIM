@@ -40,7 +40,7 @@ GET /api/v1/admin/rentals?keyword=우산&progress=UNRETURNED&page=1&size=20
     "rentalId": 9, "memberId": 7, "memberName": "김회원",
     "itemId": 5, "itemName": "우산", "managementCode": "A5",
     "rentedAt": "2026-12-17T01:00:00", "dueAt": "2026-12-18T01:00:00", "returnedAt": null,
-    "returnPending": false, "overdue": true
+    "returnPending": false, "overdue": true, "returnedLate": false
   }],
   "page": 1, "size": 20, "total": 1
 }
@@ -49,6 +49,7 @@ GET /api/v1/admin/rentals?keyword=우산&progress=UNRETURNED&page=1&size=20
 - `returnedAt`이 null이면 미반납입니다.
 - `returnPending`은 관리자 확인을 기다리는 반납 신청이 있다는 뜻입니다.
 - `overdue`는 [트랜잭션 규칙](../database/TRANSACTIONS.md)의 현재 연체이며 신규 대여 제한과 같은 SQL 조건을 사용합니다. 기한 내 신청은 연체가 아니고, 늦은 신청은 관리자가 완료할 때까지 연체입니다. 이미 완료된 대여는 늦게 반납했어도 `false`입니다.
+- `returnedLate`는 완료된 대여의 과거 지연 반납입니다. 관리자 완료 시각이 아니라 반납 신청 시각이 기한보다 늦었는지로 판단합니다.
 - `returnPending`과 `overdue`는 동시에 `true`일 수 있습니다.
 
 ## 관리 현황

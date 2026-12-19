@@ -46,7 +46,8 @@
                    WHERE p.rental_id = r.id
                    AND p.status = 'PENDING'
                ) AS return_pending,
-               (<include refid="com.ssafy.bilim.rental.mapper.RentalMapper.currentOverdue"/>) AS overdue
+               (<include refid="com.ssafy.bilim.rental.mapper.RentalMapper.currentOverdue"/>) AS overdue,
+               (r.returned_at IS NOT NULL AND r.return_effective_at &gt; r.due_at) AS returned_late
         <include refid="rentalSearch"/>
         ORDER BY r.rented_at DESC, r.id DESC
         LIMIT #{page.size} OFFSET #{page.offset}

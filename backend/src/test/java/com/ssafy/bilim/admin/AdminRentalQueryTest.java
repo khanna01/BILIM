@@ -149,6 +149,24 @@ class AdminRentalQueryTest {
         assertEquals(overdue, rental.overdue(), rental.itemName());
     }
 
+    // 지연 반납은 관리자 완료 시각이 아니라 신청 시각으로 판단한다.
+    @Test
+    void marksPastLateReturnByRequestTime() {
+        long late = data.rental(memberId, "늦은 신청", now.minusHours(2));
+        data.complete(late, now.minusHours(1));
+        long sameTime = data.rental(memberId, "기한과 같은 신청", now.minusHours(2));
+        data.complete(sameTime, now.minusHours(2));
+        long onTime = data.rental(memberId, "기한 내 신청, 늦은 확인", now.minusHours(2));
+        data.complete(onTime, now.minusHours(3));
+        long overdue = data.rental(memberId, "현재 연체", now.minusHours(2));
+
+        assertTrue(only(late).returnedLate());
+        assertFalse(only(sameTime).returnedLate());
+        assertFalse(only(onTime).returnedLate());
+        assertFalse(only(overdue).returnedLate());
+        assertTrue(only(overdue).overdue());
+    }
+
     @Test
     void overdueFlagMatchesRentalRestriction() {
         data.rental(memberId, "연체", now.minusHours(1));
