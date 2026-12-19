@@ -3,6 +3,15 @@
 export default {
   app: { name: '빌림' },
   language: { label: '화면 언어', auto: '자동 (기기 설정)' },
+  // 화면 설정 메뉴(DisplaySettings.vue)
+  display: {
+    title: '화면 설정',
+    theme: '테마',
+    auto: '자동',
+    light: '라이트',
+    dark: '다크',
+    autoHint: '자동은 기기 설정을 따릅니다.',
+  },
 
   // 여러 화면이 함께 쓰는 말
   common: {

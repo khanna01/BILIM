@@ -64,12 +64,12 @@ button:hover:not(:disabled, .current) {
 }
 
 button:disabled {
-  color: #9aa7ae;
+  color: var(--color-disabled);
   cursor: not-allowed;
 }
 
 .current {
   background: var(--color-navy);
-  color: #fff;
+  color: var(--color-on-accent);
 }
 </style>
