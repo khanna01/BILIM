@@ -1,5 +1,7 @@
 package com.ssafy.bilim.rental;
 
+import com.ssafy.bilim.admin.dto.RentalProgress;
+import com.ssafy.bilim.global.dto.PageQuery;
 import com.ssafy.bilim.global.exception.GlobalExceptionHandler;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.member.domain.MemberRole;
@@ -64,9 +66,25 @@ class ReturnControllerTest {
     }
 
     @Test
+    void readsOnlyAuthenticatedMemberEvenWithAnotherIdInQuery() throws Exception {
+        mvc.perform(get("/api/v1/rentals?memberId=99")).andExpect(status().isOk());
+        verify(queries).memberRentals(7L, RentalProgress.UNRETURNED, new PageQuery(1, 10));
+        mvc.perform(get("/api/v1/rentals/summary?memberId=99")).andExpect(status().isOk());
+        verify(queries).memberSummary(7L);
+    }
+
+    @Test
+    void rejectsInvalidFilters() throws Exception {
+        for (String param : List.of("page=0", "size=101", "progress=UNKNOWN")) {
+            mvc.perform(get("/api/v1/rentals?" + param)).andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(queries);
+    }
+
+    @Test
     void memberResponseOmitsAdminNotes() throws Exception {
         when(queries.memberDetail(7L, 3L)).thenReturn(new RentalDetailResponse(
-                3L, 5L, "우산", "A5", 3, null, null, null, null, List.of()));
+                3L, 5L, "우산", "A5", 3, null, null, null, null, List.of(), false, false, false));
         mvc.perform(get("/api/v1/rentals/3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.managementCode").value("A5"))

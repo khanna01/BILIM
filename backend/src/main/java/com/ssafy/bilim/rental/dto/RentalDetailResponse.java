@@ -6,4 +6,5 @@ import java.util.List;
 public record RentalDetailResponse(Long rentalId, Long itemId, String itemName, String managementCode,
                                    int rentalDays, LocalDateTime rentedAt, LocalDateTime dueAt,
                                    LocalDateTime returnEffectiveAt, LocalDateTime returnedAt,
-                                   List<ReturnHistoryResponse> returnHistory) {}
+                                   List<ReturnHistoryResponse> returnHistory, boolean returnPending,
+                                   boolean overdue, boolean returnedLate) {}
