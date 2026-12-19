@@ -1,6 +1,6 @@
 # 물품 API
 
-물품 한 건은 실물 한 개입니다. 모든 요청에 `Authorization: Bearer <accessToken>`이 필요합니다([토큰 전달](AUTH.md), [권한 규칙](ACCESS_CONTROL.md)).
+물품 한 건은 실물 한 개입니다. 사진 파일 조회를 뺀 모든 요청에 `Authorization: Bearer <accessToken>`이 필요합니다([토큰 전달](AUTH.md), [권한 규칙](ACCESS_CONTROL.md)).
 요청·응답 필드는 서버를 켠 뒤 `/swagger-ui.html`에서도 볼 수 있습니다.
 
 | 권한 | 요청 | 설명 | 성공 |
@@ -13,6 +13,10 @@
 | 관리자 | `PUT /api/v1/admin/items/{id}` | 이름·분류명·설명 수정 | 200 |
 | 관리자 | `PATCH /api/v1/admin/items/{id}/status` | 수리·분실 상태 변경 | 200 |
 | 관리자 | `POST /api/v1/admin/items/{id}/dispose` | 폐기 | 200 |
+| 관리자 | `POST /api/v1/admin/items/{id}/images` | 사진 추가 | 201 |
+| 관리자 | `PUT /api/v1/admin/items/{id}/images/{imageId}` | 사진 교체 | 200 |
+| 관리자 | `DELETE /api/v1/admin/items/{id}/images/{imageId}` | 사진 삭제 | 204 |
+| 로그인 없이 | `GET /api/v1/item-images/{파일 이름}` | 사진 파일 | 200 |
 
 상태 값은 `AVAILABLE`(대여 가능), `RENTED`(대여 중), `REPAIR`(수리 중), `LOST`(분실), `DISPOSED`(폐기)입니다.
 
@@ -23,11 +27,13 @@
 ```json
 {
   "id": 3, "name": "전동드릴", "categoryName": "공구", "description": "18V 충전식",
-  "managementCode": "DR-01", "status": "AVAILABLE"
+  "managementCode": "DR-01", "status": "AVAILABLE",
+  "images": [{"id": 8, "position": 1, "url": "/api/v1/item-images/5f0c6f0e-6a53-4c0e-9d0b-0f2f7f1f3a11.jpg"}]
 }
 ```
 
 `categoryName`이 `null`이면 화면에 「미분류」로 표시합니다.
+`images`는 `position` 오름차순이고 첫 번째가 대표 사진입니다. 사진이 없으면 빈 배열이며 화면에서 기본 이미지를 보여 줍니다.
 
 ## 목록 검색
 
@@ -81,16 +87,57 @@
 `reason`은 필수이고 1,000자 이하입니다.
 `AVAILABLE`·`REPAIR`·`LOST`에서 `DISPOSED`로 바꿉니다. 되돌릴 수 없으며, 반납하지 않은 대여나 대기 중인 대여 요청이 있으면 거절합니다.
 
+## 사진
+
+물품을 먼저 등록한 뒤 받은 `id`로 사진을 추가합니다. 요청은 JSON이 아니라 `multipart/form-data`입니다.
+
+| 동작 | 파트 이름 | 응답 |
+|---|---|---|
+| 추가 | `files` (1~5장) | 그 물품의 전체 사진 배열 |
+| 교체 | `file` (1장) | 교체된 사진 |
+| 삭제 | 없음 | 본문 없음 |
+
+```js
+const form = new FormData()
+for (const file of selectedFiles) form.append('files', file)
+await api.post(`/api/v1/admin/items/${id}/images`, form)
+```
+
+- JPG·PNG만, 한 장에 5MB(5,242,880바이트)까지, 물품마다 5장까지 올릴 수 있습니다. 확장자가 아니라 파일 내용으로 확인합니다.
+- 여러 장 중 하나라도 거절되면 한 장도 저장하지 않습니다.
+- 새 사진은 빈 자리 중 가장 앞 번호에 들어갑니다. 1번을 지우고 새로 올리면 새 사진이 대표가 됩니다. 순서를 유지하며 바꾸려면 교체를 씁니다.
+- 교체하면 `position`과 `id`는 그대로이고 `url`이 바뀝니다.
+
+`url`은 서버 주소를 뺀 경로입니다. 화면에서는 API 서버 주소를 앞에 붙여 `<img src>`에 넣습니다. 토큰을 자동으로 붙이는 axios로 받으면 토큰이 만료됐을 때 401이 날 수 있습니다. `<img>`는 토큰을 보낼 수 없으므로 이 경로만 로그인 없이 열립니다. 파일 이름이 추측할 수 없는 UUID라 목록에서 주소를 받은 사람만 열 수 있지만, 주소를 알면 분실·폐기 물품의 사진도 열립니다.
+### 저장되는 파일
+
+원본이 아니라 서버가 새로 만든 파일을 저장합니다.
+
+- 촬영 위치·시각·기종 같은 정보(EXIF)는 남지 않습니다.
+- 세로로 찍은 휴대폰 사진은 똑바로 세워 저장합니다.
+- 긴 변이 2,000화소를 넘으면 2,000화소로 줄입니다. 형식(JPG·PNG)과 PNG의 투명한 부분은 유지합니다.
+- 5MB 제한은 올린 파일과 새로 만든 파일에 모두 적용합니다. 사진을 PNG로 저장한 파일은 새로 만들면서 커져, 5MB보다 작아도 거절될 수 있으니 JPG로 올립니다.
+- JPG는 다시 압축하므로 화질이 조금 낮아집니다.
+
+### 서버 설정
+
+사진은 `UPLOAD_DIR` 폴더(기본값은 실행 위치의 `uploads`)에 저장합니다. 배포할 때는 서버를 새로 올려도 지워지지 않는 절대 경로로 지정하고, DB와 함께 백업합니다.
+앞단에 nginx를 두면 `client_max_body_size`를 26MB 이상으로 올려야 합니다(기본값 1MB).
+
 ## 오류
 
 | HTTP | 코드 | 원인 |
 |---|---|---|
-| 400 | `INVALID_INPUT` | 필수값 누락, 길이 초과, 없는 상태 값 |
+| 400 | `INVALID_INPUT` | 필수값 누락, 길이 초과, 없는 상태 값, 사진 파트 누락 |
 | 400 | `INVALID_ITEM_STATUS` | 등록할 수 없는 초기 상태 |
+| 400 | `INVALID_ITEM_IMAGE` | JPG·PNG로 열 수 없는 파일, 2,500만 화소 초과, 인쇄용(CMYK) JPG |
 | 401 | [인증 오류](AUTH.md) | 토큰 누락·만료 |
 | 403 | `FORBIDDEN` | 회원이 관리자 API 호출 |
 | 404 | `ITEM_NOT_FOUND` | 없는 물품, 또는 회원에게 숨긴 물품 |
+| 404 | `ITEM_IMAGE_NOT_FOUND` | 없는 사진, 또는 다른 물품의 사진 |
 | 409 | `DUPLICATE_MANAGEMENT_CODE` | 이미 있는 관리번호 |
 | 409 | `ITEM_STATUS_NOT_CHANGEABLE` | 허용되지 않은 상태 변경 |
 | 409 | `ACTIVE_RENTAL_EXISTS` | 상태를 바꾸려는 물품에 반납하지 않은 대여가 있음 |
 | 409 | `ITEM_NOT_DISPOSABLE`, `ITEM_IN_USE` | 폐기할 수 없는 상태이거나 진행 중인 대여·대기 요청이 있음 |
+| 409 | `ITEM_IMAGE_LIMIT_EXCEEDED` | 사진이 5장을 넘게 됨 |
+| 413 | `ITEM_IMAGE_TOO_LARGE` | 사진 한 장(올린 파일 또는 저장할 파일)이 5MB를 넘거나 요청 전체가 26MB를 넘음 |
