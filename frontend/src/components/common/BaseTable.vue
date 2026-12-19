@@ -1,0 +1,105 @@
+<script setup>
+// 열 정의와 데이터를 받아 표를 그린다. 칸 모양을 바꾸려면 #cell-열이름 슬롯을 쓴다.
+//   <BaseTable :columns="[{ key: 'name', label: '물품' }]" :rows="items">
+//     <template #cell-name="{ row }"><b>{{ row.name }}</b></template>
+//   </BaseTable>
+// 좁은 화면에서 display를 바꾸면 스크린리더가 표로 읽지 못해 role을 직접 적는다.
+defineProps({
+  columns: { type: Array, required: true }, // [{ key, label, width? }]
+  rows: { type: Array, required: true },
+  rowKey: { type: String, default: 'id' },
+})
+</script>
+
+<template>
+  <table class="table" role="table">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th
+          v-for="column in columns"
+          :key="column.key"
+          scope="col"
+          role="columnheader"
+          :style="{ width: column.width }"
+        >
+          {{ column.label }}
+        </th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      <tr v-for="row in rows" :key="row[rowKey]" role="row">
+        <td v-for="column in columns" :key="column.key" :data-label="column.label" role="cell">
+          <div>
+            <slot :name="`cell-${column.key}`" :row="row">{{ row[column.key] ?? '-' }}</slot>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</template>
+
+<style scoped>
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: #f5f8fa;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* 좁은 화면에서는 한 줄을 카드 한 장으로 바꾸고, 열 이름을 칸 왼쪽에 붙인다. */
+@media (max-width: 720px) {
+  .table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tr {
+    margin-bottom: 12px;
+    padding: 8px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  td {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 7px 0;
+    border: 0;
+  }
+
+  td::before {
+    content: attr(data-label);
+    flex: 0 0 88px;
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  td > div {
+    min-width: 0;
+  }
+}
+</style>

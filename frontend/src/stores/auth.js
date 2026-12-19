@@ -1,0 +1,55 @@
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
+import * as authApi from '@/api/auth'
+import { fetchMe } from '@/api/members'
+import { clearTokens, loadTokens, saveTokens } from '@/api/tokenStorage'
+
+// 로그인한 사람이 누구인지 보관한다. 토큰 자체는 api 폴더가 다룬다.
+export const useAuthStore = defineStore('auth', () => {
+  const user = ref(null)
+  const isLoggedIn = computed(() => user.value !== null)
+  const isAdmin = computed(() => user.value?.role === 'ADMIN')
+
+  async function login({ email, password }) {
+    const tokens = await authApi.login({ email, password })
+    saveTokens({ ...tokens, email })
+    try {
+      await loadUser()
+    } catch (error) {
+      clearTokens()
+      throw error
+    }
+  }
+
+  // 새로고침하면 메모리의 user가 비므로, 토큰이 남아 있으면 다시 조회한다.
+  async function restore() {
+    if (!user.value && loadTokens()) {
+      await loadUser()
+    }
+  }
+
+  // 역할을 모르면 보낼 화면을 정할 수 없어 화면 이동이 끝없이 반복되므로 오류로 처리한다.
+  async function loadUser() {
+    const me = await fetchMe()
+    if (me.role !== 'MEMBER' && me.role !== 'ADMIN') {
+      throw new Error(`알 수 없는 역할: ${me.role}`)
+    }
+    user.value = me
+  }
+
+  async function logout() {
+    try {
+      await authApi.logout()
+    } catch {
+      // 서버에 닿지 못해도 이 브라우저에서는 로그아웃한다.
+    }
+    clear()
+  }
+
+  function clear() {
+    clearTokens()
+    user.value = null
+  }
+
+  return { user, isLoggedIn, isAdmin, login, restore, logout, clear }
+})

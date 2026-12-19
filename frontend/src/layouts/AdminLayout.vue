@@ -1,0 +1,164 @@
+<script setup>
+import { ref } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import AppLogo from '@/components/common/AppLogo.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+const loggingOut = ref(false)
+
+const menus = [
+  { path: '/admin', label: '관리 현황' },
+  { path: '/admin/items', label: '물품 관리' },
+  { path: '/admin/rentals', label: '대여 관리' },
+  { path: '/admin/returns', label: '반납 신청' },
+  { path: '/admin/overdue', label: '연체 관리' },
+  { path: '/admin/members', label: '회원 관리' },
+]
+
+// 관리 현황(/admin)은 모든 관리자 경로의 앞부분이라 정확히 같을 때만 켠다.
+function isActive(path) {
+  return path === '/admin' ? route.path === path : route.path.startsWith(path)
+}
+
+async function logout() {
+  loggingOut.value = true
+  await auth.logout()
+  router.push({ name: 'login' })
+}
+</script>
+
+<template>
+  <header class="topbar">
+    <RouterLink to="/admin"><AppLogo /></RouterLink>
+    <span class="role">관리자</span>
+    <span v-if="auth.user" class="user muted">{{ auth.user.name }}</span>
+    <BaseButton :loading="loggingOut" @click="logout">로그아웃</BaseButton>
+  </header>
+  <div class="workspace">
+    <nav aria-label="관리 메뉴">
+      <p class="muted">WORKSPACE</p>
+      <RouterLink
+        v-for="menu in menus"
+        :key="menu.path"
+        :to="menu.path"
+        :class="{ active: isActive(menu.path) }"
+      >
+        {{ menu.label }}
+      </RouterLink>
+    </nav>
+    <main>
+      <RouterView />
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.role {
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  background: #e9eef1;
+  color: #4a5c66;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.user {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+  min-height: calc(100vh - 85px);
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 12px;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface-soft);
+}
+
+nav p {
+  padding: 0 14px 8px;
+  font-size: 12px;
+}
+
+nav a {
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+nav a:hover {
+  background: var(--color-chip);
+}
+
+nav a.active {
+  background: var(--color-primary-soft);
+  color: #0d5c50;
+  font-weight: 700;
+}
+
+main {
+  width: 100%;
+  max-width: 1200px;
+  padding: 34px 32px 56px;
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    gap: 10px;
+    min-height: 64px;
+    padding: 10px 16px;
+  }
+
+  .workspace {
+    display: block;
+  }
+
+  /* 메뉴를 위로 올리고 한 줄에 세 개씩 놓는다 */
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  nav a {
+    padding: 8px 4px;
+    text-align: center;
+  }
+
+  nav p {
+    display: none;
+  }
+
+  main {
+    padding: 24px 16px 40px;
+  }
+}
+</style>
