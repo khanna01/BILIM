@@ -212,7 +212,8 @@ export default {
   placeholder: '준비 중인 화면입니다.',
   leaveConfirm: '저장하지 않은 내용이 있습니다. 나갈까요?',
 
-  // 서버 오류 code별 문구(백엔드 ErrorCode.java). 한국어 화면은 서버가 보낸 message를 먼저 쓴다(src/api/errors.js).
+  // 오류 code별 문구. 앞의 둘은 화면에서 붙이는 code이고 나머지는 백엔드 ErrorCode.java와 같다.
+  // 한국어 화면은 서버가 보낸 message를 먼저 쓴다(src/api/errors.js).
   error: {
     UNKNOWN_ERROR: '요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.',
     NETWORK_ERROR: '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.',

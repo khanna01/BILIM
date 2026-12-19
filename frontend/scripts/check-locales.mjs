@@ -7,11 +7,12 @@ const root = new URL('../src/', import.meta.url)
 const problems = []
 
 // { a: { b: '문구' } } → { 'a.b': '문구' }
-function flatten(messages, prefix = '') {
-  return Object.entries(messages).reduce((result, [key, value]) => {
-    const path = prefix + key
-    return { ...result, ...(typeof value === 'object' ? flatten(value, `${path}.`) : { [path]: value }) }
-  }, {})
+function flatten(messages, prefix = '', result = {}) {
+  for (const [key, value] of Object.entries(messages)) {
+    if (typeof value === 'object') flatten(value, `${prefix}${key}.`, result)
+    else result[prefix + key] = value
+  }
+  return result
 }
 const placeholders = (text) => [...new Set(text.match(/\{\w+\}/g))].sort().join(' ')
 
@@ -33,12 +34,13 @@ for (const locale of LOCALES.slice(1)) {
   }
 }
 
-// t('key')와 메뉴·경로의 title·label에 적은 key를 본다. t(`status.${key}`)처럼 이어 붙인 것은 보지 못한다.
+// 코드에 적은 key가 있는지 본다. t(`status.${key}`)처럼 이어 붙인 것은 보지 못한다.
+const CALL = /\bt\(\s*'(\w+(?:\.\w+)*)'/g // t('nav.logout')
+const OPTION = /(?:title|label): '(\w+(?:\.\w+)+)'/g // 메뉴와 경로의 { label: 'page.items' }
 const files = readdirSync(root, { recursive: true }).filter((file) => /\.(vue|js)$/.test(file))
 for (const file of files.filter((file) => !file.startsWith('locales'))) {
   const code = readFileSync(new URL(file, root), 'utf8')
-  for (const [, called, inObject] of code.matchAll(/(?:\bt\(\s*'(\w+(?:\.\w+)*)'|(?:title|label): '(\w+(?:\.\w+)+)')/g)) {
-    const key = called ?? inObject
+  for (const [, key] of [...code.matchAll(CALL), ...code.matchAll(OPTION)]) {
     if (!(key in base)) problems.push(`${file}: '${key}' 문구가 없음`)
   }
 }

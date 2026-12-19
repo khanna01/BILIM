@@ -4,6 +4,7 @@ import { t } from '@/i18n'
 export const MEMBER_ITEM_STATUSES = ['AVAILABLE', 'RENTED', 'REPAIR']
 
 // label은 읽을 때마다 지금 화면 언어의 문구(src/locales/의 status)를 찾는다.
+// <script>에서 변수에 담아 두면 그때 언어로 굳으므로 computed 안에서 읽는다.
 const status = (key, tone) => ({
   tone,
   get label() {
