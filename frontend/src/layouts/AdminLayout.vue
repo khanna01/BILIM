@@ -1,11 +1,13 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppLogo from '@/components/common/AppLogo.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { useAdminCountsStore } from '@/stores/adminCounts'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
+const counts = useAdminCountsStore()
 const route = useRoute()
 const router = useRouter()
 const loggingOut = ref(false)
@@ -18,6 +20,9 @@ const menus = [
   { path: '/admin/overdue', label: '연체 관리' },
   { path: '/admin/members', label: '회원 관리' },
 ]
+
+// 다른 관리자나 회원이 바꿨을 수 있어 화면을 옮길 때마다 대기 건수를 새로 센다.
+watch(() => route.path, counts.refresh, { immediate: true })
 
 // 관리 현황(/admin)은 모든 관리자 경로의 앞부분이라 정확히 같을 때만 켠다.
 function isActive(path) {
@@ -48,6 +53,9 @@ async function logout() {
         :class="{ active: isActive(menu.path) }"
       >
         {{ menu.label }}
+        <span v-if="menu.path === '/admin/returns' && counts.pendingReturns" aria-label="대기 건수">
+          {{ counts.pendingReturns }}
+        </span>
       </RouterLink>
     </nav>
     <main>
