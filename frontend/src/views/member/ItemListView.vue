@@ -12,8 +12,9 @@ import ItemPicture from '@/components/item/ItemPicture.vue'
 import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalSummary from '@/components/rental/RentalSummary.vue'
 import { useAsync } from '@/composables/useAsync'
-import { CATEGORIES, UNCATEGORIZED } from '@/constants/categories'
+import { CATEGORIES, categoryLabel } from '@/constants/categories'
 import { MEMBER_ITEM_STATUSES, STATUS } from '@/constants/status'
+import { t } from '@/i18n'
 
 // 검색 조건은 주소(?keyword=…&status=…)에서 온다. memberRoutes.js가 props로 넘겨 준다.
 const props = defineProps({
@@ -24,14 +25,10 @@ const props = defineProps({
 })
 const router = useRouter()
 
-const statusOptions = MEMBER_ITEM_STATUSES.map((value) => ({
-  value,
-  label: STATUS.item[value].label,
-}))
-const categoryOptions = [
-  { value: '', label: '전체' },
-  ...CATEGORIES.map((name) => ({ value: name, label: name })),
-]
+const categoryOptions = computed(() => [
+  { value: '', label: t('common.all') },
+  ...CATEGORIES.map((name) => ({ value: name, label: categoryLabel(name) })),
+])
 
 const { data, loading, error, run } = useAsync(fetchItems)
 
@@ -70,40 +67,40 @@ function changeFilter(changes = {}) {
 
 const hasFilter = computed(() => Boolean(props.keyword || props.status || props.category))
 const emptyText = computed(() => {
-  if (data.value?.total > 0) return '이 쪽에는 물품이 없습니다.' // 마지막 쪽을 넘은 주소
-  return hasFilter.value ? '조건에 맞는 물품이 없습니다.' : '등록된 물품이 없습니다.'
+  if (data.value?.total > 0) return t('item.emptyPage') // 마지막 쪽을 넘은 주소
+  return hasFilter.value ? t('item.emptyFiltered') : t('item.emptyAll')
 })
 </script>
 
 <template>
   <div class="stack">
     <PageHeader
-      title="필요한 물품을 찾아보세요"
-      description="우리 공간의 물품을 함께 사용하고, 정해진 시간에 돌려주세요."
+      :title="$t('itemList.title')"
+      :description="$t('itemList.description')"
     />
     <ExampleDataNotice />
     <RentalSummary tinted />
 
     <SearchBar
       v-model="keywordInput"
-      placeholder="물품명"
+      :placeholder="$t('itemList.keyword')"
       @search="changeFilter()"
     >
       <select
         class="input"
-        aria-label="대여 상태"
+        :aria-label="$t('itemList.status')"
         :value="status"
         @change="changeFilter({ status: $event.target.value })"
       >
-        <option value="">전체</option>
-        <option v-for="option in statusOptions" :key="option.value" :value="option.value">
-          {{ option.label }}
+        <option value="">{{ $t('common.all') }}</option>
+        <option v-for="value in MEMBER_ITEM_STATUSES" :key="value" :value="value">
+          {{ STATUS.item[value].label }}
         </option>
       </select>
     </SearchBar>
 
     <FilterChips
-      label="분류"
+      :label="$t('item.category')"
       :model-value="category"
       :options="categoryOptions"
       @update:model-value="changeFilter({ category: $event })"
@@ -117,7 +114,7 @@ const emptyText = computed(() => {
       @retry="load"
     >
       <template v-if="hasFilter" #empty-action>
-        <BaseButton size="sm" :to="{ name: 'items' }">조건 지우기</BaseButton>
+        <BaseButton size="sm" :to="{ name: 'items' }">{{ $t('itemList.clearFilter') }}</BaseButton>
       </template>
       <ul class="items">
         <li v-for="item in data?.items" :key="item.id">
@@ -125,14 +122,14 @@ const emptyText = computed(() => {
           <div class="body">
             <h2>{{ item.name }}</h2>
             <p class="muted">{{ item.managementCode }}</p>
-            <p class="category muted">{{ item.categoryName ?? UNCATEGORIZED }}</p>
+            <p class="category muted">{{ categoryLabel(item.categoryName) }}</p>
             <BaseButton
               class="detail-link"
               block
               :to="{ name: 'item-detail', params: { id: item.id } }"
-              :aria-label="`${item.name} 상세 보기`"
+              :aria-label="$t('itemList.detailOf', { name: item.name })"
             >
-              상세 보기
+              {{ $t('itemList.detail') }}
             </BaseButton>
           </div>
         </li>

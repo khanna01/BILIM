@@ -11,7 +11,7 @@ import ItemPicture from '@/components/item/ItemPicture.vue'
 import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalForm from '@/components/rental/RentalForm.vue'
 import { useAsync } from '@/composables/useAsync'
-import { UNCATEGORIZED } from '@/constants/categories'
+import { categoryLabel } from '@/constants/categories'
 
 const props = defineProps({
   id: { type: String, required: true }, // 주소의 /items/:id
@@ -27,9 +27,9 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 
 <template>
   <div class="stack">
-    <PageHeader title="물품 상세" description="대여 전 물품 상태와 안내를 확인해 주세요.">
-      <BaseButton v-if="cameFromList" @click="$router.back()">목록</BaseButton>
-      <BaseButton v-else :to="{ name: 'items' }">목록</BaseButton>
+    <PageHeader :title="$t('page.itemDetail')" :description="$t('itemDetail.description')">
+      <BaseButton v-if="cameFromList" @click="$router.back()">{{ $t('common.backToList') }}</BaseButton>
+      <BaseButton v-else :to="{ name: 'items' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
     <ExampleDataNotice />
 
@@ -42,21 +42,19 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
             <h2>{{ item.name }}</h2>
             <InfoList
               :items="[
-                { label: '관리번호', value: item.managementCode },
-                { label: '분류', value: item.categoryName ?? UNCATEGORIZED },
-                { label: '최대 대여 기간', value: '7일' },
+                { label: $t('item.managementCode'), value: item.managementCode },
+                { label: $t('item.category'), value: categoryLabel(item.categoryName) },
+                { label: $t('itemDetail.maxDays'), value: $t('unit.days', 7) },
               ]"
             />
             <RentalForm :item="item" />
           </div>
         </div>
         <section class="card">
-          <h3>물품 안내</h3>
-          <p class="description muted">{{ item.description || '등록된 안내가 없습니다.' }}</p>
+          <h3>{{ $t('itemDetail.guide') }}</h3>
+          <p class="description muted">{{ item.description || $t('itemDetail.noGuide') }}</p>
         </section>
-        <NoticeBox>
-          반납 신청 후 관리자가 실물을 확인하면 반납이 완료됩니다. 대여 개수 제한은 없습니다.
-        </NoticeBox>
+        <NoticeBox>{{ $t('itemDetail.notice') }}</NoticeBox>
       </div>
     </AsyncState>
   </div>

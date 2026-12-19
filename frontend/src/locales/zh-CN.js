@@ -17,6 +17,10 @@ export default {
     retry: '重试',
     processing: '处理中…',
     close: '关闭',
+    cancel: '取消',
+    save: '保存',
+    backToList: '返回列表',
+    all: '全部',
     search: '搜索',
     keyword: '关键词',
     pagination: '分页',
@@ -119,6 +123,81 @@ export default {
     description: '注册账号即可借用物品。',
     submit: '注册',
     toLogin: '已有账号？登录',
+  },
+
+  category: {
+    camera: '相机',
+    laptop: '笔记本电脑',
+    filming: '拍摄器材',
+    audio: '音频设备',
+    etc: '其他',
+    none: '未分类',
+  },
+
+  unit: { days: '{n}天' },
+
+  item: {
+    managementCode: '物品编号',
+    category: '分类',
+    photoAlt: '{name}的照片',
+    emptyPage: '本页没有物品。',
+    emptyFiltered: '没有符合条件的物品。',
+    emptyAll: '还没有登记物品。',
+  },
+
+  itemList: {
+    title: '查找您需要的物品',
+    description: '共同使用我们空间的物品，并请按时归还。',
+    keyword: '物品名称',
+    status: '借用状态',
+    clearFilter: '清除条件',
+    detail: '查看详情',
+    detailOf: '查看{name}的详情',
+  },
+
+  itemDetail: {
+    description: '借用前请确认物品状态和说明。',
+    maxDays: '最长借用时长',
+    guide: '物品说明',
+    noGuide: '暂无说明。',
+    notice: '提交归还申请后，管理员确认实物即完成归还。借用数量没有限制。',
+  },
+
+  myInfo: {
+    description: '查看您的账号信息和使用状态。',
+    joinedAt: '注册日期',
+    role: '身份',
+    roleAdmin: '管理员',
+    roleMember: '普通用户',
+    suspended: '您的账号已停用，无法借用新物品。仍可查看物品和申请归还。',
+    overdue: '您有逾期未还的物品，无法借用新物品。请在“我的借用”中查看并归还。',
+    active: '您目前可以正常使用本服务。',
+    toRentals: '查看我的借用',
+    edit: '修改我的信息',
+    saved: '您的信息已修改。',
+    emailReadonly: '邮箱（不可修改）',
+    emailHint: '该邮箱用于登录，无法修改。',
+  },
+
+  changePassword: {
+    title: '修改密码',
+    notice: '修改后，包括当前设备在内的所有设备都会退出登录。请使用新密码重新登录。',
+    current: '当前密码',
+    currentRequired: '请输入当前密码。',
+    new: '新密码',
+    newConfirm: '确认新密码',
+    submit: '修改',
+    noResponse: '服务器没有响应。密码可能已经修改，如果登录失效，请尝试使用新密码登录。',
+  },
+
+  withdraw: {
+    title: '注销账号',
+    irreversible: '注销后无法恢复，也不能再用同一邮箱注册。',
+    historyKept: '借用和归还记录不会被删除。',
+    rentalBlocks: '如有管理员尚未确认归还的借用，则无法注销。',
+    submit: '确认注销',
+    adminForbidden: '管理员账号无法注销。',
+    noResponse: '服务器没有响应。账号可能已经注销，请稍后确认是否仍能登录。',
   },
 
   notFound: {

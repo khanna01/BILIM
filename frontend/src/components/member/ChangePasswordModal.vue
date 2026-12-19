@@ -6,6 +6,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
+import { t } from '@/i18n'
 import { focusFirstInvalid } from '@/utils/focus'
 import { newPasswordError } from '@/utils/password'
 
@@ -21,14 +22,14 @@ const saving = ref(false)
 function validate() {
   const result = {}
   if (!form.currentPassword.trim()) {
-    result.currentPassword = '현재 비밀번호를 입력해주세요.'
+    result.currentPassword = t('changePassword.currentRequired')
   }
   const passwordError = newPasswordError(form.newPassword)
   if (passwordError) {
     result.newPassword = passwordError
   }
   if (form.newPassword !== form.newPasswordConfirm) {
-    result.newPasswordConfirm = '비밀번호가 서로 다릅니다.'
+    result.newPasswordConfirm = t('auth.passwordDifferent')
   }
   return result
 }
@@ -53,8 +54,7 @@ async function submit() {
       focusFirstInvalid(formElement.value)
     } else if (code === 'NETWORK_ERROR') {
       // 서버는 바꿨는데 응답만 받지 못했을 수 있다.
-      errorMessage.value =
-        '서버의 응답을 받지 못했습니다. 이미 변경됐을 수 있으니 로그인이 풀리면 새 비밀번호로 로그인해 보세요.'
+      errorMessage.value = t('changePassword.noResponse')
     } else {
       errorMessage.value = message
     }
@@ -67,16 +67,13 @@ async function submit() {
 <template>
   <BaseModal
     :model-value="true"
-    title="비밀번호 변경"
+    :title="$t('changePassword.title')"
     :busy="saving"
     @update:model-value="emit('close')"
   >
     <form id="change-password" ref="formElement" class="stack" novalidate @submit.prevent="submit">
-      <NoticeBox>
-        바꾸면 지금 쓰는 기기를 포함해 모든 기기에서 로그아웃됩니다. 새 비밀번호로 다시 로그인해
-        주세요.
-      </NoticeBox>
-      <FormField v-slot="field" label="현재 비밀번호" :error="errors.currentPassword">
+      <NoticeBox>{{ $t('changePassword.notice') }}</NoticeBox>
+      <FormField v-slot="field" :label="$t('changePassword.current')" :error="errors.currentPassword">
         <input
           v-model="form.currentPassword"
           v-bind="field"
@@ -86,17 +83,17 @@ async function submit() {
           autofocus
         />
       </FormField>
-      <FormField v-slot="field" label="새 비밀번호" :error="errors.newPassword">
+      <FormField v-slot="field" :label="$t('changePassword.new')" :error="errors.newPassword">
         <input
           v-model="form.newPassword"
           v-bind="field"
           class="input"
           type="password"
-          placeholder="8자 이상 20자 이하"
+          :placeholder="$t('auth.passwordRule')"
           autocomplete="new-password"
         />
       </FormField>
-      <FormField v-slot="field" label="새 비밀번호 확인" :error="errors.newPasswordConfirm">
+      <FormField v-slot="field" :label="$t('changePassword.newConfirm')" :error="errors.newPasswordConfirm">
         <input
           v-model="form.newPasswordConfirm"
           v-bind="field"
@@ -108,9 +105,9 @@ async function submit() {
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
     </form>
     <template #footer>
-      <BaseButton :disabled="saving" @click="emit('close')">취소</BaseButton>
+      <BaseButton :disabled="saving" @click="emit('close')">{{ $t('common.cancel') }}</BaseButton>
       <BaseButton type="submit" form="change-password" variant="primary" :loading="saving">
-        변경하기
+        {{ $t('changePassword.submit') }}
       </BaseButton>
     </template>
   </BaseModal>

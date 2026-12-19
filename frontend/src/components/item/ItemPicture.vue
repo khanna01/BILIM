@@ -30,7 +30,7 @@ const background = computed(() => BACKGROUNDS[props.item.categoryName] ?? 'var(-
     <img
       v-if="photoUrl && !broken"
       :src="photoUrl"
-      :alt="`${item.name} 사진`"
+      :alt="$t('item.photoAlt', { name: item.name })"
       loading="lazy"
       @error="broken = true"
     />

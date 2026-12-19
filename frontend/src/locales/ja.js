@@ -17,6 +17,10 @@ export default {
     retry: '再試行',
     processing: '処理中…',
     close: '閉じる',
+    cancel: 'キャンセル',
+    save: '保存',
+    backToList: '一覧へ',
+    all: 'すべて',
     search: '検索',
     keyword: 'キーワード',
     pagination: 'ページ移動',
@@ -119,6 +123,85 @@ export default {
     description: '会員アカウントを作成して備品を利用しましょう。',
     submit: '会員登録',
     toLogin: '登録済みの方はログイン',
+  },
+
+  category: {
+    camera: 'カメラ',
+    laptop: 'ノートPC',
+    filming: '撮影機材',
+    audio: '音響機器',
+    etc: 'その他',
+    none: '未分類',
+  },
+
+  unit: { days: '{n}日' },
+
+  item: {
+    managementCode: '管理番号',
+    category: 'カテゴリー',
+    photoAlt: '{name}の写真',
+    emptyPage: 'このページには備品がありません。',
+    emptyFiltered: '条件に合う備品がありません。',
+    emptyAll: '登録された備品がありません。',
+  },
+
+  itemList: {
+    title: '必要な備品を探しましょう',
+    description: '備品をみんなで使い、期限までに返却してください。',
+    keyword: '備品名',
+    status: '貸出状態',
+    clearFilter: '条件をクリア',
+    detail: '詳細を見る',
+    detailOf: '{name}の詳細を見る',
+  },
+
+  itemDetail: {
+    description: '借りる前に備品の状態と案内を確認してください。',
+    maxDays: '最長貸出期間',
+    guide: '備品の案内',
+    noGuide: '登録された案内がありません。',
+    notice:
+      '返却申請のあと、管理者が実物を確認すると返却が完了します。借りられる数に制限はありません。',
+  },
+
+  myInfo: {
+    description: 'アカウント情報と利用状態を確認できます。',
+    joinedAt: '登録日',
+    role: '権限',
+    roleAdmin: '管理者',
+    roleMember: '一般会員',
+    suspended: '利用停止中のため、新しく借りられません。備品の閲覧と返却申請はできます。',
+    overdue: '延滞中の備品があるため、新しく借りられません。「自分の貸出」で確認して返却してください。',
+    active: '現在、問題なくサービスを利用できます。',
+    toRentals: '自分の貸出を見る',
+    edit: '会員情報の変更',
+    saved: '会員情報を変更しました。',
+    emailReadonly: 'メールアドレス（変更不可）',
+    emailHint: 'ログインに使うメールアドレスのため、変更できません。',
+  },
+
+  changePassword: {
+    title: 'パスワードの変更',
+    notice:
+      '変更すると、この端末を含むすべての端末からログアウトします。新しいパスワードでもう一度ログインしてください。',
+    current: '現在のパスワード',
+    currentRequired: '現在のパスワードを入力してください。',
+    new: '新しいパスワード',
+    newConfirm: '新しいパスワード（確認）',
+    submit: '変更する',
+    noResponse:
+      'サーバーから応答がありませんでした。すでに変更されている可能性があります。ログアウトされた場合は、新しいパスワードでログインしてみてください。',
+  },
+
+  withdraw: {
+    title: '退会',
+    irreversible: '退会すると元に戻せず、同じメールアドレスで再登録することはできません。',
+    historyKept: '貸出・返却の記録は削除されずに残ります。',
+    rentalBlocks: '管理者が返却を確認していない貸出がある場合は退会できません。',
+    submit: '退会する',
+    adminForbidden: '管理者アカウントは退会できません。',
+    noResponse:
+      'サーバーから応答がありませんでした。すでに退会済みの可能性があります。しばらくしてから、ログインできるか確認してください。',
   },
 
   notFound: {
