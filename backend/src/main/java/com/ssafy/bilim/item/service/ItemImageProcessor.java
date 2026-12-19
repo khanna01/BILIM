@@ -7,6 +7,7 @@ import com.drew.metadata.exif.ExifReader;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.ItemImageType;
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
@@ -38,14 +39,24 @@ public class ItemImageProcessor {
     // 저장할 사진의 긴 변 화소 수. 다시 만든 파일이 원본보다 커져 5MB를 넘는 일을 줄임 (PNG는 그래도 넘을 수 있음)
     private static final int MAX_SIDE = 2_000;
 
+    // 저장용. 올린 형식(JPG·PNG) 그대로 만듦
     public ItemImageFile process(MultipartFile upload) {
+        return process(upload, false);
+    }
+
+    // AI 전송용. PNG도 JPG로 만듦
+    public ItemImageFile processAsJpeg(MultipartFile upload) {
+        return process(upload, true);
+    }
+
+    private ItemImageFile process(MultipartFile upload, boolean asJpeg) {
         if (upload.getSize() > MAX_BYTES) {
             throw new BusinessException(ErrorCode.ITEM_IMAGE_TOO_LARGE);
         }
 
         ItemImageFile file;
         try {
-            file = rebuild(upload.getBytes());
+            file = rebuild(upload.getBytes(), asJpeg);
         } catch (IOException | RuntimeException e) {
             // ImageIO는 깨진 파일에 IOException 말고도 여러 RuntimeException을 던짐
             throw new BusinessException(ErrorCode.INVALID_ITEM_IMAGE);
@@ -58,7 +69,7 @@ public class ItemImageProcessor {
         return file;
     }
 
-    private ItemImageFile rebuild(byte[] original) throws IOException {
+    private ItemImageFile rebuild(byte[] original, boolean asJpeg) throws IOException {
         try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(original))) {
 
             // 1. 파일 내용으로 형식 확인
@@ -89,7 +100,8 @@ public class ItemImageProcessor {
 
                 // 4. 바로 세우고 줄여서 새 파일로 만들기
                 int orientation = type == ItemImageType.JPEG ? readOrientation(original) : 1;
-                return new ItemImageFile(write(redraw(image, orientation), type), type);
+                ItemImageType savedType = asJpeg ? ItemImageType.JPEG : type;
+                return new ItemImageFile(write(redraw(image, orientation, savedType), savedType), savedType);
             } finally {
                 reader.dispose();
             }
@@ -129,20 +141,25 @@ public class ItemImageProcessor {
         return fixed;
     }
 
-    // 새 그림판에 바로 세워 옮겨 그림. 투명한 부분이 있으면 투명도 유지
-    private BufferedImage redraw(BufferedImage image, int orientation) {
+    // 새 그림판에 바로 세워 옮겨 그림. PNG의 투명한 부분은 유지하고, 투명을 담지 못하는 JPG에는 흰 바탕을 깖
+    private BufferedImage redraw(BufferedImage image, int orientation, ItemImageType savedType) {
         double scale = Math.min(1.0, (double) MAX_SIDE / Math.max(image.getWidth(), image.getHeight()));
         int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
         int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
 
         // 5~8번은 90도 돌아간 사진이라 가로와 세로가 바뀜
         boolean sideways = orientation >= 5 && orientation <= 8;
+        boolean transparent = savedType == ItemImageType.PNG && image.getColorModel().hasAlpha();
         BufferedImage result = new BufferedImage(
                 sideways ? height : width,
                 sideways ? width : height,
-                image.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
+                transparent ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
 
         Graphics2D graphics = result.createGraphics();
+        if (!transparent) {
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(0, 0, result.getWidth(), result.getHeight());
+        }
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         graphics.transform(uprightTransform(orientation, width, height));
         graphics.drawImage(image, 0, 0, width, height, null);

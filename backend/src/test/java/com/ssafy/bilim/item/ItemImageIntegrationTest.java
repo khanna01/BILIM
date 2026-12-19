@@ -195,6 +195,9 @@ class ItemImageIntegrationTest {
         mvc.perform(multipart("/api/v1/admin/items/{id}/images", itemId).file(photo("files", TestImages.jpeg()))
                         .with(user("member").roles("MEMBER")))
                 .andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/v1/admin/items/draft").file(photo("file", TestImages.jpeg()))
+                        .with(user("member").roles("MEMBER")))
+                .andExpect(status().isForbidden());
         mvc.perform(delete("/api/v1/admin/items/{id}/images/{imageId}", itemId, imageId))
                 .andExpect(status().isUnauthorized());
         assertEquals(List.of(1), positions());

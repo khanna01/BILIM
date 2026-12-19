@@ -16,6 +16,7 @@
 | 관리자 | `POST /api/v1/admin/items/{id}/images` | 사진 추가 | 201 |
 | 관리자 | `PUT /api/v1/admin/items/{id}/images/{imageId}` | 사진 교체 | 200 |
 | 관리자 | `DELETE /api/v1/admin/items/{id}/images/{imageId}` | 사진 삭제 | 204 |
+| 관리자 | `POST /api/v1/admin/items/draft` | 사진으로 등록 초안 만들기 | 200 |
 | 로그인 없이 | `GET /api/v1/item-images/{파일 이름}` | 사진 파일 | 200 |
 
 상태 값은 `AVAILABLE`(대여 가능), `RENTED`(대여 중), `REPAIR`(수리 중), `LOST`(분실), `DISPOSED`(폐기)입니다.
@@ -124,6 +125,21 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 사진은 `UPLOAD_DIR` 폴더(기본값은 실행 위치의 `uploads`)에 저장합니다. 배포할 때는 서버를 새로 올려도 지워지지 않는 절대 경로로 지정하고, DB와 함께 백업합니다.
 앞단에 nginx를 두면 `client_max_body_size`를 26MB 이상으로 올려야 합니다(기본값 1MB).
 
+## AI 등록 초안
+
+사진 한 장으로 이름·분류·설명 초안을 만듭니다. 아무것도 저장하지 않으므로, 관리자가 확인한 뒤 등록과 사진 추가를 차례로 호출합니다. 프롬프트와 구현 설명은 [AI 물품 등록 초안](../ai/ITEM_DRAFT.md)에 있습니다.
+
+`POST /api/v1/admin/items/draft`에 `multipart/form-data`로 `file` 한 장을 보냅니다. 사진 조건은 사진 추가와 같습니다.
+
+```json
+{"name": "소니 A7M4", "categoryName": "카메라", "description": "검은색 미러리스 카메라입니다. 렌즈가 끼워져 있습니다."}
+```
+
+- 알아내지 못한 값은 `null`입니다. 이름과 설명을 둘 다 알아내지 못하면 초안 대신 502로 응답합니다. `categoryName`은 `카메라`, `노트북`, `촬영 장비`, `음향`, `기타` 중 하나이거나 `null`입니다.
+- 관리번호와 상태는 주지 않습니다. 관리자가 직접 입력합니다.
+- 응답까지 최대 35초 정도 걸릴 수 있으니 화면에 진행 중 표시가 필요합니다.
+- `AI_REQUEST_FAILED`나 `AI_NOT_CONFIGURED`가 오면 안내를 띄우고 직접 입력하게 합니다.
+
 ## 오류
 
 | HTTP | 코드 | 원인 |
@@ -141,3 +157,5 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 | 409 | `ITEM_NOT_DISPOSABLE`, `ITEM_IN_USE` | 폐기할 수 없는 상태이거나 진행 중인 대여·대기 요청이 있음 |
 | 409 | `ITEM_IMAGE_LIMIT_EXCEEDED` | 사진이 5장을 넘게 됨 |
 | 413 | `ITEM_IMAGE_TOO_LARGE` | 사진 한 장(올린 파일 또는 저장할 파일)이 5MB를 넘거나 요청 전체가 26MB를 넘음 |
+| 502 | `AI_REQUEST_FAILED` | AI 호출 실패·시간 초과, 또는 알아볼 수 없는 답 |
+| 503 | `AI_NOT_CONFIGURED` | 서버에 AI 키가 없음 |
