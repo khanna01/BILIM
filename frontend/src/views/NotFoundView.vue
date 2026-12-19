@@ -4,9 +4,9 @@ import BaseButton from '@/components/common/BaseButton.vue'
 
 <template>
   <main class="message">
-    <h1>페이지를 찾을 수 없습니다</h1>
-    <p class="muted">주소가 바뀌었거나 없는 페이지입니다.</p>
-    <BaseButton to="/" variant="primary">처음으로</BaseButton>
+    <h1>{{ $t('notFound.title') }}</h1>
+    <p class="muted">{{ $t('notFound.description') }}</p>
+    <BaseButton to="/" variant="primary">{{ $t('notFound.home') }}</BaseButton>
   </main>
 </template>
 

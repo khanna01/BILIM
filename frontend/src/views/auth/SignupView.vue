@@ -6,6 +6,7 @@ import { signup } from '@/api/members'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
+import { t } from '@/i18n'
 import AuthLayout from '@/layouts/AuthLayout.vue'
 import { newPasswordError } from '@/utils/password'
 
@@ -21,17 +22,17 @@ const submitting = ref(false)
 function validate() {
   const result = {}
   if (!/^[^\s@]+@[^\s@]+$/.test(form.email.trim())) {
-    result.email = '올바른 이메일 형식이 아닙니다.'
+    result.email = t('auth.emailInvalid')
   }
   const passwordError = newPasswordError(form.password)
   if (passwordError) {
     result.password = passwordError
   }
   if (form.password !== form.passwordConfirm) {
-    result.passwordConfirm = '비밀번호가 서로 다릅니다.'
+    result.passwordConfirm = t('auth.passwordDifferent')
   }
   if (!form.name.trim()) {
-    result.name = '이름을 입력해주세요.'
+    result.name = t('auth.nameRequired')
   }
   return result
 }
@@ -59,33 +60,33 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout title="빌림 시작하기" description="회원 계정을 만들어 물품을 이용하세요.">
+  <AuthLayout :title="$t('signup.title')" :description="$t('signup.description')">
     <!-- novalidate: 브라우저 말풍선 대신 칸 아래에 우리 문구를 보여 준다 -->
     <form class="stack" novalidate @submit.prevent="submit">
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
 
-      <FormField v-slot="field" label="이메일" :error="errors.email">
+      <FormField v-slot="field" :label="$t('auth.email')" :error="errors.email">
         <input
           v-model="form.email"
           v-bind="field"
           class="input"
           type="email"
-          placeholder="이메일을 입력하세요"
+          :placeholder="$t('auth.emailPlaceholder')"
           autocomplete="username"
           maxlength="254"
         />
       </FormField>
-      <FormField v-slot="field" label="비밀번호" :error="errors.password">
+      <FormField v-slot="field" :label="$t('auth.password')" :error="errors.password">
         <input
           v-model="form.password"
           v-bind="field"
           class="input"
           type="password"
-          placeholder="8자 이상 20자 이하"
+          :placeholder="$t('auth.passwordRule')"
           autocomplete="new-password"
         />
       </FormField>
-      <FormField v-slot="field" label="비밀번호 확인" :error="errors.passwordConfirm">
+      <FormField v-slot="field" :label="$t('auth.passwordConfirm')" :error="errors.passwordConfirm">
         <input
           v-model="form.passwordConfirm"
           v-bind="field"
@@ -94,20 +95,22 @@ async function submit() {
           autocomplete="new-password"
         />
       </FormField>
-      <FormField v-slot="field" label="이름" :error="errors.name">
+      <FormField v-slot="field" :label="$t('auth.name')" :error="errors.name">
         <input
           v-model="form.name"
           v-bind="field"
           class="input"
-          placeholder="이름을 입력하세요"
+          :placeholder="$t('auth.namePlaceholder')"
           autocomplete="name"
           maxlength="100"
         />
       </FormField>
 
       <div class="buttons">
-        <BaseButton type="submit" variant="primary" block :loading="submitting">회원가입</BaseButton>
-        <BaseButton :to="{ name: 'login' }" block>이미 가입했나요? 로그인</BaseButton>
+        <BaseButton type="submit" variant="primary" block :loading="submitting">
+          {{ $t('signup.submit') }}
+        </BaseButton>
+        <BaseButton :to="{ name: 'login' }" block>{{ $t('signup.toLogin') }}</BaseButton>
       </div>
     </form>
   </AuthLayout>

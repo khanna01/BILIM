@@ -43,6 +43,18 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Pretendard에는 한자가 일부만 있어 다른 글꼴과 섞여 보이므로 기기의 글꼴을 쓴다.
+   띄어쓰기가 없는 언어라 글자 사이에서도 줄을 바꾼다. */
+:root:lang(ja) body {
+  font-family: 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif;
+  word-break: normal;
+}
+
+:root:lang(zh-CN) body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  word-break: normal;
+}
+
 h1,
 h2,
 h3,

@@ -1,5 +1,6 @@
 <script setup>
 import ItemIllustration from '@/components/item/ItemIllustration.vue'
+import LanguageSelect from '@/components/common/LanguageSelect.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 
 // 로그인·회원가입 공통 배경(S01, S02). 넓은 화면은 좌우, 좁은 화면은 위아래로 놓는다.
@@ -12,9 +13,11 @@ defineProps({
 <template>
   <div class="auth">
     <section class="intro">
-      <p class="brand">빌림</p>
-      <p class="slogan">함께 쓰는 물품, <br />더 편하게 빌리고<br />정확하게 돌려주기.</p>
-      <p class="muted">우리 공간의 공용 물품을 한곳에서 관리해요.</p>
+      <p class="brand">{{ $t('app.name') }}</p>
+      <p class="slogan">
+        {{ $t('auth.slogan1') }} <br />{{ $t('auth.slogan2') }}<br />{{ $t('auth.slogan3') }}
+      </p>
+      <p class="muted">{{ $t('auth.intro') }}</p>
       <div class="picture">
         <StatusBadge kind="item" value="AVAILABLE" />
         <ItemIllustration category="카메라" />
@@ -27,14 +30,22 @@ defineProps({
         <slot />
       </div>
     </main>
+    <LanguageSelect class="language" />
   </div>
 </template>
 
 <style scoped>
 .auth {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 100vh;
+}
+
+.language {
+  position: absolute;
+  top: 18px;
+  right: 20px;
 }
 
 .intro {

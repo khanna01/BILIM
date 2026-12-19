@@ -21,8 +21,10 @@ const pages = computed(() => {
 </script>
 
 <template>
-  <nav v-if="pageCount > 1" class="pagination" aria-label="페이지 이동">
-    <button type="button" :disabled="page <= 1" @click="page--">이전</button>
+  <nav v-if="pageCount > 1" class="pagination" :aria-label="$t('common.pagination')">
+    <button type="button" :disabled="page <= 1" @click="page--">
+      {{ $t('common.previous') }}
+    </button>
     <button
       v-for="number in pages"
       :key="number"
@@ -33,7 +35,9 @@ const pages = computed(() => {
     >
       {{ number }}
     </button>
-    <button type="button" :disabled="page >= pageCount" @click="page++">다음</button>
+    <button type="button" :disabled="page >= pageCount" @click="page++">
+      {{ $t('common.next') }}
+    </button>
   </nav>
 </template>
 

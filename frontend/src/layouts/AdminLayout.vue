@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppLogo from '@/components/common/AppLogo.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import LanguageSelect from '@/components/common/LanguageSelect.vue'
 import { useAdminCountsStore } from '@/stores/adminCounts'
 import { useAuthStore } from '@/stores/auth'
 
@@ -13,12 +14,12 @@ const router = useRouter()
 const loggingOut = ref(false)
 
 const menus = [
-  { path: '/admin', label: '관리 현황' },
-  { path: '/admin/items', label: '물품 관리' },
-  { path: '/admin/rentals', label: '대여 관리' },
-  { path: '/admin/returns', label: '반납 신청' },
-  { path: '/admin/overdue', label: '연체 관리' },
-  { path: '/admin/members', label: '회원 관리' },
+  { path: '/admin', label: 'page.adminDashboard' },
+  { path: '/admin/items', label: 'page.adminItems' },
+  { path: '/admin/rentals', label: 'page.adminRentals' },
+  { path: '/admin/returns', label: 'nav.returns' },
+  { path: '/admin/overdue', label: 'page.adminOverdue' },
+  { path: '/admin/members', label: 'page.adminMembers' },
 ]
 
 // 다른 관리자나 회원이 바꿨을 수 있어 화면을 옮길 때마다 대기 건수를 새로 센다.
@@ -39,12 +40,13 @@ async function logout() {
 <template>
   <header class="topbar">
     <RouterLink to="/admin"><AppLogo /></RouterLink>
-    <span class="role">관리자</span>
+    <span class="role">{{ $t('nav.adminRole') }}</span>
     <span v-if="auth.user" class="user muted">{{ auth.user.name }}</span>
-    <BaseButton :loading="loggingOut" @click="logout">로그아웃</BaseButton>
+    <LanguageSelect />
+    <BaseButton :loading="loggingOut" @click="logout">{{ $t('nav.logout') }}</BaseButton>
   </header>
   <div class="workspace">
-    <nav aria-label="관리 메뉴">
+    <nav :aria-label="$t('nav.admin')">
       <p class="muted">WORKSPACE</p>
       <RouterLink
         v-for="menu in menus"
@@ -52,7 +54,7 @@ async function logout() {
         :to="menu.path"
         :class="{ active: isActive(menu.path) }"
       >
-        {{ menu.label }}
+        {{ $t(menu.label) }}
         <template v-if="menu.path === '/admin/returns' && counts.pendingReturns">
           {{ counts.pendingReturns }}
         </template>
@@ -137,6 +139,7 @@ main {
 
 @media (max-width: 720px) {
   .topbar {
+    flex-wrap: wrap; /* 언어에 따라 버튼 글자가 길어진다 */
     gap: 10px;
     min-height: 64px;
     padding: 10px 16px;

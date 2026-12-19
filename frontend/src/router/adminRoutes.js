@@ -14,7 +14,7 @@ export default {
       path: '',
       name: 'admin-dashboard',
       component: () => import('@/views/admin/DashboardView.vue'),
-      meta: { title: '관리 현황' },
+      meta: { title: 'page.adminDashboard' },
     },
     {
       path: 'items',
@@ -25,20 +25,20 @@ export default {
         status: oneOf(query.status, Object.keys(STATUS.item)),
         page: toPageNumber(query.page),
       }),
-      meta: { title: '물품 관리' },
+      meta: { title: 'page.adminItems' },
     },
     {
       path: 'items/new',
       name: 'admin-item-new',
       component: () => import('@/views/admin/ItemCreateView.vue'),
-      meta: { title: '물품 등록' },
+      meta: { title: 'page.adminItemNew' },
     },
     {
       path: 'items/:id(\\d+)',
       name: 'admin-item-detail',
       component: () => import('@/views/admin/ItemDetailView.vue'),
       props: ({ params, query }) => ({ id: params.id, created: String(query.created ?? '') }),
-      meta: { title: '물품 상세·수정' },
+      meta: { title: 'page.adminItemDetail' },
     },
     {
       path: 'rentals',
@@ -49,14 +49,14 @@ export default {
         progress: oneOf(query.progress, ['UNRETURNED', 'RETURNED']),
         page: toPageNumber(query.page),
       }),
-      meta: { title: '대여 관리' },
+      meta: { title: 'page.adminRentals' },
     },
     {
       path: 'rentals/:id(\\d+)',
       name: 'admin-rental-detail',
       component: () => import('@/views/admin/RentalDetailView.vue'),
       props: true,
-      meta: { title: '대여 상세' },
+      meta: { title: 'page.rentalDetail' },
     },
     {
       path: 'returns',
@@ -66,7 +66,7 @@ export default {
         status: oneOf(query.status, ['PENDING', 'COMPLETED'], 'PENDING'),
         page: toPageNumber(query.page),
       }),
-      meta: { title: '반납 신청 관리' },
+      meta: { title: 'page.adminReturns' },
     },
     {
       path: 'overdue',
@@ -76,7 +76,7 @@ export default {
         tab: oneOf(query.tab, ['rentals', 'members'], 'rentals'),
         page: toPageNumber(query.page),
       }),
-      meta: { title: '연체 관리' },
+      meta: { title: 'page.adminOverdue' },
     },
     {
       path: 'members',
@@ -87,7 +87,7 @@ export default {
         status: oneOf(query.status, Object.keys(STATUS.member)),
         page: toPageNumber(query.page),
       }),
-      meta: { title: '회원 관리' },
+      meta: { title: 'page.adminMembers' },
     },
     {
       path: 'members/:id(\\d+)',
@@ -98,7 +98,7 @@ export default {
         tab: oneOf(query.tab, ['current', 'all'], 'current'),
         page: toPageNumber(query.page),
       }),
-      meta: { title: '회원 상세' },
+      meta: { title: 'page.adminMemberDetail' },
     },
   ],
 }

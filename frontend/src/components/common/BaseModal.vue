@@ -48,7 +48,15 @@ function onClosed() {
     <div class="body">
       <header>
         <h2 :id="titleId">{{ title }}</h2>
-        <button type="button" class="close" aria-label="닫기" :disabled="busy" @click="close">✕</button>
+        <button
+          type="button"
+          class="close"
+          :aria-label="$t('common.close')"
+          :disabled="busy"
+          @click="close"
+        >
+          ✕
+        </button>
       </header>
       <slot />
       <footer v-if="$slots.footer" class="actions">

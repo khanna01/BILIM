@@ -1,11 +1,11 @@
 import { onMounted, onUnmounted } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { t } from '@/i18n'
 
 // 저장하지 않은 입력이 있을 때 화면을 떠나기 전에 묻는다. isDirty는 지금 입력이 처음과 다른지 알려 주는 함수
 //   useLeaveGuard(() => form.value.name !== saved.name)
 export function useLeaveGuard(isDirty) {
-  const confirmLeave = () =>
-    !isDirty() || window.confirm('저장하지 않은 내용이 있습니다. 나갈까요?')
+  const confirmLeave = () => !isDirty() || window.confirm(t('leaveConfirm'))
 
   // 로그아웃이나 세션 만료로 로그인 화면에 갈 때는 남아도 저장할 수 없으므로 묻지 않는다.
   onBeforeRouteLeave((to) => to.name === 'login' || confirmLeave())
