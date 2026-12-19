@@ -1,3 +1,5 @@
+import { MEMBER_ITEM_STATUSES } from '@/constants/status'
+
 // 회원 화면 경로. 화면을 만들면 PlaceholderView 자리를 실제 화면으로 바꾼다.
 const PlaceholderView = () => import('@/views/PlaceholderView.vue')
 
@@ -7,11 +9,25 @@ export default {
   meta: { role: 'MEMBER' },
   children: [
     { path: '', name: 'home', redirect: { name: 'items' } },
-    { path: 'items', name: 'items', component: PlaceholderView, meta: { title: '물품 목록' } },
+    {
+      path: 'items',
+      name: 'items',
+      component: () => import('@/views/member/ItemListView.vue'),
+      // 검색 조건을 주소에 두면 상세에 다녀오거나 새로고침해도 그대로 남는다.
+      // 주소는 누구나 고칠 수 있으므로 쓸 수 없는 값은 기본값으로 바꾼다.
+      props: ({ query }) => ({
+        keyword: String(query.keyword ?? ''),
+        status: MEMBER_ITEM_STATUSES.includes(query.status) ? query.status : '',
+        category: String(query.category ?? ''),
+        page: Math.max(1, Number.parseInt(query.page) || 1),
+      }),
+      meta: { title: '물품 목록' },
+    },
     {
       path: 'items/:id(\\d+)',
       name: 'item-detail',
-      component: PlaceholderView,
+      component: () => import('@/views/member/ItemDetailView.vue'),
+      props: true,
       meta: { title: '물품 상세' },
     },
     { path: 'rentals', name: 'rentals', component: PlaceholderView, meta: { title: '내 대여' } },

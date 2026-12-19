@@ -1,3 +1,6 @@
+// 회원에게 보이는 물품 상태. 분실·폐기는 서버가 숨긴다.
+export const MEMBER_ITEM_STATUSES = ['AVAILABLE', 'RENTED', 'REPAIR']
+
 // 서버 상태 값 → 화면 문구와 배지 색. 문구를 바꿀 때는 이 파일만 고친다.
 export const STATUS = {
   item: {
