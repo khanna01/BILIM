@@ -4,7 +4,9 @@ import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.member.dto.ChangePasswordRequest;
 import com.ssafy.bilim.member.dto.MyInfoResponse;
 import com.ssafy.bilim.member.dto.UpdateMyInfoRequest;
+import com.ssafy.bilim.member.dto.WithdrawRequest;
 import com.ssafy.bilim.member.service.MyInfoService;
+import com.ssafy.bilim.member.service.WithdrawalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
@@ -13,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MyInfoController {
 
     private final MyInfoService myInfoService;
+    private final WithdrawalService withdrawalService;
 
     @Operation(summary = "내 정보 조회")
     @GetMapping
@@ -49,5 +53,14 @@ public class MyInfoController {
             @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
             @Valid @RequestBody ChangePasswordRequest request) {
         myInfoService.changePassword(member.memberId(), request);
+    }
+
+    @Operation(summary = "회원 탈퇴", description = "반납이 끝나지 않은 대여가 있으면 탈퇴할 수 없습니다. 관리자는 탈퇴할 수 없습니다.")
+    @PostMapping("/withdrawal")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdraw(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
+            @Valid @RequestBody WithdrawRequest request) {
+        withdrawalService.withdraw(member.memberId(), request);
     }
 }

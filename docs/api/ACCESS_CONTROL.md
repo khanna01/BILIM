@@ -103,6 +103,6 @@ JWT 필터는 인증 중 발생한 DB 예외를 `HandlerExceptionResolver`를 �
 - [ ] 대여·반납 기록 — 두 회원으로 목록·상세·변경을 검증한다. 타인 ID를 보내도 데이터와 건수가 노출되지 않고 상태가 바뀌지 않아야 한다.
 - [ ] 반납 신청 — 본인 미종료 대여만 허용한다. 정지·연체 회원의 반납은 허용한다. PENDING 중복과 완료·반려·취소 권한 및 상태 전이를 검사한다.
 - [ ] 시각 오픈 대기열 — 오픈 전 우회와 타인 결과 조회를 차단한다. 동일 회원의 중복 WAITING, 순번, 처리 직전 자격·물품 상태 재검사를 검증한다.
-- [ ] [회원 #23](https://github.com/khanna01/BILIM/issues/23) — 내 정보의 신원 조작과 탈퇴 후 접근을 거절한다. 비밀번호 변경·재설정·탈퇴 후 모든 기기의 기존 토큰을 거절한다. 내 정보와 비밀번호 변경은 [MyInfoIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MyInfoIntegrationTest.java)에서 확인했다.
+- [ ] [회원 #23](https://github.com/khanna01/BILIM/issues/23) — 내 정보의 신원 조작과 탈퇴 후 접근을 거절한다. 비밀번호 변경·재설정·탈퇴 후 모든 기기의 기존 토큰을 거절한다. 내 정보와 비밀번호 변경은 [MyInfoIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MyInfoIntegrationTest.java)에서, 탈퇴는 [WithdrawalIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/WithdrawalIntegrationTest.java)에서 확인했다. 재설정은 후속 작업이다.
 
 대여·반납·대기열·회원 후속 이슈가 생성되면 해당 항목에 번호와 검증 결과 링크를 추가한다.
