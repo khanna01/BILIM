@@ -139,7 +139,9 @@ main {
 
 @media (max-width: 720px) {
   .topbar {
-    flex-wrap: wrap; /* 언어에 따라 버튼 글자가 길어진다 */
+    /* 언어에 따라 버튼 글자가 길어져 한 줄에 안 들어가면 다음 줄 오른쪽에 놓는다 */
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 10px;
     min-height: 64px;
     padding: 10px 16px;
