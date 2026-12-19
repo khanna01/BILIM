@@ -22,7 +22,7 @@ export async function fetchAdminRentals({ keyword, progress, itemId, memberId, p
   return toPage(data)
 }
 
-// 대여 상세. 상세 API에는 회원 이름과 연체 여부가 없어 목록 API의 같은 대여에서 가져온다.
+// 대여 상세. 상세 API에는 회원 이름과 연체·지연 반납 여부가 없어 목록 API의 같은 대여에서 가져온다.
 // 연체를 화면에서 따로 계산하면 서버와 기준이 어긋날 수 있다.
 export async function fetchAdminRental(id) {
   const { data } = await http.get(`/admin/rentals/${id}`)
@@ -36,6 +36,7 @@ export async function fetchAdminRental(id) {
     memberId,
     memberName,
     overdue: summary?.overdue ?? false,
+    returnedLate: summary?.returnedLate ?? false,
     returnPending: Boolean(pending),
     // 반납 확인 창(ReturnConfirmModal)에 그대로 넘길 수 있는 신청 정보
     pendingRequest: pending ? { ...rental, ...pending, memberName } : null,

@@ -11,7 +11,7 @@ import InfoList from '@/components/common/InfoList.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useAdminCountsStore } from '@/stores/adminCounts'
-import { formatDateTime, parseUtc } from '@/utils/datetime'
+import { formatDateTime } from '@/utils/datetime'
 
 const props = defineProps({ id: { type: String, required: true } })
 const { data: rental, loading, error, run } = useAsync(fetchAdminRental)
@@ -35,22 +35,12 @@ function onChanged(text) {
   counts.refresh()
 }
 
-// 완료된 대여가 늦었는지는 관리자 완료 시각이 아니라 인정 시각(신청 시각)으로 본다.
-const returnedLate = computed(
-  () =>
-    rental.value.returnEffectiveAt !== null &&
-    parseUtc(rental.value.returnEffectiveAt) > parseUtc(rental.value.dueAt),
-)
-
 const info = computed(() => [
   { label: '관리번호', value: rental.value.managementCode },
   { label: '선택 기간', value: `${rental.value.rentalDays}일` },
   { label: '대여 일시', value: formatDateTime(rental.value.rentedAt) },
   { label: '반납 기한', value: formatDateTime(rental.value.dueAt) },
-  {
-    label: '반납 인정',
-    value: formatDateTime(rental.value.returnEffectiveAt) + (returnedLate.value ? ' (지연 반납)' : ''),
-  },
+  { label: '반납 인정', value: formatDateTime(rental.value.returnEffectiveAt) },
   { label: '반납 완료', value: formatDateTime(rental.value.returnedAt) },
 ])
 
