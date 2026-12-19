@@ -45,7 +45,11 @@ function load() {
 watch(props, load, { immediate: true })
 
 const emptyText = computed(() =>
-  data.value?.total > 0 ? '이 쪽에는 내역이 없습니다.' : '연체 중인 대여가 없습니다.',
+  data.value?.total > 0
+    ? '이 쪽에는 내역이 없습니다.'
+    : props.tab === 'members'
+      ? '연체 중인 회원이 없습니다.'
+      : '연체 중인 대여가 없습니다.',
 )
 </script>
 
@@ -95,7 +99,7 @@ const emptyText = computed(() =>
       <RentalTable v-else :rentals="data?.items ?? []" show-overdue />
     </AsyncState>
     <BasePagination
-      v-if="data"
+      v-if="data?.tab === tab && !error"
       :page="page"
       :size="data.size"
       :total="data.total"
