@@ -12,6 +12,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import StatCard from '@/components/common/StatCard.vue'
 import { useAsync } from '@/composables/useAsync'
 import { STATUS } from '@/constants/status'
+import { locale, t } from '@/i18n'
 import { useAdminCountsStore } from '@/stores/adminCounts'
 
 const PREVIEW_SIZE = 5
@@ -35,21 +36,31 @@ function onChanged(text) {
   counts.refresh()
 }
 
-const today = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'long' }).format(
-  new Date(),
+const today = computed(() =>
+  new Intl.DateTimeFormat(locale.value, { timeZone: 'Asia/Seoul', dateStyle: 'long' }).format(
+    new Date(),
+  ),
 )
 
 // 물품 상태 이름은 STATUS에서 가져와 다른 화면과 문구를 맞춘다.
 const itemSummary = computed(() =>
   Object.entries(STATUS.item)
-    .map(([status, { label }]) => `${label} ${summary.data.value?.itemCounts[status] ?? 0}개`)
+    .map(([status, { label }]) =>
+      t('dashboard.itemCount', {
+        status: label,
+        count: summary.data.value?.itemCounts[status] ?? 0,
+      }),
+    )
     .join(' · '),
 )
 </script>
 
 <template>
   <div class="stack">
-    <PageHeader title="오늘의 관리 현황" :description="`${today} · 먼저 확인이 필요한 업무입니다.`" />
+    <PageHeader
+      :title="$t('dashboard.title')"
+      :description="$t('dashboard.description', { date: today })"
+    />
 
     <ResultNotice :message="message" />
 
@@ -57,13 +68,26 @@ const itemSummary = computed(() =>
       <template v-if="summary.data.value">
         <div class="grid-3">
           <RouterLink :to="{ name: 'admin-returns' }">
-            <StatCard label="반납 신청 대기" :value="summary.data.value.returnPendingCount" tinted />
+            <StatCard
+              :label="$t('dashboard.returnPending')"
+              :value="summary.data.value.returnPendingCount"
+              tinted
+            />
           </RouterLink>
           <RouterLink :to="{ name: 'admin-overdue' }">
-            <StatCard label="연체 대여" :value="summary.data.value.overdueRentalCount" tinted />
+            <StatCard
+              :label="$t('adminTable.overdueRentals')"
+              :value="summary.data.value.overdueRentalCount"
+              tinted
+            />
           </RouterLink>
           <RouterLink :to="{ name: 'admin-overdue', query: { tab: 'members' } }">
-            <StatCard label="연체 회원" :value="summary.data.value.overdueMemberCount" unit="명" tinted />
+            <StatCard
+              :label="$t('adminTable.overdueMembers')"
+              :value="summary.data.value.overdueMemberCount"
+              :unit="$t('unit.people')"
+              tinted
+            />
           </RouterLink>
         </div>
         <NoticeBox>{{ itemSummary }}</NoticeBox>
@@ -72,14 +96,16 @@ const itemSummary = computed(() =>
 
     <section class="stack" aria-labelledby="pending-title">
       <div class="section-head">
-        <h2 id="pending-title">반납 확인이 필요한 신청</h2>
-        <BaseButton :to="{ name: 'admin-returns' }" aria-label="반납 신청 전체 보기">전체 보기</BaseButton>
+        <h2 id="pending-title">{{ $t('dashboard.pendingTitle') }}</h2>
+        <BaseButton :to="{ name: 'admin-returns' }" :aria-label="$t('dashboard.viewAllReturns')">
+          {{ $t('dashboard.viewAll') }}
+        </BaseButton>
       </div>
       <AsyncState
         :loading="requests.loading.value"
         :error="requests.error.value"
         :empty="requests.data.value?.items.length === 0"
-        empty-text="확인할 반납 신청이 없습니다."
+        :empty-text="$t('dashboard.pendingEmpty')"
         @retry="requests.run"
       >
         <ReturnRequestTable :requests="requests.data.value?.items ?? []" @changed="onChanged" />
@@ -88,14 +114,16 @@ const itemSummary = computed(() =>
 
     <section class="stack" aria-labelledby="overdue-title">
       <div class="section-head">
-        <h2 id="overdue-title">연체 중인 대여</h2>
-        <BaseButton :to="{ name: 'admin-overdue' }" aria-label="연체 대여 전체 보기">전체 보기</BaseButton>
+        <h2 id="overdue-title">{{ $t('dashboard.overdueTitle') }}</h2>
+        <BaseButton :to="{ name: 'admin-overdue' }" :aria-label="$t('dashboard.viewAllOverdue')">
+          {{ $t('dashboard.viewAll') }}
+        </BaseButton>
       </div>
       <AsyncState
         :loading="overdue.loading.value"
         :error="overdue.error.value"
         :empty="overdue.data.value?.items.length === 0"
-        empty-text="연체 중인 대여가 없습니다."
+        :empty-text="$t('adminTable.emptyOverdue')"
         @retry="overdue.run"
       >
         <RentalTable :rentals="overdue.data.value?.items ?? []" />

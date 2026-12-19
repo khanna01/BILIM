@@ -16,6 +16,7 @@ import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import { t } from '@/i18n'
 import { focusFirstInvalid } from '@/utils/focus'
 import { isItemFormChanged, toItemForm, validateItemForm } from '@/utils/itemForm'
 
@@ -60,7 +61,7 @@ watch(
   () => props.id,
   () => {
     item.value = null
-    message.value = props.created === 'done' ? '물품을 등록했습니다.' : ''
+    message.value = props.created === 'done' ? t('adminItem.created') : ''
     photoFailed.value = props.created === 'photo-failed'
     // 새로고침하거나 뒤로 왔을 때 등록 안내가 다시 나오지 않게 주소에서 뺀다.
     if (props.created) router.replace({ params: { id: props.id }, query: {} })
@@ -100,7 +101,7 @@ async function save() {
 
   saving.value = true
   try {
-    applyItem(await updateItem(props.id, form.value), '변경 내용을 저장했습니다.')
+    applyItem(await updateItem(props.id, form.value), t('adminItem.saved'))
   } catch (cause) {
     errorMessage.value = toApiError(cause).message
   } finally {
@@ -111,12 +112,15 @@ async function save() {
 
 <template>
   <div class="stack">
-    <PageHeader title="물품 상세·수정" :description="item ? `${item.managementCode} · 개별 실물` : ''">
-      <BaseButton :to="{ name: 'admin-items' }">목록</BaseButton>
+    <PageHeader
+      :title="$t('page.adminItemDetail')"
+      :description="item ? $t('adminItem.subtitle', { code: item.managementCode }) : ''"
+    >
+      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.list') }}</BaseButton>
     </PageHeader>
     <ResultNotice :message="message" />
     <NoticeBox v-if="photoFailed && item && !item.images?.length" tone="warning">
-      물품은 등록했지만 사진을 올리지 못했습니다. 다시 등록하지 말고 아래에서 사진만 추가해 주세요.
+      {{ $t('adminItem.createdWithoutPhoto') }}
     </NoticeBox>
 
     <AsyncState :loading="loading" :error="error" @retry="load">
@@ -125,8 +129,10 @@ async function save() {
           <ItemFields v-model="form" :errors="errors" editing />
           <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
           <div class="actions">
-            <BaseButton :disabled="saving" @click="resetForm">입력 되돌리기</BaseButton>
-            <BaseButton type="submit" variant="primary" :loading="saving">변경 저장</BaseButton>
+            <BaseButton :disabled="saving" @click="resetForm">{{ $t('adminItem.reset') }}</BaseButton>
+            <BaseButton type="submit" variant="primary" :loading="saving">
+              {{ $t('adminItem.save') }}
+            </BaseButton>
           </div>
         </form>
         <ItemPhotoManager :item="item" @changed="refreshItem" />
@@ -135,12 +141,12 @@ async function save() {
     </AsyncState>
 
     <section v-if="item" class="card stack" aria-labelledby="history-title">
-      <h2 id="history-title">관련 대여 이력</h2>
+      <h2 id="history-title">{{ $t('adminItem.history') }}</h2>
       <AsyncState
         :loading="rentals.loading.value"
         :error="rentals.error.value"
         :empty="rentals.data.value?.items.length === 0"
-        empty-text="아직 대여한 기록이 없습니다."
+        :empty-text="$t('adminTable.emptyHistory')"
         @retry="loadRentals"
       >
         <RentalTable :rentals="rentals.data.value?.items ?? []" />

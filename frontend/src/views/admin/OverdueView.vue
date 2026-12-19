@@ -12,6 +12,7 @@ import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StatCard from '@/components/common/StatCard.vue'
 import { useAsync } from '@/composables/useAsync'
+import { t } from '@/i18n'
 import { formatDateTime } from '@/utils/datetime'
 
 const props = defineProps({
@@ -20,16 +21,16 @@ const props = defineProps({
 })
 const router = useRouter()
 
-const tabs = [
-  { value: 'rentals', label: '연체 대여' },
-  { value: 'members', label: '연체 회원' },
-]
-const memberColumns = [
-  { key: 'memberName', label: '회원' },
-  { key: 'overdueCount', label: '연체 건수' },
-  { key: 'earliestDueAt', label: '가장 이른 반납 기한' },
-  { key: 'action', label: '확인' },
-]
+const tabs = computed(() => [
+  { value: 'rentals', label: t('adminTable.overdueRentals') },
+  { value: 'members', label: t('adminTable.overdueMembers') },
+])
+const memberColumns = computed(() => [
+  { key: 'memberName', label: t('adminTable.member') },
+  { key: 'overdueCount', label: t('adminOverdue.count') },
+  { key: 'earliestDueAt', label: t('adminOverdue.earliestDueAt') },
+  { key: 'action', label: t('adminTable.check') },
+])
 
 const { data: summary, run: loadSummary } = useAsync(fetchDashboard)
 // 탭마다 행의 모양이 달라, 어느 탭의 결과인지 함께 담아 둔다.
@@ -46,23 +47,27 @@ watch(props, load, { immediate: true })
 
 const emptyText = computed(() =>
   data.value?.total > 0
-    ? '이 쪽에는 내역이 없습니다.'
+    ? t('adminOverdue.emptyPage')
     : props.tab === 'members'
-      ? '연체 중인 회원이 없습니다.'
-      : '연체 중인 대여가 없습니다.',
+      ? t('adminOverdue.emptyMembers')
+      : t('adminTable.emptyOverdue'),
 )
 </script>
 
 <template>
   <div class="stack">
-    <PageHeader title="연체 관리" description="미반납 대여 중 반납 기한을 초과한 내역입니다." />
+    <PageHeader :title="$t('page.adminOverdue')" :description="$t('adminOverdue.description')" />
     <div class="grid-3">
-      <StatCard label="연체 대여" :value="summary?.overdueRentalCount" />
-      <StatCard label="연체 회원" :value="summary?.overdueMemberCount" unit="명" />
-      <StatCard label="신청 대기 중 연체" :value="summary?.overduePendingCount" />
+      <StatCard :label="$t('adminTable.overdueRentals')" :value="summary?.overdueRentalCount" />
+      <StatCard
+        :label="$t('adminTable.overdueMembers')"
+        :value="summary?.overdueMemberCount"
+        :unit="$t('unit.people')"
+      />
+      <StatCard :label="$t('adminOverdue.pendingOverdue')" :value="summary?.overduePendingCount" />
     </div>
     <FilterChips
-      label="연체 구분"
+      :label="$t('adminOverdue.type')"
       :model-value="tab"
       :options="tabs"
       @update:model-value="router.push({ query: { tab: $event } })"
@@ -84,15 +89,17 @@ const emptyText = computed(() =>
           <b>{{ row.memberName }}</b>
           <p class="email muted">{{ row.email }}</p>
         </template>
-        <template #cell-overdueCount="{ row }">{{ row.overdueCount }}건</template>
+        <template #cell-overdueCount="{ row }">
+          {{ $t('adminOverdue.countValue', { n: row.overdueCount }) }}
+        </template>
         <template #cell-earliestDueAt="{ row }">{{ formatDateTime(row.earliestDueAt) }}</template>
         <template #cell-action="{ row }">
           <BaseButton
             size="sm"
             :to="{ name: 'admin-member-detail', params: { id: row.memberId } }"
-            :aria-label="`${row.memberName} 회원 상세`"
+            :aria-label="$t('adminTable.memberDetailOf', { name: row.memberName })"
           >
-            상세
+            {{ $t('adminTable.detail') }}
           </BaseButton>
         </template>
       </BaseTable>
@@ -105,10 +112,7 @@ const emptyText = computed(() =>
       :total="data.total"
       @update:page="router.push({ query: { ...$route.query, page: $event } })"
     />
-    <NoticeBox>
-      기한 안에 반납을 신청했다면 관리자 확인이 늦어져도 연체가 아닙니다. 기한이 지난 뒤 신청하면 완료할
-      때까지 연체이고, 초과 시간은 신청한 시각에서 멈춥니다.
-    </NoticeBox>
+    <NoticeBox>{{ $t('adminOverdue.notice') }}</NoticeBox>
   </div>
 </template>
 

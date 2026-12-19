@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTable from '@/components/common/BaseTable.vue'
+import { t } from '@/i18n'
 import { formatDateTime } from '@/utils/datetime'
 import { formatMinutes } from '@/utils/duration'
 import ItemCell from './ItemCell.vue'
@@ -16,12 +17,12 @@ const props = defineProps({
 
 const columns = computed(() =>
   [
-    { key: 'item', label: '물품' },
-    !props.hideMember && { key: 'memberName', label: '회원' },
-    { key: 'dueAt', label: '반납 기한' },
-    props.showOverdue && { key: 'overdueMinutes', label: '초과 시간' },
-    { key: 'status', label: '상태' },
-    { key: 'action', label: '확인' },
+    { key: 'item', label: t('adminTable.item') },
+    !props.hideMember && { key: 'memberName', label: t('adminTable.member') },
+    { key: 'dueAt', label: t('adminTable.dueAt') },
+    props.showOverdue && { key: 'overdueMinutes', label: t('adminTable.overdueTime') },
+    { key: 'status', label: t('adminTable.status') },
+    { key: 'action', label: t('adminTable.check') },
   ].filter(Boolean),
 )
 </script>
@@ -36,9 +37,9 @@ const columns = computed(() =>
       <BaseButton
         size="sm"
         :to="{ name: 'admin-rental-detail', params: { id: row.rentalId } }"
-        :aria-label="`${row.itemName} 대여 상세`"
+        :aria-label="$t('adminTable.rentalDetailOf', { name: row.itemName })"
       >
-        상세
+        {{ $t('adminTable.detail') }}
       </BaseButton>
     </template>
   </BaseTable>

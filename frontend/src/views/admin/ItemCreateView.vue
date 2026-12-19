@@ -9,6 +9,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import { t } from '@/i18n'
 import { focusFirstInvalid } from '@/utils/focus'
 import { isItemFormChanged, toItemForm, validateItemForm } from '@/utils/itemForm'
 
@@ -50,13 +51,13 @@ async function fillDraft() {
     draftNotice.value = {
       tone: 'info',
       text: empty.length
-        ? 'AI가 빈 칸에 초안을 채웠습니다. 사실과 다를 수 있으니 확인하고 고쳐 주세요.'
-        : '새로 채울 내용이 없어 입력한 값을 그대로 두었습니다.',
+        ? t('itemCreate.draftFilled')
+        : t('itemCreate.draftNothing'),
     }
   } catch (error) {
     draftNotice.value = {
       tone: 'warning',
-      text: `${toApiError(error).message} 입력한 내용은 그대로 있으니 직접 작성해 등록할 수 있습니다.`,
+      text: t('itemCreate.draftFailed', { error: toApiError(error).message }),
     }
   } finally {
     drafting.value = false
@@ -86,7 +87,7 @@ async function submit() {
       focusFirstInvalid(formElement.value)
     } else if (code === 'NETWORK_ERROR') {
       // 응답만 못 받았을 수 있어, 그대로 다시 누르기 전에 확인하게 한다.
-      errorMessage.value = `${message} 이미 등록됐을 수 있으니 물품 목록을 먼저 확인해 주세요.`
+      errorMessage.value = t('itemCreate.noResponse', { error: message })
     } else {
       errorMessage.value = message
     }
@@ -111,17 +112,15 @@ async function uploadPhotos(itemId) {
 
 <template>
   <div class="stack">
-    <PageHeader title="물품 등록" description="새로 등록하는 실물의 정보를 입력하세요.">
-      <BaseButton :to="{ name: 'admin-items' }">목록</BaseButton>
+    <PageHeader :title="$t('page.adminItemNew')" :description="$t('itemCreate.description')">
+      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.list') }}</BaseButton>
     </PageHeader>
 
     <form ref="formElement" class="stack" novalidate @submit.prevent="submit">
       <section class="card stack" aria-labelledby="photo-title">
         <div>
-          <h2 id="photo-title">사진</h2>
-          <p class="muted">
-            첫 번째 사진이 대표 사진입니다. 사진을 고르면 AI가 이름·분류·설명 초안을 만들 수 있습니다.
-          </p>
+          <h2 id="photo-title">{{ $t('photo.title') }}</h2>
+          <p class="muted">{{ $t('itemCreate.photoHint') }}</p>
         </div>
         <NewItemPhotos v-model="photos" :disabled="submitting || drafting">
           <BaseButton
@@ -129,11 +128,11 @@ async function uploadPhotos(itemId) {
             :disabled="photos.length === 0 || submitting"
             @click="fillDraft"
           >
-            AI 초안 만들기
+            {{ $t('itemCreate.draft') }}
           </BaseButton>
         </NewItemPhotos>
         <div role="status">
-          <p v-if="drafting" class="muted">첫 번째 사진을 살펴보고 있습니다. 30초 넘게 걸릴 수 있습니다.</p>
+          <p v-if="drafting" class="muted">{{ $t('itemCreate.drafting') }}</p>
           <NoticeBox v-if="draftNotice" :tone="draftNotice.tone">{{ draftNotice.text }}</NoticeBox>
         </div>
       </section>
@@ -142,8 +141,10 @@ async function uploadPhotos(itemId) {
 
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
       <div class="actions">
-        <BaseButton :disabled="submitting" :to="{ name: 'admin-items' }">취소</BaseButton>
-        <BaseButton type="submit" variant="primary" :loading="submitting">등록</BaseButton>
+        <BaseButton :disabled="submitting" :to="{ name: 'admin-items' }">{{ $t('common.cancel') }}</BaseButton>
+        <BaseButton type="submit" variant="primary" :loading="submitting">
+          {{ $t('itemCreate.submit') }}
+        </BaseButton>
       </div>
     </form>
   </div>

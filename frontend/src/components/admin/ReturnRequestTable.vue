@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTable from '@/components/common/BaseTable.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import { t } from '@/i18n'
 import { formatDateTime } from '@/utils/datetime'
 import ItemCell from './ItemCell.vue'
 import ReturnConfirmModal from './ReturnConfirmModal.vue'
@@ -18,13 +19,13 @@ const selected = ref(null)
 
 const columns = computed(() =>
   [
-    { key: 'item', label: '물품' },
-    { key: 'memberName', label: '회원' },
-    { key: 'status', label: '신청 상태' },
-    { key: 'requestedAt', label: '신청 일시' },
-    { key: 'dueAt', label: '반납 기한' },
-    props.showResolved && { key: 'resolvedAt', label: '처리 일시' },
-    { key: 'action', label: '처리' },
+    { key: 'item', label: t('adminTable.item') },
+    { key: 'memberName', label: t('adminTable.member') },
+    { key: 'status', label: t('adminTable.requestStatus') },
+    { key: 'requestedAt', label: t('adminTable.requestedAt') },
+    { key: 'dueAt', label: t('adminTable.dueAt') },
+    props.showResolved && { key: 'resolvedAt', label: t('adminTable.resolvedAt') },
+    { key: 'action', label: t('adminTable.process') },
   ].filter(Boolean),
 )
 </script>
@@ -46,18 +47,18 @@ const columns = computed(() =>
           v-if="row.status === 'PENDING'"
           size="sm"
           variant="primary"
-          :aria-label="`${row.itemName} 반납 확인`"
+          :aria-label="$t('adminTable.confirmReturnOf', { name: row.itemName })"
           @click="selected = row"
         >
-          확인
+          {{ $t('adminReturn.review') }}
         </BaseButton>
         <BaseButton
           v-else
           size="sm"
           :to="{ name: 'admin-rental-detail', params: { id: row.rentalId } }"
-          :aria-label="`${row.itemName} 대여 상세`"
+          :aria-label="$t('adminTable.rentalDetailOf', { name: row.itemName })"
         >
-          상세
+          {{ $t('adminTable.detail') }}
         </BaseButton>
       </template>
     </BaseTable>

@@ -12,6 +12,7 @@ import FilterChips from '@/components/common/FilterChips.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StatCard from '@/components/common/StatCard.vue'
 import { useAsync } from '@/composables/useAsync'
+import { t } from '@/i18n'
 import { formatDate } from '@/utils/datetime'
 
 const props = defineProps({
@@ -21,10 +22,10 @@ const props = defineProps({
 })
 const router = useRouter()
 
-const tabs = [
-  { value: 'current', label: '현재 대여' },
-  { value: 'all', label: '전체 이력' },
-]
+const tabs = computed(() => [
+  { value: 'current', label: t('adminMember.current') },
+  { value: 'all', label: t('adminMember.all') },
+])
 
 const { data: member, loading, error, run } = useAsync(fetchAdminMember)
 const rentals = useAsync(fetchAdminRentals)
@@ -59,35 +60,37 @@ watch(props, loadRentals, { immediate: true })
 const description = computed(() => {
   if (!member.value) return ''
   const { email, createdAt, withdrawnAt } = member.value
-  const joined = `${email} · 가입일 ${formatDate(createdAt)}`
-  return withdrawnAt ? `${joined} · 탈퇴일 ${formatDate(withdrawnAt)}` : joined
+  const date = formatDate(createdAt)
+  return withdrawnAt
+    ? t('adminMember.withdrawn', { email, date, withdrawn: formatDate(withdrawnAt) })
+    : t('adminMember.joined', { email, date })
 })
 const emptyText = computed(() => {
-  if (rentals.data.value?.total > 0) return '이 쪽에는 대여가 없습니다.'
-  return props.tab === 'current' ? '현재 대여 중인 물품이 없습니다.' : '아직 대여한 기록이 없습니다.'
+  if (rentals.data.value?.total > 0) return t('adminTable.emptyPage')
+  return props.tab === 'current' ? t('adminTable.emptyCurrent') : t('adminTable.emptyHistory')
 })
 </script>
 
 <template>
   <div class="stack">
-    <PageHeader title="회원 상세" :description="description">
-      <BaseButton :to="{ name: 'admin-members' }">목록</BaseButton>
+    <PageHeader :title="$t('page.adminMemberDetail')" :description="description">
+      <BaseButton :to="{ name: 'admin-members' }">{{ $t('common.list') }}</BaseButton>
     </PageHeader>
 
     <AsyncState :loading="loading" :error="error" @retry="loadMember">
       <template v-if="member">
         <h2>{{ member.name }} <MemberBadges :member="member" /></h2>
         <div class="grid-3">
-          <StatCard label="현재 미반납" :value="member.unreturnedRentalCount" />
-          <StatCard label="현재 연체" :value="member.overdueRentalCount" />
-          <StatCard label="반납 완료" :value="returned.data.value?.total" />
+          <StatCard :label="$t('adminMember.unreturned')" :value="member.unreturnedRentalCount" />
+          <StatCard :label="$t('adminMember.overdueNow')" :value="member.overdueRentalCount" />
+          <StatCard :label="$t('status.rental.RETURNED')" :value="returned.data.value?.total" />
         </div>
       </template>
     </AsyncState>
 
     <template v-if="member">
       <FilterChips
-        label="대여 구분"
+        :label="$t('adminTable.rentalType')"
         :model-value="tab"
         :options="tabs"
         @update:model-value="router.replace({ query: { tab: $event } })"

@@ -11,8 +11,6 @@ const CATEGORY_KEYS = {
 }
 export const CATEGORIES = Object.keys(CATEGORY_KEYS)
 
-export const UNCATEGORIZED = '미분류'
-
 // 분류 값 → 화면에 보일 이름. 값이 없으면 미분류이고, 목록에 없는 분류는 저장된 이름 그대로 보여 준다.
 export function categoryLabel(name) {
   if (!name) return t('category.none')

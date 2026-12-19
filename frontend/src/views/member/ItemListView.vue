@@ -83,7 +83,7 @@ const emptyText = computed(() => {
 
     <SearchBar
       v-model="keywordInput"
-      :placeholder="$t('itemList.keyword')"
+      :placeholder="$t('item.name')"
       @search="changeFilter()"
     >
       <select

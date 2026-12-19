@@ -11,6 +11,7 @@ import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
 import { STATUS } from '@/constants/status'
+import { t } from '@/i18n'
 import { useAdminCountsStore } from '@/stores/adminCounts'
 
 const props = defineProps({
@@ -23,10 +24,9 @@ const message = ref('')
 let nextMessage = '' // 쪽을 옮긴 뒤에 보여 줄 안내
 
 // 반려·취소는 아직 처리하는 기능이 없어 늘 비어 있으므로 고르는 버튼을 두지 않는다.
-const statusOptions = ['PENDING', 'COMPLETED'].map((value) => ({
-  value,
-  label: STATUS.returnRequest[value].label,
-}))
+const statusOptions = computed(() =>
+  ['PENDING', 'COMPLETED'].map((value) => ({ value, label: STATUS.returnRequest[value].label })),
+)
 
 const { data, loading, error, run } = useAsync(fetchReturnRequests)
 const load = () => run({ ...props })
@@ -55,16 +55,16 @@ function onChanged(text) {
 
 const emptyText = computed(() =>
   data.value?.total > 0
-    ? '이 쪽에는 신청이 없습니다.'
-    : `${STATUS.returnRequest[props.status].label} 상태의 신청이 없습니다.`,
+    ? t('adminReturn.emptyPage')
+    : t('adminReturn.empty', { status: STATUS.returnRequest[props.status].label }),
 )
 </script>
 
 <template>
   <div class="stack">
-    <PageHeader title="반납 신청 관리" description="실물과 구성품을 확인한 뒤 완료 처리하세요." />
+    <PageHeader :title="$t('page.adminReturns')" :description="$t('adminReturn.description')" />
     <FilterChips
-      label="신청 상태"
+      :label="$t('adminTable.requestStatus')"
       :model-value="status"
       :options="statusOptions"
       @update:model-value="router.push({ query: { status: $event } })"
@@ -90,9 +90,6 @@ const emptyText = computed(() =>
       :total="data.total"
       @update:page="router.push({ query: { ...$route.query, page: $event } })"
     />
-    <NoticeBox>
-      신청 대기 중에는 물품이 계속 대여 중입니다. 파손되어 돌아온 물품은 ‘이상 있음’으로 반납 완료해
-      주세요.
-    </NoticeBox>
+    <NoticeBox>{{ $t('adminReturn.notice') }}</NoticeBox>
   </div>
 </template>
