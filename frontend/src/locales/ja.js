@@ -418,6 +418,28 @@ export default {
     overdueNow: '現在の延滞',
   },
 
+  // 会員詳細の利用停止と解除(MemberStatusManager.vue)
+  memberStatus: {
+    title: '利用状態の管理',
+    description: '処理の理由は管理者の履歴に残ります。',
+    admin: '管理者アカウントは利用停止にできません。',
+    withdrawn: '退会した会員の利用状態は変更できません。',
+    suspend: '利用停止',
+    suspendNotice: '新しく借りられなくなります。ログイン、閲覧、返却申請は引き続きでき、現在の貸出はそのままです。',
+    release: '停止を解除',
+    releaseNotice: '再び借りられるようになります。延滞中の備品がある場合は、返却するまで借りられません。',
+    reason: '処理の理由',
+    reasonHint: '会員には表示されません。',
+    reasonPlaceholder: '理由を入力してください',
+    reasonRequired: '処理の理由を入力してください。',
+    suspended: '{name}さんを利用停止にしました。',
+    released: '{name}さんの利用停止を解除しました。',
+    history: '利用状態の履歴',
+    changedAt: '処理日時',
+    changedTo: '変更後の状態',
+    actor: '処理者',
+  },
+
   // 会員画面の右下のチャットボット(ChatBot.vue)
   chat: {
     open: 'チャットボットを開く',
@@ -462,6 +484,7 @@ export default {
     INVALID_CREDENTIALS: 'メールアドレスまたはパスワードが正しくありません。',
     PASSWORD_MISMATCH: '現在のパスワードが正しくありません。',
     UNRETURNED_RENTAL_EXISTS: '返却が完了していない貸出があるため、退会できません。',
+    MEMBER_STATUS_NOT_CHANGEABLE: '利用状態を変更できない会員です。',
     INVALID_ACCESS_TOKEN: 'ログイン情報が無効です。もう一度ログインしてください。',
     EXPIRED_ACCESS_TOKEN: 'ログインの有効期限が切れました。もう一度ログインしてください。',
     INVALID_REFRESH_TOKEN: 'ログイン情報が無効です。もう一度ログインしてください。',

@@ -423,6 +423,28 @@ export default {
     overdueNow: '현재 연체',
   },
 
+  // 회원 상세의 이용 정지·해제(MemberStatusManager.vue)
+  memberStatus: {
+    title: '이용 상태 관리',
+    description: '처리 사유는 관리자 이력에 남습니다.',
+    admin: '관리자 계정은 이용을 정지할 수 없습니다.',
+    withdrawn: '탈퇴한 회원은 이용 상태를 바꿀 수 없습니다.',
+    suspend: '이용 정지',
+    suspendNotice: '새로 대여할 수 없게 됩니다. 로그인과 조회, 반납 신청은 계속할 수 있고 지금 빌린 물품은 그대로입니다.',
+    release: '정지 해제',
+    releaseNotice: '다시 대여할 수 있게 됩니다. 연체 중인 물품이 있으면 반납할 때까지는 대여할 수 없습니다.',
+    reason: '처리 사유',
+    reasonHint: '회원에게 보이지 않습니다.',
+    reasonPlaceholder: '사유를 입력해 주세요',
+    reasonRequired: '처리 사유를 입력해 주세요.',
+    suspended: '{name} 님의 이용을 정지했습니다.',
+    released: '{name} 님의 이용 정지를 해제했습니다.',
+    history: '이용 상태 이력',
+    changedAt: '처리 일시',
+    changedTo: '바뀐 상태',
+    actor: '처리자',
+  },
+
   // 회원 화면 오른쪽 아래의 챗봇(ChatBot.vue)
   chat: {
     open: '챗봇 열기',
@@ -470,6 +492,7 @@ export default {
     INVALID_CREDENTIALS: '이메일 또는 비밀번호가 일치하지 않습니다.',
     PASSWORD_MISMATCH: '현재 비밀번호가 일치하지 않습니다.',
     UNRETURNED_RENTAL_EXISTS: '반납이 끝나지 않은 대여가 있어 탈퇴할 수 없습니다.',
+    MEMBER_STATUS_NOT_CHANGEABLE: '이용 상태를 바꿀 수 없는 회원입니다.',
     INVALID_ACCESS_TOKEN: '유효하지 않은 액세스 토큰입니다.',
     EXPIRED_ACCESS_TOKEN: '만료된 액세스 토큰입니다.',
     INVALID_REFRESH_TOKEN: '유효하지 않은 리프레시 토큰입니다.',
