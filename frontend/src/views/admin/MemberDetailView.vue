@@ -62,6 +62,8 @@ watch(
 watch(props, loadRentals, { immediate: true })
 
 function onStatusChanged(updated, text) {
+  // 처리하는 동안 뒤로 가기 등으로 다른 회원을 열었으면 그 화면을 덮어쓰지 않는다.
+  if (updated.id !== member.value?.id) return
   member.value = updated
   message.value = text
 }

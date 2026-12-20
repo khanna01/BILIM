@@ -434,7 +434,7 @@ export default {
     reasonPlaceholder: 'Enter a reason',
     reasonRequired: 'Enter a reason.',
     suspended: '{name} was suspended.',
-    released: 'The suspension of {name} was lifted.',
+    released: "{name}'s suspension was lifted.",
     history: 'Status history',
     changedAt: 'Changed at',
     changedTo: 'New status',
