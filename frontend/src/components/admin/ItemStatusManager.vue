@@ -53,14 +53,18 @@ const rentalError = computed(() => (needsRental.value ? error.value : null))
 const rental = computed(() => (needsRental.value ? (rentals.value?.items[0] ?? null) : null))
 const lostWhileRented = computed(() => props.item.status === 'LOST' && rental.value !== null)
 
-const actions = computed(() =>
-  lostWhileRented.value ? [BACK_TO_RENTED] : (ACTIONS[props.item.status] ?? []),
-)
-const description = computed(() =>
-  lostWhileRented.value
-    ? 'itemStatus.lostWhileRented'
-    : (DESCRIPTIONS[props.item.status] ?? 'itemStatus.description'),
-)
+// 물품을 조회한 직후에 반납이 끝났다. 이대로 분실 처리하면 돌려받은 물품이 분실이 되므로 다시 조회하게 한다.
+const rentalGone = computed(() => props.item.status === 'RENTED' && rental.value === null)
+
+const actions = computed(() => {
+  if (rentalGone.value) return []
+  return lostWhileRented.value ? [BACK_TO_RENTED] : (ACTIONS[props.item.status] ?? [])
+})
+const description = computed(() => {
+  if (rentalGone.value) return 'itemStatus.rentalGone'
+  if (lostWhileRented.value) return 'itemStatus.lostWhileRented'
+  return DESCRIPTIONS[props.item.status] ?? 'itemStatus.description'
+})
 
 function loadRental() {
   if (needsRental.value) run({ itemId: props.item.id, progress: 'UNRETURNED', size: 1 })
@@ -134,7 +138,10 @@ async function submit() {
       <p v-if="!rentalLoading && !rentalError" class="muted">{{ $t(description) }}</p>
     </div>
     <AsyncState :loading="rentalLoading" :error="rentalError" @retry="loadRental">
-      <div v-if="actions.length" class="buttons">
+      <div v-if="rentalGone">
+        <BaseButton @click="emit('stale')">{{ $t('common.retry') }}</BaseButton>
+      </div>
+      <div v-else-if="actions.length" class="buttons">
         <BaseButton
           v-for="option in actions"
           :key="option.to"

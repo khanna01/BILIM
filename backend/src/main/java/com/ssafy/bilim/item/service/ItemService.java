@@ -165,9 +165,12 @@ public class ItemService {
         if (request.getRentalId() != null) {
             Rental rental = returnRequestMapper.findRental(request.getRentalId());
 
-            if (rental != null) {
-                memberMapper.findByIdForUpdate(rental.getMemberId());
+            // 없는 대여이거나 다른 물품의 대여
+            if (rental == null || !rental.getItemId().equals(id)) {
+                throw new BusinessException(ErrorCode.ITEM_STATUS_NOT_CHANGEABLE);
             }
+
+            memberMapper.findByIdForUpdate(rental.getMemberId());
         }
 
         // 2. 물품 행 lock 조회 (대여·반납·폐기와 같은 행을 잠가 순서대로 처리됨)

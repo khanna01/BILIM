@@ -326,6 +326,7 @@ export default {
     reasonRequired: '请输入处理原因。',
     submit: '确定',
     changed: '物品状态已改为“{status}”。',
+    rentalGone: '借用信息刚刚发生了变化，请重新加载。',
     lostWhileRented: '该物品在借用期间丢失。找回后，请先恢复为已借出，再确认用户重新提交的归还申请。',
     loseRentedNotice: '借用不会结束，仍为未归还。待确认的归还申请将被驳回，用户只会看到因物品丢失而驳回的提示。下方原因仅管理员可见。',
     backToRented: '恢复为已借出',

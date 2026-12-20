@@ -93,6 +93,7 @@ function onStatusChanged(updated, text) {
 function onStatusStale() {
   refreshItem()
   loadRentals()
+  counts.refresh()
 }
 
 async function refreshItem() {

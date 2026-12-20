@@ -604,7 +604,10 @@ class ItemErrorTest {
 
     @Test
     void rentalSeenByAdminMustMatchActiveRental() throws Exception {
+        saveRental(150L, 77L, 15L);
         saveRental(999L, 88L, 13L);
+        saveRental(100L, 88L, 10L);
+        saveRental(120L, 88L, 12L);
         String[][] cases = {
                 // 대여를 보지 못하고 보낸 요청 (화면을 연 뒤에 대여됨)
                 {"13", statusRequest("LOST"), "ACTIVE_RENTAL_EXISTS"},
@@ -612,8 +615,9 @@ class ItemErrorTest {
                 // 대여 번호를 알아도 반납 절차는 건너뛸 수 없음
                 {"15", statusRequest("AVAILABLE", 150), "ACTIVE_RENTAL_EXISTS"},
                 {"15", statusRequest("REPAIR", 150), "ITEM_STATUS_NOT_CHANGEABLE"},
-                // 그 사이 반납되고 다른 회원이 빌림, 없는 대여
+                // 그 사이 반납되고 다른 회원이 빌림, 다른 물품의 대여, 없는 대여
                 {"13", statusRequest("LOST", 999), "ITEM_STATUS_NOT_CHANGEABLE"},
+                {"13", statusRequest("LOST", 150), "ITEM_STATUS_NOT_CHANGEABLE"},
                 {"13", statusRequest("LOST", 1), "ITEM_STATUS_NOT_CHANGEABLE"},
                 // 그 사이 반납이 끝나 대여가 없음
                 {"10", statusRequest("LOST", 100), "ITEM_STATUS_NOT_CHANGEABLE"},
