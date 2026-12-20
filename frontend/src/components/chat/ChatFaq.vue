@@ -28,6 +28,7 @@ async function closeTopic() {
   const index = Object.keys(topics.value).indexOf(topic.value)
   topic.value = ''
   await nextTick()
+  scroller.value.scrollTop = 0
   topicList.value.querySelectorAll('button')[index].focus()
 }
 </script>

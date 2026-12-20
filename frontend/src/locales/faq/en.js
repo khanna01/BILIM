@@ -66,7 +66,7 @@ export default {
       },
       count: {
         q: 'How many items can I borrow at once?',
-        a: 'There is no limit on the number of items.',
+        a: 'There is no limit on the number of items, except that each member can borrow only one timed-release item at a time.',
       },
       cancel: {
         q: 'Can I cancel a loan?',
