@@ -10,6 +10,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import ItemPicture from '@/components/item/ItemPicture.vue'
 import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalForm from '@/components/rental/RentalForm.vue'
+import RentalQueuePanel from '@/components/rental/RentalQueuePanel.vue'
 import { useAsync } from '@/composables/useAsync'
 import { categoryLabel } from '@/constants/categories'
 
@@ -31,11 +32,12 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
       <BaseButton v-if="cameFromList" @click="$router.back()">{{ $t('common.backToList') }}</BaseButton>
       <BaseButton v-else :to="{ name: 'items' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
-    <ExampleDataNotice />
+    <!-- 시각 오픈 물품(availableFrom)의 신청은 실제 서버에 연결돼 있다 -->
+    <ExampleDataNotice v-if="item && !item.availableFrom" />
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <div v-if="item" class="stack">
-        <div class="overview">
+        <div class="overview" :class="{ timed: item.availableFrom }">
           <ItemPicture :item="item" large />
           <div class="summary">
             <div><StatusBadge kind="item" :value="item.status" /></div>
@@ -47,14 +49,17 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
                 { label: $t('itemDetail.maxDays'), value: $t('unit.days', 7) },
               ]"
             />
-            <RentalForm :item="item" />
+            <RentalQueuePanel v-if="item.availableFrom" v-model:item="item" />
+            <RentalForm v-else :item="item" />
           </div>
         </div>
         <section class="card">
           <h3>{{ $t('itemDetail.guide') }}</h3>
           <p class="description muted">{{ item.description || $t('itemDetail.noGuide') }}</p>
         </section>
-        <NoticeBox>{{ $t('itemDetail.notice') }}</NoticeBox>
+        <NoticeBox>
+          {{ item.availableFrom ? $t('itemDetail.queueNotice') : $t('itemDetail.notice') }}
+        </NoticeBox>
       </div>
     </AsyncState>
   </div>
@@ -90,6 +95,11 @@ h3 {
 @media (max-width: 720px) {
   .overview {
     grid-template-columns: 1fr;
+  }
+
+  /* 오픈 순간 스크롤하지 않고 누를 수 있게 신청 버튼을 사진보다 위에 둔다 */
+  .timed .summary {
+    order: -1;
   }
 }
 </style>

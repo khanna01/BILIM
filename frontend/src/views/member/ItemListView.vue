@@ -15,6 +15,7 @@ import { useAsync } from '@/composables/useAsync'
 import { CATEGORIES, categoryLabel } from '@/constants/categories'
 import { MEMBER_ITEM_STATUSES, STATUS } from '@/constants/status'
 import { t } from '@/i18n'
+import { formatDateTime, parseUtc } from '@/utils/datetime'
 
 // 검색 조건은 주소(?keyword=…&status=…)에서 온다. memberRoutes.js가 props로 넘겨 준다.
 const props = defineProps({
@@ -64,6 +65,9 @@ function changeFilter(changes = {}) {
   const query = Object.fromEntries(Object.entries(next).filter(([, value]) => value))
   router.push({ query })
 }
+
+// 정해진 시각에 선착순으로 열리는 물품인데 아직 열리지 않았다.
+const isUpcoming = (item) => parseUtc(item.availableFrom) > Date.now()
 
 const hasFilter = computed(() => Boolean(props.keyword || props.status || props.category))
 const emptyText = computed(() => {
@@ -123,6 +127,9 @@ const emptyText = computed(() => {
             <h2>{{ item.name }}</h2>
             <p class="muted">{{ item.managementCode }}</p>
             <p class="category muted">{{ categoryLabel(item.categoryName) }}</p>
+            <p v-if="isUpcoming(item)" class="open-at">
+              {{ $t('queue.openAt', { date: formatDateTime(item.availableFrom) }) }}
+            </p>
             <BaseButton
               class="detail-link"
               block
@@ -176,6 +183,12 @@ h2 {
 
 .category {
   margin-bottom: 14px;
+}
+
+.open-at {
+  margin: -10px 0 14px;
+  color: var(--color-primary);
+  font-weight: 600;
 }
 
 /* 위 내용의 길이가 달라도 버튼이 카드 맨 아래에 놓이게 한다 */

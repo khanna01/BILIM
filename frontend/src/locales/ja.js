@@ -173,6 +173,40 @@ export default {
     noGuide: '登録された案内がありません。',
     notice:
       '返却申請のあと、管理者が実物を確認すると返却が完了します。借りられる数に制限はありません。',
+    queueNotice: '返却申請のあと、管理者が実物を確認すると返却が完了します。時刻指定の備品は、1人1つまで借りられます。',
+  },
+
+  // 時刻指定で公開される備品の先着申請(RentalQueuePanel.vue)
+  queue: {
+    title: '先着申請',
+    openAt: '{date} 受付開始',
+    timeLeft: '受付開始まで',
+    openNow: '受付中です',
+    days: '貸出期間',
+    daysHint: '貸出が確定した時刻から、1日を24時間として計算します。',
+    notOpen: '受付開始前です',
+    apply: '申請する',
+    waitingTitle: '受け付けました',
+    waitingAhead: '前に{n}人います。',
+    waitingNext: 'あなたの番です。まもなく結果が出ます。',
+    waitingKept: '画面を閉じても受付は残ります。',
+    successTitle: '借りられました！',
+    successText: '{date}に貸出が確定しました。',
+    closedTitle: '受付終了',
+    closedText: 'ほかの会員が先に借りました。',
+    failedTitle: '借りられませんでした',
+    unavailableTitle: '現在は借りられません',
+    unavailableText: '修理などで貸出を停止している備品です。',
+    viewRental: '貸出の詳細を見る',
+    offline: '接続が切れました。すでに受け付けていれば順番は変わりません。接続が戻ると、結果を自動で確認します。',
+    reason: {
+      ITEM_NOT_OPEN_YET: 'まだ受付が始まっていません。少し待ってからもう一度押してください。',
+      NO_RESPONSE: '受け付けられたか確認しています。',
+      NOT_RECEIVED: '申請は受け付けられませんでした。もう一度押してください。',
+      QUEUED_RENTAL_EXISTS: 'すでに別の時刻指定の備品を借りています。1人1つまで借りられます。',
+      OVERDUE_RENTAL_EXISTS: '延滞中の備品があるため、申請を処理できませんでした。返却してからもう一度申請してください。',
+      MEMBER_NOT_RENTABLE: '利用停止中か、備品を借りられないアカウントです。管理者にお問い合わせください。',
+    },
   },
 
   myInfo: {
@@ -491,5 +525,10 @@ export default {
     OVERDUE_RENTAL_EXISTS: '延滞中の備品があるため、新しく借りられません。',
     ITEM_NOT_AVAILABLE: 'この備品は現在貸出できません。',
     ACTIVE_RENTAL_EXISTS: 'この備品はすでに貸出中です。',
+    ITEM_NOT_OPEN_YET: 'まだ受付が始まっていない備品です。',
+    QUEUE_REQUIRED: '時刻指定の備品です。先着申請を利用してください。',
+    QUEUE_NOT_USED: '時刻指定の備品ではありません。通常の貸出を利用してください。',
+    QUEUED_RENTAL_EXISTS: '時刻指定の備品は、1人1つまで借りられます。',
+    QUEUE_ENTRY_NOT_FOUND: '申請が見つかりません。',
   },
 }
