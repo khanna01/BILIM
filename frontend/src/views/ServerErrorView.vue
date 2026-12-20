@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { safeRedirect } from '@/utils/redirect'
 
-// 로그인 정보는 남아 있는데 서버에 닿지 못했을 때 보인다. 로그인은 풀지 않는다.
+// 내 정보나 화면 파일을 받지 못했을 때 보인다(router/index.js). 로그인은 풀지 않는다.
 const route = useRoute()
 const router = useRouter()
 
