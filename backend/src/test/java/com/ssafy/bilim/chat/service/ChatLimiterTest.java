@@ -90,7 +90,7 @@ class ChatLimiterTest {
     void concurrentQuestionsDoNotExceedTotalLimit() throws Exception {
         AtomicInteger accepted = new AtomicInteger();
         CountDownLatch ready = new CountDownLatch(1);
-        try (var pool = Executors.newFixedThreadPool(16)) { // 동시 처리 한도(20)보다 적게
+        try (var pool = Executors.newFixedThreadPool(16)) { // 동시 처리 한도(40)보다 적게
             for (long id = 0; id < ChatLimiter.TOTAL_DAILY_LIMIT * 2; id++) {
                 long memberId = id;
                 pool.submit(() -> {

@@ -1,8 +1,9 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { askChat } from '@/api/chat'
 import { toApiError } from '@/api/errors'
+import ChatFaq from '@/components/chat/ChatFaq.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { categoryLabel } from '@/constants/categories'
@@ -13,14 +14,9 @@ import { t } from '@/i18n'
 const MAX_LENGTH = 300 // ChatRequest와 같은 길이
 const RETRYABLE = ['AI_REQUEST_FAILED', 'CHAT_BUSY', 'NETWORK_ERROR', 'INTERNAL_SERVER_ERROR']
 
-const examples = computed(() => [
-  t('chat.examplePeriod'),
-  t('chat.exampleReturn'),
-  t('chat.exampleOverdue'),
-  t('chat.exampleRecommend'),
-])
-
 const open = ref(false)
+const showFaq = ref(true) // 창 안의 두 화면: 자주 묻는 질문(처음 화면)과 대화
+const faqTopic = ref('') // 창을 닫았다 열어도 보던 주제가 나온다
 const question = ref('')
 const messages = ref([]) // { mine: true, text } 또는 { mine: false, text, items, itemsExcluded }
 const sending = ref(false)
@@ -58,6 +54,11 @@ function onItemClick() {
   if (isNarrow()) open.value = false
 }
 
+function toggleView() {
+  showFaq.value = !showFaq.value
+  scrollToEnd()
+}
+
 async function scrollToEnd() {
   await nextTick()
   if (log.value) log.value.scrollTop = log.value.scrollHeight
@@ -68,6 +69,7 @@ function send(text) {
   if (!message || sending.value) return
   messages.value.push({ mine: true, text: message })
   question.value = ''
+  showFaq.value = false
   ask(message)
 }
 
@@ -146,17 +148,15 @@ function onEnter(event) {
   >
     <header>
       <h2 :id="titleId">{{ $t('chat.title') }}</h2>
+      <BaseButton v-if="messages.length" size="sm" @click="toggleView">
+        {{ showFaq ? $t('chat.toChat') : $t('chat.faq') }}
+      </BaseButton>
       <button type="button" class="close" :aria-label="$t('common.close')" @click="closePanel">✕</button>
     </header>
 
-    <div ref="log" class="log" role="log" tabindex="0" :aria-labelledby="titleId">
-      <p class="intro muted">{{ $t('chat.intro') }}</p>
-      <ul v-if="messages.length === 0" class="examples">
-        <li v-for="example in examples" :key="example">
-          <button type="button" @click="send(example)">{{ example }}</button>
-        </li>
-      </ul>
+    <ChatFaq v-if="showFaq" v-model:topic="faqTopic" :asking="sending" @ask="send" />
 
+    <div v-else ref="log" class="log" role="log" tabindex="0" :aria-labelledby="titleId">
       <!-- AI의 답도 v-html 없이 글자로만 출력한다 -->
       <div v-for="(message, index) in messages" :key="index" class="message" :class="{ mine: message.mine }">
         <p class="speaker muted">{{ message.mine ? $t('chat.me') : $t('chat.bot') }}</p>
@@ -254,10 +254,11 @@ svg {
 header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
 }
 
 h2 {
+  margin-right: auto;
   font-size: 17px;
 }
 
@@ -281,29 +282,6 @@ h2 {
   overscroll-behavior: contain; /* 끝까지 내려도 뒤의 화면이 따라 움직이지 않게 */
 }
 
-.intro,
-.waiting {
-  font-size: 14px;
-}
-
-.examples {
-  display: grid;
-  gap: 8px;
-}
-
-.examples button {
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 13px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.examples button:hover,
 .items a:hover {
   background: var(--color-surface-soft);
 }
@@ -369,6 +347,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-size: 14px;
 }
 
 .spinner {
