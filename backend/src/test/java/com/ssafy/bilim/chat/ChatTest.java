@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -14,9 +15,12 @@ import com.ssafy.bilim.ai.client.AiRequest;
 import com.ssafy.bilim.ai.client.GmsAiClient;
 import com.ssafy.bilim.chat.controller.ChatController;
 import com.ssafy.bilim.chat.dto.ChatItem;
+import com.ssafy.bilim.chat.dto.ChatResponse;
 import com.ssafy.bilim.chat.mapper.ChatItemMapper;
 import com.ssafy.bilim.chat.service.ChatLimiter;
 import com.ssafy.bilim.chat.service.ChatService;
+import com.ssafy.bilim.global.exception.BusinessException;
+import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.global.exception.GlobalExceptionHandler;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.member.domain.MemberRole;
@@ -26,6 +30,12 @@ import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -168,6 +178,17 @@ class ChatTest {
         }
     }
 
+    // 줄바꿈을 \\n으로 적은 답과 그대로 넣은 답을 모두 읽음
+    @Test
+    void lineBreaksInAnswerAreKept() throws Exception {
+        for (String lineBreak : new String[]{"\\n", "\n"}) {
+            answer = "{\"answer\":\"최대 7일입니다." + lineBreak + "연장은 안 됩니다.\",\"itemIds\":[]}";
+            ask("질문").andExpect(status().isOk())
+                    .andExpect(jsonPath("$.answer").value("최대 7일입니다.\n연장은 안 됩니다."));
+        }
+        assertTrue(received.instruction().contains("JSON 문자열 안에 \\n으로"));
+    }
+
     @Test
     void longAnswerIsCut() throws Exception {
         answer = json.writeValueAsString(Map.of("answer", "가".repeat(5000), "itemIds", List.of()));
@@ -200,6 +221,57 @@ class ChatTest {
         mvc = mvc(new GmsAiClient("http://127.0.0.1:1/v1", "", "test-model", Duration.ofSeconds(1)));
         ask("질문").andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("AI_NOT_CONFIGURED"));
+    }
+
+    // 가짜 AI 서버가 40명의 요청을 모두 붙잡고 있는 동안 41번째 회원이 물음
+    @Test
+    void fortyMembersWaitTogetherAndNextOneIsRejected() throws Exception {
+        int limit = 40;
+        CountDownLatch arrived = new CountDownLatch(limit);
+        CountDownLatch release = new CountDownLatch(1);
+        byte[] reply = json.writeValueAsBytes(Map.of("choices", List.of(Map.of("message", Map.of("content", answer)))));
+
+        HttpServer ai = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), limit);
+        ExecutorService aiThreads = Executors.newCachedThreadPool();
+        ai.setExecutor(aiThreads);
+        ai.createContext("/", exchange -> {
+            arrived.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, reply.length);
+            exchange.getResponseBody().write(reply);
+            exchange.close();
+        });
+        ai.start();
+        try (ExecutorService members = Executors.newFixedThreadPool(limit)) {
+            ChatService service = new ChatService(new ChatLimiter(), items,
+                    new GmsAiClient("http://127.0.0.1:" + ai.getAddress().getPort() + "/v1",
+                            "test-key", "test-model", Duration.ofSeconds(20)), json);
+            try {
+                List<Future<ChatResponse>> answers = LongStream.rangeClosed(1, limit)
+                        .mapToObj(id -> members.submit(() -> service.ask(id, "며칠까지 빌려요?"))).toList();
+                assertTrue(arrived.await(10, TimeUnit.SECONDS));
+
+                BusinessException rejected = assertThrows(BusinessException.class, () -> service.ask(41L, "질문"));
+                assertEquals(ErrorCode.CHAT_BUSY, rejected.getErrorCode());
+
+                release.countDown();
+                for (Future<ChatResponse> waiting : answers) {
+                    assertEquals("최대 7일입니다.", waiting.get(10, TimeUnit.SECONDS).answer());
+                }
+                // 자리가 비면 거절됐던 회원도 물을 수 있음
+                assertEquals(19, service.ask(41L, "질문").remainingToday());
+            } finally {
+                release.countDown();
+            }
+        } finally {
+            ai.stop(0);
+            aiThreads.shutdownNow();
+        }
     }
 
     // 늦게 답하는 서버에 실제로 요청해 시간 초과를 확인

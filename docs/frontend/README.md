@@ -25,7 +25,7 @@ npm run dev
 | `src/components/common/` | 공용 부품 | 공통 |
 | `src/views/member/`, `src/views/admin/` | 화면 | 화면 담당자 |
 | `src/constants/status.js` | 상태 값의 이름표와 색 | 공통 |
-| `src/locales/` | 화면 문구. 언어마다 파일 하나(`ko`·`en`·`ja`·`zh-CN`) | 화면 담당자 |
+| `src/locales/` | 화면 문구. 언어마다 파일 하나(`ko`·`en`·`ja`·`zh-CN`). 챗봇의 자주 묻는 질문은 `faq/`에 따로 | 화면 담당자 |
 | `src/i18n/` | 화면 언어 선택과 저장 | 공통 |
 
 ## 화면 하나를 추가하는 순서

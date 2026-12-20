@@ -1,4 +1,6 @@
 // 简体中文。key 与 ko.js 保持一致（npm run check:i18n）。
+import faq from './faq/zh-CN.js'
+
 export default {
   app: { name: 'BILIM' },
   language: { label: '界面语言', auto: '自动（跟随系统）' },
@@ -413,10 +415,14 @@ export default {
   chat: {
     open: '打开聊天机器人',
     title: 'BILIM 聊天机器人',
-    intro: '可以询问使用方法，或说明需要物品的场景，我会推荐现在可以借用的物品。每个问题单独回答，不会记住之前的对话。',
-    examplePeriod: '物品最多可以借几天？',
-    exampleReturn: '怎么归还物品？',
-    exampleOverdue: '逾期会怎么样？',
+    intro:
+      '选择主题，即可查看预先准备的回答。如果没有您要的答案，或想让我推荐物品，请在下方直接输入。',
+    faq: '常见问题',
+    toChat: '查看对话',
+    toTopics: '全部主题',
+    savedAnswer: '这些是预先准备的回答，不会占用今天的提问次数。',
+    askAi: '向 AI 提问',
+    memory: '每个问题单独回答，不会记住之前的对话。',
     exampleRecommend: '我想拍摄演讲，用什么物品比较好？',
     me: '我',
     bot: '聊天机器人',
@@ -430,6 +436,7 @@ export default {
     unavailable: '目前无法使用聊天机器人，其他功能可以照常使用。',
     failed: '没有收到回答，请重试。',
   },
+  faq,
 
   notFound: {
     title: '页面不存在',

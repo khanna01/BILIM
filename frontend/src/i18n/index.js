@@ -24,8 +24,8 @@ const i18n = createI18n({
 })
 export default i18n
 
-// 화면 파일의 <template>에서는 $t, <script>와 js 파일에서는 이 t를 쓴다.
-export const { t, te, locale } = i18n.global
+// 화면 파일의 <template>에서는 $t, <script>와 js 파일에서는 이 t를 쓴다. tm은 문구 묶음을 통째로 꺼낸다.
+export const { t, te, tm, locale } = i18n.global
 
 // 사용자가 고른 값. 저장된 값이 없거나 알 수 없는 값이면 자동이다.
 const saved = localStorage.getItem(STORAGE_KEY)

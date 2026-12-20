@@ -1,4 +1,6 @@
 // 日本語。keyは ko.js と同じにする(npm run check:i18n)。
+import faq from './faq/ja.js'
+
 export default {
   app: { name: 'BILIM' },
   language: { label: '表示言語', auto: '自動（端末の設定）' },
@@ -422,23 +424,28 @@ export default {
   chat: {
     open: 'チャットボットを開く',
     title: 'BILIM チャットボット',
-    intro: 'BILIMの使い方や、どんな場面で使う物品が必要かを入力してください。今借りられる物品をおすすめします。質問ごとに回答するため、前の会話は記憶しません。',
-    examplePeriod: '物品は最長何日間借りられますか？',
-    exampleReturn: '返却はどうすればいいですか？',
-    exampleOverdue: '延滞するとどうなりますか？',
-    exampleRecommend: '発表を撮影したいのですが、どの物品がいいですか？',
+    intro:
+      'テーマを選ぶと、用意された回答をすぐに見られます。知りたい回答がない場合や、備品をおすすめしてほしい場合は、下に直接入力してください。',
+    faq: 'よくある質問',
+    toChat: '会話を見る',
+    toTopics: 'テーマ一覧',
+    savedAnswer: '用意された回答なので、今日の質問回数は減りません。',
+    askAi: 'AIに聞く',
+    memory: '質問ごとに回答するため、前の会話は記憶しません。',
+    exampleRecommend: '発表を撮影したいのですが、どの備品がいいですか？',
     me: '自分',
     bot: 'チャットボット',
     question: '質問',
     placeholder: '質問を入力してください',
     send: '送信',
     waiting: '回答を作成しています。30秒以上かかることがあります。',
-    excluded: 'おすすめした物品のうち、たった今借りられなくなったものは除きました。',
+    excluded: 'おすすめした備品のうち、たった今借りられなくなったものは除きました。',
     notice: 'AIの回答は間違っていることがあります。入力した内容は外部のAIに送信されるため、個人情報は書かないでください。',
     remaining: '今日はあと{n}回質問できます。',
     unavailable: '現在チャットボットは利用できません。ほかの機能はそのまま利用できます。',
     failed: '回答を受け取れませんでした。もう一度お試しください。',
   },
+  faq,
 
   notFound: {
     title: 'ページが見つかりません',

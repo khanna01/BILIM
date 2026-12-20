@@ -18,8 +18,8 @@ public class ChatLimiter {
 
     static final int MEMBER_DAILY_LIMIT = 20;
     static final int TOTAL_DAILY_LIMIT = 200;
-    // 답을 기다리는 요청은 서버 스레드를 하나씩 붙잡으므로, 다른 기능이 쓸 자리를 남겨 둠
-    static final int MAX_IN_PROGRESS = 20;
+    // 답을 기다리는 요청은 서버 스레드(기본 최대 200개)를 하나씩 붙잡으므로, 다른 기능이 쓸 자리를 남겨 둠
+    static final int MAX_IN_PROGRESS = 40;
 
     private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
 

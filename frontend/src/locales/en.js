@@ -1,4 +1,6 @@
 // English. Keep the same keys as ko.js (npm run check:i18n).
+import faq from './faq/en.js'
+
 export default {
   app: { name: 'BILIM' },
   language: { label: 'Display language', auto: 'Auto (device)' },
@@ -424,10 +426,13 @@ export default {
     open: 'Open chatbot',
     title: 'BILIM chatbot',
     intro:
-      'Ask how BILIM works, or describe what you need an item for. I will suggest items you can borrow right now. Each question is answered on its own, so earlier messages are not remembered.',
-    examplePeriod: 'How many days can I borrow an item?',
-    exampleReturn: 'How do I return an item?',
-    exampleOverdue: 'What happens if I am overdue?',
+      'Choose a topic to see ready-made answers right away. If you cannot find an answer, or want an item suggestion, type your question below.',
+    faq: 'FAQ',
+    toChat: 'View chat',
+    toTopics: 'All topics',
+    savedAnswer: 'These are ready-made answers, so they do not use up your daily questions.',
+    askAi: 'Ask the AI',
+    memory: 'Each question is answered on its own, so earlier messages are not remembered.',
     exampleRecommend: 'I want to film a presentation. Which item would help?',
     me: 'You',
     bot: 'Chatbot',
@@ -442,6 +447,7 @@ export default {
     unavailable: 'The chatbot is not available right now. Everything else works as usual.',
     failed: 'No answer was received. Please try again.',
   },
+  faq,
 
   notFound: {
     title: 'Page not found',

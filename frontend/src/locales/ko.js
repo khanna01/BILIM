@@ -1,5 +1,7 @@
 // 한국어 문구. 네 언어 파일은 key가 같아야 한다(npm run check:i18n).
 // {name}은 값이 들어갈 자리다. 영어의 '{n} day | {n} days'는 단수와 복수이고, 나머지 언어는 하나만 적는다.
+import faq from './faq/ko.js'
+
 export default {
   app: { name: '빌림' },
   language: { label: '화면 언어', auto: '자동 (기기 설정)' },
@@ -428,10 +430,13 @@ export default {
     open: '챗봇 열기',
     title: '빌림 챗봇',
     intro:
-      '빌림 사용법을 묻거나 어떤 상황에 쓸 물품이 필요한지 적어 보세요. 지금 빌릴 수 있는 물품을 추천합니다. 질문마다 따로 답하므로 앞의 대화는 기억하지 않습니다.',
-    examplePeriod: '물품은 며칠까지 빌릴 수 있나요?',
-    exampleReturn: '반납은 어떻게 하나요?',
-    exampleOverdue: '연체되면 어떻게 되나요?',
+      '주제를 누르면 미리 적어 둔 답을 바로 볼 수 있습니다. 찾는 답이 없거나 물품을 추천받고 싶으면 아래에 직접 적어 주세요.',
+    faq: '자주 묻는 질문',
+    toChat: '대화 보기',
+    toTopics: '주제 목록',
+    savedAnswer: '미리 적어 둔 답이라 오늘 질문 횟수를 쓰지 않습니다.',
+    askAi: 'AI에게 물어보기',
+    memory: '질문마다 따로 답하므로 앞의 대화는 기억하지 않습니다.',
     exampleRecommend: '발표를 촬영하려는데 어떤 물품이 좋을까요?',
     me: '나',
     bot: '챗봇',
@@ -445,6 +450,7 @@ export default {
     unavailable: '지금은 챗봇을 쓸 수 없습니다. 다른 기능은 그대로 이용할 수 있습니다.',
     failed: '답을 받지 못했습니다. 다시 시도해 주세요.',
   },
+  faq, // 챗봇의 자주 묻는 질문(faq/ 폴더)
 
   notFound: {
     title: '페이지를 찾을 수 없습니다',

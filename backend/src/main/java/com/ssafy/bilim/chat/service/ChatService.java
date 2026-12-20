@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.json.JsonReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -46,6 +47,7 @@ public class ChatService {
             {"answer": "...", "itemIds": [1, 2]}
 
             - answer: 질문과 같은 언어로, 400자 이내의 존댓말로 씁니다. 마크다운과 HTML 없이 글자만 씁니다.
+              내용이 바뀌면 줄을 바꿉니다. 줄바꿈은 JSON 문자열 안에 \\n으로 적습니다.
             - itemIds: 추천하는 물품의 id입니다. 가장 알맞은 것부터 최대 3개. 추천할 것이 없으면 [].
 
             사용법 규칙
@@ -135,7 +137,9 @@ public class ChatService {
 
         JsonNode node;
         try {
-            node = objectMapper.readTree(raw.substring(start, end + 1));
+            // AI가 줄바꿈을 \n으로 적지 않고 그대로 넣어도 읽음
+            node = objectMapper.reader().with(JsonReadFeature.ALLOW_UNESCAPED_CONTROL_CHARS)
+                    .readTree(raw.substring(start, end + 1));
         } catch (JacksonException e) {
             throw invalidAnswer("약속한 형식이 아닌 응답");
         }
