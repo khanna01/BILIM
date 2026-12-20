@@ -17,6 +17,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import { t } from '@/i18n'
+import { useAdminCountsStore } from '@/stores/adminCounts'
 import { focusFirstInvalid } from '@/utils/focus'
 import { isItemFormChanged, toItemForm, validateItemForm } from '@/utils/itemForm'
 
@@ -30,6 +31,7 @@ const router = useRouter()
 const { data: item, loading, error, run } = useAsync(fetchAdminItem)
 const rentals = useAsync(fetchAdminRentals)
 const rentalPage = ref(1)
+const counts = useAdminCountsStore()
 
 const formElement = useTemplateRef('formElement')
 const form = ref(toItemForm())
@@ -79,6 +81,19 @@ function applyItem(updated, text = '') {
   item.value = updated
   form.value.status = updated.status
   message.value = text
+}
+
+// 대여 중 분실로 바꾸면 반납 신청이 반려되므로 대여 이력과 메뉴의 대기 건수도 새로 읽는다.
+function onStatusChanged(updated, text) {
+  applyItem(updated, text)
+  loadRentals()
+  counts.refresh()
+}
+
+function onStatusStale() {
+  refreshItem()
+  loadRentals()
+  counts.refresh()
 }
 
 async function refreshItem() {
@@ -136,7 +151,7 @@ async function save() {
           </div>
         </form>
         <ItemPhotoManager :item="item" @changed="refreshItem" />
-        <ItemStatusManager :item="item" @updated="applyItem" @stale="refreshItem" />
+        <ItemStatusManager :item="item" @updated="onStatusChanged" @stale="onStatusStale" />
       </template>
     </AsyncState>
 

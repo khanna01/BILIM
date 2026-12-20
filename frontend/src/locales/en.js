@@ -319,7 +319,7 @@ export default {
   itemStatus: {
     title: 'Item status',
     description: 'The reason is kept in the admin history.',
-    rented: 'This item is on loan. Complete the return before changing its status.',
+    rented: 'This item is on loan. If the member has lost it, mark it as lost. The loan ends only when its return is confirmed.',
     disposed: 'The status of a retired item cannot be changed.',
     repair: 'Start repair',
     repairNotice: 'The item will be marked as under repair, and members cannot borrow it.',
@@ -335,6 +335,12 @@ export default {
     reasonRequired: 'Enter a reason.',
     submit: 'Confirm',
     changed: 'The item status was changed to “{status}”.',
+    rentalGone: 'The loan has just changed. Please load the item again.',
+    lostWhileRented: 'This item was lost while on loan. If it is found, put it back on loan, then confirm the new return request from the member.',
+    loseRentedNotice: 'The loan stays open as not returned. Any pending return request will be rejected, and the member will only be told that the item was marked as lost. Only admins can see the reason below.',
+    backToRented: 'Put back on loan',
+    backToRentedNotice: 'The due date stays the same. To finish the return, the member must send a new return request.',
+    borrower: 'Borrower: {name}',
   },
 
   adminRental: {

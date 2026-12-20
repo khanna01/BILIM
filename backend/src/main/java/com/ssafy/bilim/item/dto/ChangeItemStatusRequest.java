@@ -15,6 +15,9 @@ public class ChangeItemStatusRequest {
     @NotNull(message = "변경할 상태를 선택해주세요.")
     private ItemStatus status;
 
+    // 관리자가 화면에서 본 미종료 대여 (대여 중 분실·되찾음일 때만 보냄)
+    private Long rentalId;
+
     @NotBlank(message = "변경 사유를 입력해주세요.")
     @Size(max = 1000, message = "변경 사유는 1000자 이하로 입력해주세요.")
     private String reason;

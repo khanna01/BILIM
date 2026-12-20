@@ -31,6 +31,12 @@ public interface ReturnRequestMapper {
             @Param("adminId") Long adminId,
             @Param("now") LocalDateTime now);
 
+    // 대여 중 분실 처리로 대기 신청을 반려 (대기 신청이 없으면 0)
+    int rejectPending(@Param("rentalId") Long rentalId,
+            @Param("adminId") Long adminId,
+            @Param("publicReason") String publicReason,
+            @Param("now") LocalDateTime now);
+
     int closeRental(@Param("rentalId") Long rentalId,
             @Param("effectiveAt") LocalDateTime effectiveAt,
             @Param("now") LocalDateTime now);

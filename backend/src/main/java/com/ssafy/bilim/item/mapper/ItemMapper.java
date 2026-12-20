@@ -15,12 +15,13 @@ public interface ItemMapper {
 
     int insert(Item item);
 
-    // 상태 이력 1줄 기록 (등록 시 fromStatus는 null)
+    // 상태 이력 1줄 기록 (등록 시 fromStatus는 null, 대여와 관련 없는 변경이면 rentalId는 null)
     int insertStatusHistory(@Param("itemId") Long itemId,
                             @Param("fromStatus") ItemStatus fromStatus,
                             @Param("toStatus") ItemStatus toStatus,
                             @Param("reason") String reason,
-                            @Param("actorId") Long actorId);
+                            @Param("actorId") Long actorId,
+                            @Param("rentalId") Long rentalId);
 
     Item findById(@Param("id") Long id);
 
@@ -40,8 +41,8 @@ public interface ItemMapper {
     // Active Rental(미종료 대여) 또는 Waiting Queue(대기 요청)이 있으면 true
     boolean existsActiveRentalOrWaitingQueue(@Param("itemId") Long itemId);
 
-    // 미종료 대여가 있으면 true (대기 요청은 보지 않음)
-    boolean existsActiveRental(@Param("itemId") Long itemId);
+    // 미종료 대여의 id 조회 + lock (없으면 null)
+    Long findActiveRentalIdForUpdate(@Param("itemId") Long itemId);
 
     // 상태 변경 - 현재 상태가 fromStatus인지를 확인해서 (그 사이에 변동이 없는지) toStatus로 변경
     int updateStatus(@Param("id") Long id,
