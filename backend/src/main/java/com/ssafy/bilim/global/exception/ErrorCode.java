@@ -55,6 +55,14 @@ public enum ErrorCode {
     ITEM_NOT_AVAILABLE(HttpStatus.CONFLICT,"대여 가능한 상태의 물품이 아닙니다."),
     ACTIVE_RENTAL_EXISTS(HttpStatus.CONFLICT,"이미 대여 중인 물품입니다."),
 
+    // 시각 오픈 대기열
+    OPEN_TIME_LOCKED(HttpStatus.CONFLICT, "대기열 접수가 시작된 물품은 오픈 시각을 바꿀 수 없습니다."),
+    ITEM_NOT_OPEN_YET(HttpStatus.CONFLICT, "아직 오픈 전인 물품입니다."),
+    QUEUE_REQUIRED(HttpStatus.CONFLICT, "시각 오픈 물품은 대기열로 신청해 주세요."),
+    QUEUE_NOT_USED(HttpStatus.CONFLICT, "시각 오픈 물품이 아닙니다. 바로 대여해 주세요."),
+    QUEUED_RENTAL_EXISTS(HttpStatus.CONFLICT, "시각 오픈 물품은 한 사람이 하나만 빌릴 수 있습니다."),
+    QUEUE_ENTRY_NOT_FOUND(HttpStatus.NOT_FOUND, "대기열 접수를 찾을 수 없습니다."),
+
     ;
 
     private final HttpStatus status;

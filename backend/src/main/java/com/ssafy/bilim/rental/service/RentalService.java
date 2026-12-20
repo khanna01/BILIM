@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -43,16 +44,31 @@ public class RentalService {
         // 4. 물품 잠금 조회
         Item item = itemMapper.findByIdForUpdate(request.itemId());
 
+        // 시각 오픈 물품은 대기열로만 대여한다. 상태와 관계없이 같은 안내를 하려고 물품 검증보다 먼저 확인한다.
+        if (item != null && item.getAvailableFrom() != null) {
+            throw new BusinessException(ErrorCode.QUEUE_REQUIRED);
+        }
+
         // 5. 물품 검증
         rentalValidator.validateItem(item);
 
         // 6. 대여 객체 생성
         LocalDateTime rentedAt = LocalDateTime.now(ZoneOffset.UTC);
 
+        return new CreateRentalResponse(saveRental(memberId, item, request.rentalDays(), rentedAt));
+    }
+
+    // 대기열 작업자 전용. 회원과 물품을 잠그고 검증까지 마친 작업자의 트랜잭션 안에서만 부를 수 있다.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Long createQueuedRental(Long memberId, Item item, Integer rentalDays, LocalDateTime rentedAt) {
+        return saveRental(memberId, item, rentalDays, rentedAt);
+    }
+
+    private Long saveRental(Long memberId, Item item, Integer rentalDays, LocalDateTime rentedAt) {
         Rental rental = new Rental(
             memberId,
             item.getId(),
-            request.rentalDays(),
+            rentalDays,
             item.getName(),
             item.getManagementCode(),
             rentedAt
@@ -95,6 +111,6 @@ public class RentalService {
             throw new IllegalStateException("물품 상태 변경 이력 저장에 실패했습니다.");
         }
 
-        return new CreateRentalResponse(rental.getId());
+        return rental.getId();
     }
 }

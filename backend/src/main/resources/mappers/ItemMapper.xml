@@ -57,6 +57,7 @@
             description,
             management_code,
             status,
+            available_from,
             created_at,
             updated_at
         FROM items
@@ -99,6 +100,7 @@
             description,
             management_code,
             status,
+            available_from,
             created_at,
             updated_at
         FROM items
@@ -123,6 +125,13 @@
         WHERE id = #{id}
     </update>
 
+    <!-- 오픈 시각 변경 -->
+    <update id="updateAvailableFrom">
+        UPDATE items
+        SET available_from = #{availableFrom}
+        WHERE id = #{id}
+    </update>
+
     <!-- 물품 단건 조회 + lock -->
     <select id="findByIdForUpdate" resultType="com.ssafy.bilim.item.domain.Item">
         SELECT
@@ -132,6 +141,7 @@
             description,
             management_code,
             status,
+            available_from,
             created_at,
             updated_at
         FROM items

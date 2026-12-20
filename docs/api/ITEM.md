@@ -13,6 +13,7 @@
 | 관리자 | `PUT /api/v1/admin/items/{id}` | 이름·분류명·설명 수정 | 200 |
 | 관리자 | `PATCH /api/v1/admin/items/{id}/status` | 수리·분실 상태 변경 | 200 |
 | 관리자 | `POST /api/v1/admin/items/{id}/dispose` | 폐기 | 200 |
+| 관리자 | `PUT`·`DELETE /api/v1/admin/items/{id}/available-from` | 오픈 시각 지정·해제([시각 오픈 대기열](RENTAL_QUEUE.md#오픈-시각-관리자)) | 200 |
 | 관리자 | `POST /api/v1/admin/items/{id}/images` | 사진 추가 | 201 |
 | 관리자 | `PUT /api/v1/admin/items/{id}/images/{imageId}` | 사진 교체 | 200 |
 | 관리자 | `DELETE /api/v1/admin/items/{id}/images/{imageId}` | 사진 삭제 | 204 |
@@ -28,12 +29,13 @@
 ```json
 {
   "id": 3, "name": "전동드릴", "categoryName": "공구", "description": "18V 충전식",
-  "managementCode": "DR-01", "status": "AVAILABLE",
+  "managementCode": "DR-01", "status": "AVAILABLE", "availableFrom": null,
   "images": [{"id": 8, "position": 1, "url": "/api/v1/item-images/5f0c6f0e-6a53-4c0e-9d0b-0f2f7f1f3a11.jpg"}]
 }
 ```
 
 `categoryName`이 `null`이면 화면에 「미분류」로 표시합니다.
+`availableFrom`은 시각 오픈 물품의 오픈 시각(오프셋 없는 UTC)입니다. `null`이면 바로 빌릴 수 있고, 값이 있으면 [대기열](RENTAL_QUEUE.md)로만 빌립니다.
 `images`는 `position` 오름차순이고 첫 번째가 대표 사진입니다. 사진이 없으면 빈 배열이며 화면에서 기본 이미지를 보여 줍니다.
 
 ## 목록 검색

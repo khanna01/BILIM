@@ -3,6 +3,7 @@ package com.ssafy.bilim.member.service;
 import com.ssafy.bilim.auth.service.LoginSessionService;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.member.domain.Member;
 import com.ssafy.bilim.member.domain.MemberRole;
 import com.ssafy.bilim.member.domain.MemberStatus;
@@ -28,6 +29,7 @@ public class WithdrawalService {
 
     private final MemberMapper memberMapper;
     private final WithdrawalMapper withdrawalMapper;
+    private final ItemMapper itemMapper;
     private final PasswordEncoder passwordEncoder;
     private final LoginSessionService loginSessionService;
 
@@ -63,6 +65,9 @@ public class WithdrawalService {
         // 6. 로그인 세션, 비밀번호 재설정 토큰, 대기열 요청 무효화. 없을 수 있어 건수는 확인하지 않는다.
         loginSessionService.revokeAllSessions(memberId);
         withdrawalMapper.invalidateResetTokens(memberId, now);
+        // 대기열 행을 바꾸면 DB가 외래 키를 확인하려고 물품 행도 잠근다. 대기열 작업자(물품 → 대기열)와
+        // 순서가 엇갈려 교착이 나지 않도록 물품부터 잠근다.
+        withdrawalMapper.findWaitingItemIds(memberId).forEach(itemMapper::findByIdForUpdate);
         withdrawalMapper.failWaitingQueue(memberId, QUEUE_RESULT_CODE, now);
     }
 

@@ -168,6 +168,10 @@ class ItemErrorTest {
             return 1;
         }
 
+        public int updateAvailableFrom(Long id, java.time.LocalDateTime availableFrom) {
+            throw new UnsupportedOperationException();
+        }
+
         // id 1~3만 수정 성공(1행), 그 외는 없는 물품(0행). 관리번호·상태는 원래 값 유지
         public int updateInfo(Long id, String name, String categoryName, String description) {
             Item before = findById(id);

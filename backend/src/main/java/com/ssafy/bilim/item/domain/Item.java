@@ -15,6 +15,8 @@ public class Item {
     private String description;
     private String managementCode;
     private ItemStatus status;
+    // 시각 오픈 시각(UTC). null이면 즉시 대여, 값이 있으면 그 시각부터 대기열로만 대여
+    private LocalDateTime availableFrom;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
