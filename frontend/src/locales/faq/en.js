@@ -68,6 +68,10 @@ export default {
         q: 'How many items can I borrow at once?',
         a: 'There is no limit on the number of items, except that each member can borrow only one timed-release item at a time.',
       },
+      timed: {
+        q: 'How do I borrow a timed-release item?',
+        a: 'Apply on the item details page once it opens. Applications are taken in order, and the first member in line gets the item. Your place is kept even if you close the page.',
+      },
       cancel: {
         q: 'Can I cancel a loan?',
         a: 'Loans cannot be cancelled. If you borrowed something by mistake, request a return in “My loans”.',
