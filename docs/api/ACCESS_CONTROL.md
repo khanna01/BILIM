@@ -12,6 +12,7 @@
 | 공개 | POST 회원가입·로그인·갱신, GET 물품 사진 파일(`/api/v1/item-images/*`), Swagger 경로 | 허용 | 허용 | 허용 |
 | 관리자 전용 | `/api/v1/admin/**` | 401 | 403 | 허용 |
 | 회원 전용 대여 | `/api/v1/rentals/**` | 401 | 허용 | 403 |
+| 회원 전용 챗봇 | `/api/v1/chat` | 401 | 허용 | 403 |
 | 인증 공통 | 나머지 경로 | 401 | 허용 | 허용 |
 
 허용은 URL 검사 통과를 뜻한다. ADMIN에 MEMBER 권한을 추가하지 않는다. 회원용 대여 조회와 관리자용 전체 조회는 각각 `/api/v1/rentals/{id}`, `/api/v1/admin/rentals/{id}`처럼 분리한다. 예시 경로는 실제 API 명세에서 확정한다.
@@ -22,7 +23,7 @@
 // SecurityConfig의 기존 규칙
 .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-.requestMatchers("/api/v1/rentals/**").hasRole("MEMBER")
+.requestMatchers("/api/v1/rentals/**", "/api/v1/chat").hasRole("MEMBER")
 // 예시: 별도 반납 신청 경로를 회원 전용으로 확정한 경우 여기에 추가
 // .requestMatchers(HttpMethod.POST, "/api/v1/return-requests").hasRole("MEMBER")
 .anyRequest().authenticated()

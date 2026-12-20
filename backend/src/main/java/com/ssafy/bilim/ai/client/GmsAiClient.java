@@ -6,6 +6,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -68,6 +69,7 @@ public class GmsAiClient implements AiClient {
                     .retrieve()
                     .body(JsonNode.class);
             answer = readAnswer(response);
+            logUsage(response);
         } catch (RestClientResponseException e) {
             // 오류 본문에 키 일부가 섞여 올 수 있어 상태 코드만 기록
             log.warn("AI 호출 실패: HTTP {}", e.getStatusCode().value());
@@ -96,11 +98,15 @@ public class GmsAiClient implements AiClient {
             content.add(Map.of("type", "image_url", "image_url", Map.of("url", dataUrl)));
         }
 
-        return Map.of(
-                "model", model,
-                "messages", List.of(
-                        Map.of("role", "system", "content", request.instruction()),
-                        Map.of("role", "user", "content", content)));
+        Map<String, Object> body = new HashMap<>();
+        body.put("model", model);
+        body.put("messages", List.of(
+                Map.of("role", "system", "content", request.instruction()),
+                Map.of("role", "user", "content", content)));
+        if (request.maxOutputTokens() != null) {
+            body.put("max_completion_tokens", request.maxOutputTokens());
+        }
+        return body;
     }
 
     // 응답에서 답만 꺼냄: choices[0].message.content
@@ -109,5 +115,16 @@ public class GmsAiClient implements AiClient {
             return "";
         }
         return response.path("choices").path(0).path("message").path("content").asString("");
+    }
+
+    // 요금을 짐작할 수 있게 쓴 양만 기록. 질문과 답은 기록하지 않음
+    // finish_reason이 length면 길이 제한에 걸려 답이 잘린 것
+    private void logUsage(JsonNode response) {
+        if (response != null) {
+            log.info("AI 사용량: 입력 {}토큰, 출력 {}토큰, 종료 {}",
+                    response.at("/usage/prompt_tokens").asInt(0),
+                    response.at("/usage/completion_tokens").asInt(0),
+                    response.at("/choices/0/finish_reason").asString("없음"));
+        }
     }
 }
