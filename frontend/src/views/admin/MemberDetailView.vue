@@ -1,10 +1,12 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchAdminMember } from '@/api/adminMembers'
 import { fetchAdminRentals } from '@/api/adminRentals'
 import MemberBadges from '@/components/admin/MemberBadges.vue'
+import MemberStatusManager from '@/components/admin/MemberStatusManager.vue'
 import RentalTable from '@/components/admin/RentalTable.vue'
+import ResultNotice from '@/components/admin/ResultNotice.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
@@ -29,6 +31,7 @@ const tabs = computed(() => [
 
 const { data: member, loading, error, run } = useAsync(fetchAdminMember)
 const rentals = useAsync(fetchAdminRentals)
+const message = ref('')
 // 회원 API에는 반납 완료 수가 없어 대여 목록의 전체 건수로 센다.
 const returned = useAsync(() =>
   fetchAdminRentals({ memberId: props.id, progress: 'RETURNED', size: 1 }),
@@ -51,11 +54,22 @@ watch(
   () => props.id,
   () => {
     member.value = null
+    message.value = ''
     loadMember()
   },
   { immediate: true },
 )
 watch(props, loadRentals, { immediate: true })
+
+function onStatusChanged(updated, text) {
+  member.value = updated
+  message.value = text
+}
+
+function onStatusStale() {
+  message.value = ''
+  loadMember()
+}
 
 const description = computed(() => {
   if (!member.value) return ''
@@ -76,6 +90,7 @@ const emptyText = computed(() => {
     <PageHeader :title="$t('page.adminMemberDetail')" :description="description">
       <BaseButton :to="{ name: 'admin-members' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
+    <ResultNotice :message="message" />
 
     <AsyncState :loading="loading" :error="error" @retry="loadMember">
       <template v-if="member">
@@ -85,6 +100,11 @@ const emptyText = computed(() => {
           <StatCard :label="$t('adminMember.overdueNow')" :value="member.overdueRentalCount" />
           <StatCard :label="$t('status.rental.RETURNED')" :value="returned.data.value?.total" />
         </div>
+        <MemberStatusManager
+          :member="member"
+          @updated="onStatusChanged"
+          @stale="onStatusStale"
+        />
       </template>
     </AsyncState>
 

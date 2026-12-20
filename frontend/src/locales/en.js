@@ -419,6 +419,28 @@ export default {
     overdueNow: 'Overdue now',
   },
 
+  // Suspending and reinstating a member on the member detail page (MemberStatusManager.vue)
+  memberStatus: {
+    title: 'Member status',
+    description: 'The reason is kept in the admin history.',
+    admin: 'Admin accounts cannot be suspended.',
+    withdrawn: 'The status of a closed account cannot be changed.',
+    suspend: 'Suspend',
+    suspendNotice: 'The member will not be able to borrow new items. They can still log in, view items and loans, and request returns. Current loans stay as they are.',
+    release: 'Lift suspension',
+    releaseNotice: 'The member will be able to borrow again. If they have overdue items, they must return them first.',
+    reason: 'Reason',
+    reasonHint: 'Members cannot see this.',
+    reasonPlaceholder: 'Enter a reason',
+    reasonRequired: 'Enter a reason.',
+    suspended: '{name} was suspended.',
+    released: 'The suspension of {name} was lifted.',
+    history: 'Status history',
+    changedAt: 'Changed at',
+    changedTo: 'New status',
+    actor: 'Changed by',
+  },
+
   // Chatbot at the bottom right of member pages (ChatBot.vue)
   chat: {
     open: 'Open chatbot',
@@ -466,6 +488,7 @@ export default {
     PASSWORD_MISMATCH: 'Your current password is incorrect.',
     UNRETURNED_RENTAL_EXISTS:
       'You cannot close your account until all your loans are fully returned.',
+    MEMBER_STATUS_NOT_CHANGEABLE: "This member's status cannot be changed.",
     INVALID_ACCESS_TOKEN: 'Your login is not valid. Please log in again.',
     EXPIRED_ACCESS_TOKEN: 'Your login has expired. Please log in again.',
     INVALID_REFRESH_TOKEN: 'Your login is not valid. Please log in again.',

@@ -409,6 +409,28 @@ export default {
     overdueNow: '当前逾期',
   },
 
+  // 用户详情中的停用与恢复(MemberStatusManager.vue)
+  memberStatus: {
+    title: '使用状态管理',
+    description: '处理原因会保留在管理记录中。',
+    admin: '管理员账号无法停用。',
+    withdrawn: '已注销的用户无法更改使用状态。',
+    suspend: '停用',
+    suspendNotice: '该用户将无法借用新物品，但仍可登录、查看和申请归还。当前借用保持不变。',
+    release: '解除停用',
+    releaseNotice: '该用户可以重新借用物品。如有逾期物品，归还之前仍无法借用。',
+    reason: '处理原因',
+    reasonHint: '用户看不到此内容。',
+    reasonPlaceholder: '请输入原因',
+    reasonRequired: '请输入处理原因。',
+    suspended: '已停用 {name} 的账号。',
+    released: '已解除 {name} 的停用。',
+    history: '使用状态记录',
+    changedAt: '处理时间',
+    changedTo: '变更后状态',
+    actor: '处理人',
+  },
+
   // 会员页面右下角的聊天机器人(ChatBot.vue)
   chat: {
     open: '打开聊天机器人',
@@ -453,6 +475,7 @@ export default {
     INVALID_CREDENTIALS: '邮箱或密码不正确。',
     PASSWORD_MISMATCH: '当前密码不正确。',
     UNRETURNED_RENTAL_EXISTS: '您还有未完成归还的借用，无法注销账号。',
+    MEMBER_STATUS_NOT_CHANGEABLE: '无法更改该用户的使用状态。',
     INVALID_ACCESS_TOKEN: '登录信息无效，请重新登录。',
     EXPIRED_ACCESS_TOKEN: '登录已过期，请重新登录。',
     INVALID_REFRESH_TOKEN: '登录信息无效，请重新登录。',

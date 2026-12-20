@@ -13,3 +13,9 @@ export async function fetchAdminMember(id) {
   const { data } = await http.get(`/admin/members/${id}`)
   return data
 }
+
+// 이용 정지(SUSPENDED)와 해제(ACTIVE). 바뀐 회원 상세를 돌려준다.
+export async function changeMemberStatus(id, { status, reason }) {
+  const { data } = await http.patch(`/admin/members/${id}/status`, { status, reason })
+  return data
+}
