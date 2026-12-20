@@ -18,6 +18,10 @@ import com.ssafy.bilim.ai.client.AiRequest;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.member.domain.MemberRole;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -104,5 +108,85 @@ class ChatIntegrationTest {
         }
         assertEquals(1, seen);
         assertTrue(listed.size() <= 50);
+    }
+
+    private long member(String name) {
+        db.update("INSERT INTO members(email, name) VALUES (?, ?)", name + tag + "@example.com", name + tag);
+        return db.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    private long rental(long memberId, String name, LocalDateTime dueAt) {
+        int itemId = item(name, ItemStatus.RENTED, null);
+        db.update("""
+                INSERT INTO rentals(member_id, item_id, rental_days, item_name_snapshot,
+                                    management_code_snapshot, rented_at, due_at)
+                VALUES (?, ?, 7, ?, ?, ?, ?)
+                """, memberId, itemId, name, "SECRET-" + itemId, dueAt.minusDays(7), dueAt);
+        return db.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    private void request(long rentalId, String status, LocalDateTime requestedAt) {
+        boolean pending = status.equals("PENDING");
+        db.update("""
+                INSERT INTO return_requests(rental_id, status, member_message, requested_at,
+                                            resolved_at, resolved_by, public_reason)
+                SELECT id, ?, 'SECRET-전달 사항', ?, ?, IF(?, NULL, member_id), '사유' FROM rentals WHERE id = ?
+                """, status, requestedAt, pending ? null : requestedAt, pending, rentalId);
+    }
+
+    // 로그인한 본인의 진행 중인 대여만, 정해 둔 네 가지 값으로만 나감
+    @Test
+    void aiSeesOnlyMyUnreturnedRentals() throws Exception {
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        long me = member("본인");
+        long other = member("남");
+        rental(me, "여유", now.plusDays(2).plusMinutes(30));
+        rental(me, "연체물품", now.minusHours(3).minusMinutes(1));
+        request(rental(me, "제때신청", now.minusHours(1)), "PENDING", now.minusHours(2));
+        request(rental(me, "늦게신청", now.minusHours(5)), "PENDING", now.minusHours(4));
+        request(rental(me, "반려됨", now.minusMinutes(10)), "REJECTED", now.minusHours(1));
+        long returned = rental(me, "반납끝", now.minusDays(3));
+        request(returned, "COMPLETED", now.minusDays(4));
+        db.update("UPDATE rentals SET returned_at = ?, return_effective_at = ? WHERE id = ?",
+                now.minusDays(4), now.minusDays(4), returned);
+        rental(other, "남의물품", now.plusDays(1));
+        when(aiClient.generate(any())).thenReturn("{\"answer\":\"답\",\"itemIds\":[]}");
+
+        // 본문에 다른 회원의 ID를 넣어도 로그인한 회원의 것만 조회함
+        mvc.perform(askAs(me, MemberRole.MEMBER)
+                        .content("{\"message\":\"제 기한은요?\",\"memberId\":%d,\"myRentals\":[]}".formatted(other)))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AiRequest> sent = ArgumentCaptor.forClass(AiRequest.class);
+        verify(aiClient).generate(sent.capture());
+        String input = sent.getValue().text();
+        for (String secret : new String[]{"남의물품", "반납끝", "SECRET-", "본인" + tag, "@example.com", "memberId"}) {
+            assertFalse(input.contains(secret), secret);
+        }
+
+        JsonNode rentals = json.readTree(input).path("myRentals");
+        List<String> rows = new ArrayList<>();
+        for (JsonNode rental : rentals) {
+            assertEquals(4, rental.size());
+            rows.add(String.join("/", rental.path("itemName").asString(), rental.path("status").asString(),
+                    rental.path("timeLeft").asString()));
+        }
+        assertEquals(List.of(
+                "늦게신청/연체, 반납 신청함/1시간 지남",
+                "연체물품/연체/3시간 1분 지남",
+                "제때신청/반납 신청함/기한 안에 신청해 연체가 아님",
+                "반려됨/연체/10분 지남",
+                "여유/대여 중/2일 남음"), rows);
+    }
+
+    @Test
+    void memberWithoutRentalsSendsEmptyList() throws Exception {
+        when(aiClient.generate(any())).thenReturn("{\"answer\":\"답\",\"itemIds\":[]}");
+        mvc.perform(askAs(member("빈손"), MemberRole.MEMBER)).andExpect(status().isOk());
+
+        ArgumentCaptor<AiRequest> sent = ArgumentCaptor.forClass(AiRequest.class);
+        verify(aiClient).generate(sent.capture());
+        JsonNode rentals = json.readTree(sent.getValue().text()).path("myRentals");
+        assertTrue(rentals.isArray() && rentals.isEmpty());
     }
 }

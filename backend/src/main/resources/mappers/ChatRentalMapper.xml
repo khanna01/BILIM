@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.chat.mapper.ChatRentalMapper">
+
+    <!-- 연체 판정은 대여 제한·내 대여와 같은 조건을 씀.
+         일부만 보내면 AI가 나머지를 없다고 답하므로 개수를 자르지 않음 (한 사람이 빌린 실물 수만큼이라 많지 않음) -->
+    <select id="findUnreturned" resultType="com.ssafy.bilim.chat.dto.ChatRental$Row">
+        SELECT r.item_name_snapshot AS item_name, r.due_at, p.requested_at AS return_requested_at,
+               (<include refid="com.ssafy.bilim.rental.mapper.RentalMapper.currentOverdue"/>) AS overdue
+        FROM rentals r
+        LEFT JOIN return_requests p ON p.rental_id = r.id AND p.status = 'PENDING'
+        WHERE r.member_id = #{memberId}
+          AND r.returned_at IS NULL
+        ORDER BY r.due_at, r.id
+    </select>
+</mapper>
