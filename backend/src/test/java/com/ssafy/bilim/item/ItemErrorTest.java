@@ -22,6 +22,10 @@ import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.item.service.ItemService;
 import com.ssafy.bilim.member.domain.MemberRole;
+import com.ssafy.bilim.member.mapper.MemberMapper;
+import com.ssafy.bilim.rental.domain.Rental;
+import com.ssafy.bilim.rental.mapper.ReturnRequestMapper;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -46,7 +50,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class ItemErrorTest {
 
     // 가짜 Mapper가 받은 이력 기록 호출
-    private record History(Long itemId, ItemStatus fromStatus, ItemStatus toStatus, String reason, Long actorId) {}
+    private record History(Long itemId, ItemStatus fromStatus, ItemStatus toStatus, String reason, Long actorId,
+                           Long rentalId) {}
 
     private final List<Item> savedItems = new ArrayList<>();
     private final List<History> histories = new ArrayList<>();
@@ -84,11 +89,11 @@ class ItemErrorTest {
         }
 
         public int insertStatusHistory(Long itemId, ItemStatus fromStatus, ItemStatus toStatus,
-                                       String reason, Long actorId) {
+                                       String reason, Long actorId, Long rentalId) {
             if (itemId == 8L) {
                 return 0;
             }
-            histories.add(new History(itemId, fromStatus, toStatus, reason, actorId));
+            histories.add(new History(itemId, fromStatus, toStatus, reason, actorId, rentalId));
             return 1;
         }
 
@@ -144,8 +149,9 @@ class ItemErrorTest {
             return itemId == 15L || itemId == 16L;
         }
 
-        public boolean existsActiveRental(Long itemId) {
-            return itemId == 15L;
+        // 미종료 대여: 13 RENTED → 대여 130, 15 LOST(대여 중 분실) → 대여 150
+        public Long findActiveRentalIdForUpdate(Long itemId) {
+            return itemId == 13L || itemId == 15L ? itemId * 10 : null;
         }
 
         public int updateStatus(Long id, ItemStatus fromStatus, ItemStatus toStatus) {
@@ -178,8 +184,12 @@ class ItemErrorTest {
     // 로그인한 관리자 (처리자 id가 상수 1이 아니라 로그인 회원 id로 넘어가는지 보려고 5로 둠)
     private static final Long ADMIN_ID = 5L;
 
+    private final MemberMapper members = Mockito.mock(MemberMapper.class);
+    private final ReturnRequestMapper returnRequests = Mockito.mock(ReturnRequestMapper.class);
+
     // 사진 조회는 ItemImageIntegrationTest에서 확인하므로 여기서는 항상 빈 목록
-    private final ItemService service = new ItemService(mapper, Mockito.mock(ItemImageMapper.class));
+    private final ItemService service =
+            new ItemService(mapper, Mockito.mock(ItemImageMapper.class), members, returnRequests);
 
     // @AuthenticationPrincipal이 SecurityContext의 로그인 회원을 꺼내도록 resolver 등록
     private final MockMvc mvc = MockMvcBuilders
@@ -223,7 +233,7 @@ class ItemErrorTest {
                 .andExpect(jsonPath("$.managementCode").value("DR-01"))
                 .andExpect(jsonPath("$.status").value("REPAIR"));
 
-        assertEquals(List.of(new History(7L, null, ItemStatus.REPAIR, "물품 등록", ADMIN_ID)), histories);
+        assertEquals(List.of(new History(7L, null, ItemStatus.REPAIR, "물품 등록", ADMIN_ID, null)), histories);
     }
 
     @Test
@@ -451,9 +461,9 @@ class ItemErrorTest {
                 new StatusChange(11L, ItemStatus.REPAIR, ItemStatus.DISPOSED),
                 new StatusChange(12L, ItemStatus.LOST, ItemStatus.DISPOSED)), statusChanges);
         assertEquals(List.of(
-                new History(10L, ItemStatus.AVAILABLE, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID),
-                new History(11L, ItemStatus.REPAIR, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID),
-                new History(12L, ItemStatus.LOST, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID)), histories);
+                new History(10L, ItemStatus.AVAILABLE, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID, null),
+                new History(11L, ItemStatus.REPAIR, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID, null),
+                new History(12L, ItemStatus.LOST, ItemStatus.DISPOSED, "수리 불가 파손", ADMIN_ID, null)), histories);
     }
 
     @Test
@@ -519,10 +529,10 @@ class ItemErrorTest {
         }
 
         assertEquals(List.of(
-                new History(10L, ItemStatus.AVAILABLE, ItemStatus.REPAIR, "점검 결과", ADMIN_ID),
-                new History(10L, ItemStatus.AVAILABLE, ItemStatus.LOST, "점검 결과", ADMIN_ID),
-                new History(11L, ItemStatus.REPAIR, ItemStatus.AVAILABLE, "점검 결과", ADMIN_ID),
-                new History(12L, ItemStatus.LOST, ItemStatus.AVAILABLE, "점검 결과", ADMIN_ID)), histories);
+                new History(10L, ItemStatus.AVAILABLE, ItemStatus.REPAIR, "점검 결과", ADMIN_ID, null),
+                new History(10L, ItemStatus.AVAILABLE, ItemStatus.LOST, "점검 결과", ADMIN_ID, null),
+                new History(11L, ItemStatus.REPAIR, ItemStatus.AVAILABLE, "점검 결과", ADMIN_ID, null),
+                new History(12L, ItemStatus.LOST, ItemStatus.AVAILABLE, "점검 결과", ADMIN_ID, null)), histories);
     }
 
     @Test
@@ -531,7 +541,7 @@ class ItemErrorTest {
         String[][] cases = {
                 {"10", "AVAILABLE"}, {"10", "RENTED"}, {"10", "DISPOSED"},
                 {"11", "LOST"}, {"12", "REPAIR"}, {"12", "RENTED"},
-                {"13", "AVAILABLE"}, {"13", "LOST"}, {"14", "AVAILABLE"}, {"17", "REPAIR"}};
+                {"13", "AVAILABLE"}, {"13", "REPAIR"}, {"14", "AVAILABLE"}, {"17", "REPAIR"}};
         for (String[] c : cases) {
             changeStatus(c[0], statusRequest(c[1]))
                     .andExpect(status().isConflict())
@@ -549,6 +559,74 @@ class ItemErrorTest {
                 .andExpect(jsonPath("$.code").value("ACTIVE_RENTAL_EXISTS"));
         assertTrue(statusChanges.isEmpty());
         assertTrue(histories.isEmpty());
+    }
+
+    private String statusRequest(String status, long rentalId) {
+        return "{\"status\":\"%s\",\"reason\":\"  점검 결과  \",\"rentalId\":%d}".formatted(status, rentalId);
+    }
+
+    private void saveRental(long rentalId, long memberId, long itemId) {
+        Rental rental = new Rental(memberId, itemId, 3, "전동드릴", "DR-" + itemId, LocalDateTime.now());
+        ReflectionTestUtils.setField(rental, "id", rentalId);
+        Mockito.when(returnRequests.findRental(rentalId)).thenReturn(rental);
+    }
+
+    @Test
+    void rentedItemBecomesLostAndPendingReturnIsRejected() throws Exception {
+        saveRental(130L, 77L, 13L);
+
+        changeStatus("13", statusRequest("LOST", 130))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("LOST"));
+
+        Mockito.verify(members).findByIdForUpdate(77L);
+        // 관리자가 적은 사유(점검 결과)가 아니라 고정 문구가 회원에게 공개됨
+        Mockito.verify(returnRequests).rejectPending(Mockito.eq(130L), Mockito.eq(ADMIN_ID),
+                Mockito.startsWith("대여 중인 물품이 분실로 처리되어"), Mockito.any());
+        assertEquals(List.of(new History(13L, ItemStatus.RENTED, ItemStatus.LOST, "점검 결과", ADMIN_ID, 130L)),
+                histories);
+    }
+
+    @Test
+    void itemLostDuringRentalGoesBackToRented() throws Exception {
+        saveRental(150L, 77L, 15L);
+
+        changeStatus("15", statusRequest("RENTED", 150))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RENTED"));
+
+        Mockito.verify(members).findByIdForUpdate(77L);
+        Mockito.verify(returnRequests, Mockito.never())
+                .rejectPending(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any());
+        assertEquals(List.of(new History(15L, ItemStatus.LOST, ItemStatus.RENTED, "점검 결과", ADMIN_ID, 150L)),
+                histories);
+    }
+
+    @Test
+    void rentalSeenByAdminMustMatchActiveRental() throws Exception {
+        saveRental(999L, 88L, 13L);
+        String[][] cases = {
+                // 대여를 보지 못하고 보낸 요청 (화면을 연 뒤에 대여됨)
+                {"13", statusRequest("LOST"), "ACTIVE_RENTAL_EXISTS"},
+                {"15", statusRequest("RENTED"), "ACTIVE_RENTAL_EXISTS"},
+                // 대여 번호를 알아도 반납 절차는 건너뛸 수 없음
+                {"15", statusRequest("AVAILABLE", 150), "ACTIVE_RENTAL_EXISTS"},
+                {"15", statusRequest("REPAIR", 150), "ITEM_STATUS_NOT_CHANGEABLE"},
+                // 그 사이 반납되고 다른 회원이 빌림, 없는 대여
+                {"13", statusRequest("LOST", 999), "ITEM_STATUS_NOT_CHANGEABLE"},
+                {"13", statusRequest("LOST", 1), "ITEM_STATUS_NOT_CHANGEABLE"},
+                // 그 사이 반납이 끝나 대여가 없음
+                {"10", statusRequest("LOST", 100), "ITEM_STATUS_NOT_CHANGEABLE"},
+                {"12", statusRequest("RENTED", 120), "ITEM_STATUS_NOT_CHANGEABLE"}};
+        for (String[] c : cases) {
+            changeStatus(c[0], c[1])
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value(c[2]));
+        }
+        assertTrue(statusChanges.isEmpty());
+        assertTrue(histories.isEmpty());
+        Mockito.verify(returnRequests, Mockito.never())
+                .rejectPending(Mockito.any(), Mockito.any(), Mockito.any(), Mockito.any());
     }
 
     @Test

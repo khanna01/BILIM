@@ -3,7 +3,10 @@ package com.ssafy.bilim.rental;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ChangeItemStatusRequest;
+import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
+import com.ssafy.bilim.item.service.ItemService;
 import com.ssafy.bilim.member.mapper.MemberMapper;
 import com.ssafy.bilim.rental.dto.CompleteReturnRequest;
 import com.ssafy.bilim.rental.dto.CreateRentalRequest;
@@ -16,18 +19,22 @@ import com.ssafy.bilim.rental.service.ReturnRequestValidator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -53,6 +60,7 @@ class RentalConcurrencyTest {
     private JdbcTemplate db;
     private RentalService rentals;
     private ReturnRequestService returns;
+    private ItemService items;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -76,13 +84,15 @@ class RentalConcurrencyTest {
         context.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(source));
         context.registerBean(MemberMapper.class, () -> session.getMapper(MemberMapper.class));
         context.registerBean(ItemMapper.class, () -> session.getMapper(ItemMapper.class));
+        context.registerBean(ItemImageMapper.class, () -> session.getMapper(ItemImageMapper.class));
         context.registerBean(RentalMapper.class, () -> session.getMapper(RentalMapper.class));
         context.registerBean(ReturnRequestMapper.class, () -> session.getMapper(ReturnRequestMapper.class));
         context.register(Transactions.class, RentalValidator.class, RentalService.class,
-                ReturnRequestValidator.class, ReturnRequestService.class);
+                ReturnRequestValidator.class, ReturnRequestService.class, ItemService.class);
         context.refresh();
         rentals = context.getBean(RentalService.class);
         returns = context.getBean(ReturnRequestService.class);
+        items = context.getBean(ItemService.class);
     }
 
     @AfterEach
@@ -139,8 +149,133 @@ class RentalConcurrencyTest {
         assertEquals(3, count("item_status_history", item)); // 첫 대여, 반납, 새 대여
     }
 
-    // 성공은 null, 실패는 오류 코드로 요청 순서대로 돌려준다. 업무 오류가 아닌 예외는 테스트를 실패시킨다.
+    @RepeatedTest(REPEAT)
+    void returnCompletedFirstIsNotOverwrittenByLost() throws Exception {
+        var r = rentWithPendingReturn(1);
+
+        var results = raceInOrder(r.item, List.of(complete(r), lose(r.admin, r.item, r.rental)));
+
+        assertEquals(Arrays.asList(null, ErrorCode.ITEM_STATUS_NOT_CHANGEABLE), results);
+        assertEquals("AVAILABLE", itemStatus(r.item));
+        assertEquals("COMPLETED", requestStatus(r.request));
+        assertEquals(0, activeRentals(r.item));
+        assertEquals(2, count("item_status_history", r.item)); // 대여, 반납
+    }
+
+    @RepeatedTest(REPEAT)
+    void lostFirstRejectsReturnCompletion() throws Exception {
+        var r = rentWithPendingReturn(1);
+
+        var results = raceInOrder(r.item, List.of(lose(r.admin, r.item, r.rental), complete(r)));
+
+        assertEquals(Arrays.asList(null, ErrorCode.RETURN_CONFLICT), results);
+        assertEquals("LOST", itemStatus(r.item));
+        assertEquals("REJECTED", requestStatus(r.request));
+        assertEquals(1, activeRentals(r.item));
+        assertEquals(2, count("item_status_history", r.item)); // 대여, 분실
+    }
+
+    @RepeatedTest(REPEAT)
+    void returnRequestedJustBeforeLostIsAlsoRejected() throws Exception {
+        var r = rentWithPendingReturn(0);
+
+        var results = raceInOrder(r.item, List.of(
+                () -> returns.apply(r.member, r.rental, null), lose(r.admin, r.item, r.rental)));
+
+        assertEquals(Arrays.asList(null, null), results);
+        assertEquals("LOST", itemStatus(r.item));
+        assertEquals("REJECTED", db.queryForObject(
+                "SELECT status FROM return_requests WHERE rental_id=?", String.class, r.rental));
+    }
+
+    @RepeatedTest(REPEAT)
+    void itemRentedJustBeforeIdleLostStaysRented() throws Exception {
+        long item = newItem();
+        long member = newMember("MEMBER");
+
+        // 관리자는 대여 가능한 물품을 보고 분실 처리했지만 그 직전에 대여됨
+        var results = raceInOrder(item, List.of(rent(member, item), lose(newMember("ADMIN"), item, null)));
+
+        assertEquals(Arrays.asList(null, ErrorCode.ACTIVE_RENTAL_EXISTS), results);
+        assertEquals("RENTED", itemStatus(item));
+        assertEquals(member, activeBorrower(item));
+    }
+
+    @RepeatedTest(REPEAT)
+    void borrowerBecomesOverdueBeforeRentingAnotherItem() throws Exception {
+        // 기한 안에 반납을 신청해 연체가 아니던 회원. 기한은 지났으므로 신청이 반려되면 연체가 됨
+        var r = rentWithPendingReturn(1);
+        db.update("UPDATE rentals SET rented_at=rented_at-INTERVAL 4 DAY, due_at=due_at-INTERVAL 4 DAY WHERE id=?",
+                r.rental);
+        db.update("UPDATE return_requests SET requested_at=requested_at-INTERVAL 2 DAY WHERE id=?", r.request);
+        long other = newItem();
+
+        var results = raceInOrder(r.item, List.of(lose(r.admin, r.item, r.rental), rent(r.member, other)));
+
+        assertEquals(Arrays.asList(null, ErrorCode.OVERDUE_RENTAL_EXISTS), results);
+        assertEquals("AVAILABLE", itemStatus(other));
+    }
+
+    @Test
+    void failedHistoryRollsBackLostAndRejection() {
+        var r = rentWithPendingReturn(1);
+
+        // 이력의 사유 칸(1000자)을 넘겨 마지막 단계인 이력 저장을 실패시킴
+        assertThrows(DataAccessException.class,
+                () -> items.changeStatus(r.item, lostRequest("가".repeat(1001), r.rental), r.admin));
+
+        assertEquals("RENTED", itemStatus(r.item));
+        assertEquals("PENDING", requestStatus(r.request));
+        assertEquals(1, count("item_status_history", r.item));
+    }
+
+    private record Rented(long item, long member, long admin, long rental, Long request) {}
+
+    private Rented rentWithPendingReturn(int requests) {
+        long item = newItem();
+        long member = newMember("MEMBER");
+        long rental = rentals.createRental(member, new CreateRentalRequest(item, 3)).rentalId();
+        Long request = requests == 0 ? null : returns.apply(member, rental, null).returnRequestId();
+        return new Rented(item, member, newMember("ADMIN"), rental, request);
+    }
+
+    private Runnable complete(Rented r) {
+        return () -> returns.complete(r.admin, r.request,
+                new CompleteReturnRequest(ItemStatus.AVAILABLE, "정상 회수", null));
+    }
+
+    private Runnable lose(long admin, long item, Long rental) {
+        return () -> items.changeStatus(item, lostRequest("분실 확인", rental), admin);
+    }
+
+    private ChangeItemStatusRequest lostRequest(String reason, Long rental) {
+        var request = new ChangeItemStatusRequest();
+        ReflectionTestUtils.setField(request, "status", ItemStatus.LOST);
+        ReflectionTestUtils.setField(request, "rentalId", rental);
+        request.setReason(reason);
+        return request;
+    }
+
+    private String requestStatus(long request) {
+        return db.queryForObject("SELECT status FROM return_requests WHERE id=?", String.class, request);
+    }
+
+    private int activeRentals(long item) {
+        return db.queryForObject("SELECT COUNT(*) FROM rentals WHERE item_id=? AND returned_at IS NULL",
+                Integer.class, item);
+    }
+
     private List<ErrorCode> race(long item, List<Runnable> actions) throws Exception {
+        return race(item, actions, false);
+    }
+
+    // 앞 요청이 잠금을 기다리기 시작한 뒤 다음 요청을 보내, 겹치면서도 적은 순서대로 처리되게 한다.
+    private List<ErrorCode> raceInOrder(long item, List<Runnable> actions) throws Exception {
+        return race(item, actions, true);
+    }
+
+    // 성공은 null, 실패는 오류 코드로 요청 순서대로 돌려준다. 업무 오류가 아닌 예외는 테스트를 실패시킨다.
+    private List<ErrorCode> race(long item, List<Runnable> actions, boolean inOrder) throws Exception {
         List<Future<ErrorCode>> futures = new ArrayList<>();
         try (var pool = Executors.newFixedThreadPool(actions.size()); var gate = source.getConnection()) {
             // 물품 행을 먼저 잡아 두고, 모든 요청이 DB 안에서 잠금을 기다리는 것을 확인한 뒤 놓아준다.
@@ -148,7 +283,10 @@ class RentalConcurrencyTest {
             try (var lock = gate.prepareStatement("SELECT id FROM items WHERE id=? FOR UPDATE")) {
                 lock.setLong(1, item);
                 lock.executeQuery();
-                for (Runnable action : actions) futures.add(pool.submit(() -> attempt(action)));
+                for (Runnable action : actions) {
+                    futures.add(pool.submit(() -> attempt(action)));
+                    if (inOrder) awaitLockWaits(futures.size());
+                }
                 awaitLockWaits(actions.size());
             } finally {
                 gate.rollback();

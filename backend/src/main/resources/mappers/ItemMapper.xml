@@ -36,13 +36,15 @@
             from_status,
             to_status,
             reason,
-            actor_id
+            actor_id,
+            rental_id
         ) VALUES (
             #{itemId},
             #{fromStatus},
             #{toStatus},
             #{reason},
-            #{actorId}
+            #{actorId},
+            #{rentalId}
         )
     </insert>
 
@@ -152,14 +154,12 @@
         )
     </select>
 
-    <!-- 미종료 대여가 있는지 확인 (수리·분실 상태 변경용) -->
-    <select id="existsActiveRental" resultType="boolean">
-        SELECT EXISTS(
-            SELECT 1
-            FROM rentals
-            WHERE item_id = #{itemId}
-                AND returned_at IS NULL
-        )
+    <!-- 미종료 대여 id 조회 + lock (active_item_id는 미종료 대여만 값이 있는 유일 키) -->
+    <select id="findActiveRentalIdForUpdate" resultType="long">
+        SELECT id
+        FROM rentals
+        WHERE active_item_id = #{itemId}
+        FOR UPDATE
     </select>
 
     <!-- 물품 상태 변경: 현재 상태가 fromStatus일 때만 바꿈 (폐기·대여·반납·수리/분실 공용) -->
