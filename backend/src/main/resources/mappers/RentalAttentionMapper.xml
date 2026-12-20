@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.rentalattention.mapper.RentalAttentionMapper">
+
+    <delete id="deleteBySnapshotAt">
+        DELETE FROM rental_attention_snapshots WHERE snapshot_at = #{snapshotAt}
+    </delete>
+
+    <!-- 재실행 시에도 기준시각에 미종료였던 대여와 당시 대기 중이던 신청을 사용한다.
+         기한 뒤 신청한 건은 신청 시각에서 연체 시간이 멈춘다. -->
+    <insert id="insertSnapshots">
+        INSERT INTO rental_attention_snapshots
+            (snapshot_at, rental_id, attention_type, due_at_snapshot, evaluated_at)
+        SELECT #{snapshotAt}, r.id,
+               CASE WHEN r.due_at &lt; #{snapshotAt} THEN 'OVERDUE' ELSE 'DUE_SOON' END,
+               r.due_at, COALESCE(p.requested_at, #{snapshotAt})
+        FROM rentals r
+        LEFT JOIN return_requests p
+          ON p.rental_id = r.id
+         AND p.requested_at &lt;= #{snapshotAt}
+         AND (p.resolved_at IS NULL OR p.resolved_at &gt; #{snapshotAt})
+        WHERE r.rented_at &lt;= #{snapshotAt}
+          AND (r.returned_at IS NULL OR r.returned_at &gt; #{snapshotAt})
+          AND r.due_at &lt;= #{dueSoonUntil}
+          AND (p.id IS NULL OR p.requested_at &gt; r.due_at)
+    </insert>
+
+    <select id="findBySnapshotAt" resultType="com.ssafy.bilim.rentalattention.domain.RentalAttentionSnapshot">
+        SELECT id, snapshot_at, rental_id, attention_type, due_at_snapshot, evaluated_at, generated_at
+        FROM rental_attention_snapshots
+        WHERE snapshot_at = #{snapshotAt}
+        ORDER BY due_at_snapshot, rental_id
+    </select>
+</mapper>

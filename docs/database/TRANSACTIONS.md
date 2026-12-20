@@ -90,7 +90,11 @@ WHERE r.returned_at IS NULL
 ## 배치 및 집계 — 도전 필수 개발
 
 - Spring Batch 실행/재시작 메타데이터는 채택한 Spring Batch 버전의 공식 MySQL 스키마를 사용한다. BATCH_* 스키마는 애플리케이션 라이브러리 버전과 함께 관리하며 임의 재작성하지 않는다.
-- ADM-12: 고정 snapshot_at JobParameter. 동일 실행의 재시작은 기준시각을 유지한다. 한 읽기 스냅샷에서 산출하고 해당 기준시각의 기존 행 삭제+INSERT를 원자적으로 교체한다. 같은 기준시각 동시 실행은 Batch JobRepository의 JobInstance 유일성으로 차단한다.
+- ADM-12: 고정 snapshot_at JobParameter. 동일 실행의 재시작은 기준시각을 유지한다. 한 읽기 스냅샷에서 산출하고 해당 기준시각의 기존 행 삭제+INSERT를 원자적으로 교체한다. 모든 실행 요청은 `RentalAttentionJobRunner`를 거친다.
+  - `run(cutoff)`는 UTC 마이크로초 기준시각으로 최초 집계한다. 이미 성공한 요청은 해당 실행 기록만 반환한다.
+  - `regenerate(completedExecutionId)`는 이 Job의 완료된 실행 ID를 추가 식별자 `sourceExecutionId`로 사용한다. 같은 기준시각에 현재 설정된 임박 기간으로 새 JobInstance를 한 번 실행한다. 같은 ID를 다시 전달하면 성공한 재집계를 반복하지 않는다. 추가 교체가 필요하면 직전 재집계의 성공 ID를 전달한다.
+  - FAILED 또는 STOPPED일 때는 실패한 호출과 동일한 메서드와 인자를 다시 사용한다. 동일 JobInstance에서 원래 기준시각과 임박 기간으로 새 JobExecution을 시작한다. 일반 실행의 반환값은 해당 요청의 기록이므로 최신 성공 회차 조회에 사용하지 않는다.
+  - JobRepository가 동일 JobInstance를 식별한다. 다른 JobInstance 간 충돌도 막기 위해 MySQL GET_LOCK을 기준시각별로 획득한다. 잠금이 사용 중이면 대기 없이 JobExecutionAlreadyRunningException으로 거절한다. 동기 JobOperator 종료까지 풀 연결 하나를 잠금 전용으로 유지하고 같은 연결에서 해제한다. 실행 중 상태가 남은 경우 자동으로 덮어쓰지 않는다.
 - ADM-13: stat_date JobParameter, 한국 날짜 UTC 경계. 한 읽기 스냅샷에서 rented_at 시작 수·returned_at 완료 수·완료 중 return_effective_at>due_at 수를 계산하고 날짜 PK에 대입 UPSERT한다. 덧셈 누적 금지. 날짜별 동시 실행은 Batch JobInstance 유일성으로 차단한다.
 - 스냅샷 기준시각과 현재 화면의 실시간 시각은 구분한다. 오래된 연체 목록으로 신규 대여를 차단하지 않는다. 같은 업무 필터를 재사용한다.
 - 기본 스케줄 제안은 ADM-12 한국 09시/임박 24시간, ADM-13 전일 마감 후 매일 실행이다. 운영 설정으로 변경 가능하다.
