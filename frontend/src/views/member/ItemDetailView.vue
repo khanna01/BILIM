@@ -13,11 +13,13 @@ import RentalForm from '@/components/rental/RentalForm.vue'
 import RentalQueuePanel from '@/components/rental/RentalQueuePanel.vue'
 import { useAsync } from '@/composables/useAsync'
 import { categoryLabel } from '@/constants/categories'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
   id: { type: String, required: true }, // 주소의 /items/:id
 })
 
+const auth = useAuthStore()
 const { data: item, loading, error, run } = useAsync(fetchItem)
 const load = () => run(props.id)
 watch(() => props.id, load, { immediate: true })
@@ -50,7 +52,14 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
               ]"
             />
             <RentalQueuePanel v-if="item.availableFrom" v-model:item="item" />
-            <RentalForm v-else :item="item" />
+            <template v-else>
+              <!-- 대여할 수 없는 회원에게 버튼을 누르기 전에 이유를 알린다. 최종 판단은 서버가 한다 -->
+              <NoticeBox v-if="auth.user?.status === 'SUSPENDED'" tone="warning">
+                {{ $t('myInfo.suspended') }}
+              </NoticeBox>
+              <NoticeBox v-if="auth.user?.overdue" tone="warning">{{ $t('myInfo.overdue') }}</NoticeBox>
+              <RentalForm :item="item" />
+            </template>
           </div>
         </div>
         <section class="card">
@@ -100,6 +109,11 @@ h3 {
   /* 오픈 순간 스크롤하지 않고 누를 수 있게 신청 버튼을 사진보다 위에 둔다 */
   .timed .summary {
     order: -1;
+  }
+
+  /* 작은 휴대폰에서 오른쪽 아래 챗봇 버튼이 신청 버튼을 가리지 않게 물품 정보를 그 아래로 보낸다 */
+  .timed dl {
+    order: 1;
   }
 }
 </style>

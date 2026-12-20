@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { loadTokens } from '@/api/tokenStorage'
 import { locale, t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
+import ServerErrorView from '@/views/ServerErrorView.vue'
 import adminRoutes from './adminRoutes'
 import memberRoutes from './memberRoutes'
 
@@ -27,7 +28,7 @@ const router = createRouter({
     {
       path: '/server-error',
       name: 'server-error',
-      component: () => import('@/views/ServerErrorView.vue'),
+      component: ServerErrorView, // 연결이 끊긴 때 쓰는 화면이라 나중에 내려받지 않는다
       meta: { title: 'page.serverError' },
     },
     {
@@ -60,6 +61,17 @@ router.beforeEach(async (to) => {
   const isWrongRole = to.meta.role && to.meta.role !== auth.user?.role
   if (isWrongRole || (to.meta.guestOnly && auth.isLoggedIn)) {
     return homeOf(auth)
+  }
+})
+
+// 화면 파일은 처음 열 때 내려받는다. 연결이 끊겼거나, 새로 배포돼 옛 파일이 없어졌으면 이동이 실패한다.
+// 그대로 두면 메뉴를 눌러도 아무 일이 없으므로 새 파일을 받게 페이지를 다시 연다.
+router.onError((error, to, from) => {
+  const isFirstLoad = from.matched.length === 0 // 다시 열어도 실패한 것이라 되풀이하지 않는다
+  if (navigator.onLine && !isFirstLoad) {
+    window.location.assign(router.resolve(to.fullPath).href)
+  } else {
+    router.replace({ name: 'server-error', query: { redirect: to.fullPath } })
   }
 })
 

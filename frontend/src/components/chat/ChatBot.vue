@@ -12,7 +12,13 @@ import { t } from '@/i18n'
 // 회원 화면 오른쪽 아래의 챗봇(사용법 안내, 물품 추천). MemberLayout에 있어 화면을 옮겨도 대화가 남는다.
 // 대화는 이 화면에만 있고 새로고침하면 사라진다. 서버는 질문마다 따로 답한다.
 const MAX_LENGTH = 300 // ChatRequest와 같은 길이
-const RETRYABLE = ['AI_REQUEST_FAILED', 'CHAT_BUSY', 'NETWORK_ERROR', 'INTERNAL_SERVER_ERROR']
+const RETRYABLE = [
+  'AI_REQUEST_FAILED',
+  'CHAT_BUSY',
+  'NETWORK_ERROR',
+  'INTERNAL_SERVER_ERROR',
+  'UNKNOWN_ERROR', // 서버가 다시 켜지는 동안의 502처럼 code가 없는 오류
+]
 
 const open = ref(false)
 const showFaq = ref(true) // 창 안의 두 화면: 자주 묻는 질문(처음 화면)과 대화
