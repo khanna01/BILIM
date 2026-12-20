@@ -143,7 +143,7 @@ class ChatTest {
 
     @Test
     void inventedItemDiscardsWholeAnswer() throws Exception {
-        for (String ids : new String[]{"[99]", "[3,7,99]", "[\"드론\"]", "[null]"}) {
+        for (String ids : new String[]{"[99]", "[3,7,99]", "[\"드론\"]", "[\"3\"]", "[3.9]", "[null]", "99", "null", "{\"a\":3}"}) {
             answer = "{\"answer\":\"드론을 빌려 보세요.\",\"itemIds\":" + ids + "}";
             assertAiFailed();
         }
@@ -161,8 +161,8 @@ class ChatTest {
 
     @Test
     void unreadableAnswerReturns502() throws Exception {
-        for (String wrong : new String[]{"최대 7일입니다.", "{answer: 7일", "{}", "{\"answer\":\"  \"}",
-                "{\"answer\":null}", "{\"answer\":{}}"}) {
+        for (String wrong : new String[]{"최대 7일입니다.", "{answer: 7일", "{}", "{\"answer\":\"추천할 물품이 있습니다.\"}",
+                "{\"answer\":\"  \",\"itemIds\":[]}", "{\"answer\":null,\"itemIds\":[]}"}) {
             answer = wrong;
             assertAiFailed();
         }
@@ -170,7 +170,7 @@ class ChatTest {
 
     @Test
     void longAnswerIsCut() throws Exception {
-        answer = json.writeValueAsString(Map.of("answer", "가".repeat(5000)));
+        answer = json.writeValueAsString(Map.of("answer", "가".repeat(5000), "itemIds", List.of()));
         ask("질문").andExpect(jsonPath("$.answer").value("가".repeat(1000) + "…"));
     }
 

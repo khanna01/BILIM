@@ -148,10 +148,17 @@ public class ChatService {
             text = text.substring(0, MAX_ANSWER_LENGTH) + "…";
         }
 
+        // 추천이 없으면 []로 답하기로 했으므로, 배열이 아니면 확인할 수 없는 답으로 보고 버림
+        JsonNode idNodes = node.path("itemIds");
+        if (!idNodes.isArray()) {
+            throw invalidAnswer("약속한 형식이 아닌 응답");
+        }
         Set<Long> itemIds = new LinkedHashSet<>(); // 같은 물품을 두 번 적어도 한 번만
-        for (JsonNode id : node.path("itemIds")) {
-            // 숫자가 아니면 0으로 읽힘. 없는 id이므로 뒤의 확인에서 걸러짐
-            itemIds.add(id.asLong(0));
+        for (JsonNode id : idNodes) {
+            if (!id.isIntegralNumber()) {
+                throw invalidAnswer("약속한 형식이 아닌 응답");
+            }
+            itemIds.add(id.asLong());
         }
         return new Answer(text, List.copyOf(itemIds));
     }
