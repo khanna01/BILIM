@@ -7,6 +7,7 @@ import com.ssafy.bilim.item.dto.ItemSearch;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Mapper
@@ -33,6 +34,9 @@ public interface ItemMapper {
                    @Param("name") String name,
                    @Param("categoryName") String categoryName,
                    @Param("description") String description);
+
+    // 오픈 시각 변경 (null이면 즉시 대여)
+    int updateAvailableFrom(@Param("id") Long id, @Param("availableFrom") LocalDateTime availableFrom);
 
     // 물품 단건 조회 + lock
     Item findByIdForUpdate(@Param("id") Long id);

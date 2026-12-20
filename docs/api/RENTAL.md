@@ -1,6 +1,7 @@
 # 즉시 대여 API
 
 활성 회원(`MEMBER`, `ACTIVE`)이 현재 연체가 없을 때 물품 한 개를 대여합니다. 회원 ID는 [액세스 토큰](AUTH.md)에서 확인합니다.
+오픈 시각이 있는 물품은 이 API로 빌릴 수 없습니다. [시각 오픈 대기열](RENTAL_QUEUE.md)을 사용합니다.
 
 ## 요청
 
@@ -44,6 +45,7 @@ Content-Type: application/json
 | 404 | `ITEM_NOT_FOUND` | 존재하지 않는 물품 |
 | 409 | `OVERDUE_RENTAL_EXISTS` | 현재 연체 중인 대여가 있음 |
 | 409 | `ITEM_NOT_AVAILABLE`, `ACTIVE_RENTAL_EXISTS` | 대여 불가 상태이거나 미종료 대여가 있음 |
+| 409 | `QUEUE_REQUIRED` | 시각 오픈 물품이라 대기열로 신청해야 함 |
 
 ## 내 대여 목록과 요약 (4.4)
 

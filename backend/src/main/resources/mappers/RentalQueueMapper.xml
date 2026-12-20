@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bilim.rentalqueue.mapper.RentalQueueMapper">
+
+    <insert id="insert">
+        INSERT INTO rental_queue (item_id, member_id, rental_days, requested_at)
+        VALUES (#{itemId}, #{memberId}, #{rentalDays}, #{requestedAt})
+    </insert>
+
+    <select id="existsWaiting" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM rental_queue
+            WHERE item_id = #{itemId}
+            AND active_member_id = #{memberId}
+        )
+    </select>
+
+    <!-- 화면이 결과가 나올 때까지 짧은 간격으로 부르는 조회 -->
+    <select id="findLatest" resultType="com.ssafy.bilim.rentalqueue.dto.RentalQueueResponse">
+        SELECT q.id AS queue_id, q.item_id, q.status, q.result_code, q.rental_id,
+               CASE WHEN q.status = 'WAITING' THEN (
+                   SELECT COUNT(*)
+                   FROM rental_queue w
+                   WHERE w.status = 'WAITING'
+                   AND w.item_id = q.item_id
+                   AND w.id &lt; q.id
+               ) END AS waiting_ahead,
+               q.requested_at, q.processed_at
+        FROM rental_queue q
+        WHERE q.member_id = #{memberId}
+        AND q.item_id = #{itemId}
+        ORDER BY q.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="existsByItemId" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM rental_queue
+            WHERE item_id = #{itemId}
+        )
+    </select>
+
+    <select id="existsUnreturnedQueuedRental" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM rentals r
+            JOIN rental_queue q ON q.rental_id = r.id
+            WHERE r.member_id = #{memberId}
+            AND r.returned_at IS NULL
+        )
+    </select>
+
+    <select id="findWaitingItemIds" resultType="long">
+        SELECT DISTINCT item_id
+        FROM rental_queue
+        WHERE status = 'WAITING'
+    </select>
+
+    <!-- 잠금 전과 후에 같은 트랜잭션에서 두 번 부른다. flushCache가 없으면 MyBatis가 첫 결과를 다시 돌려줘 재확인이 되지 않는다. -->
+    <select id="findFirstWaiting" resultType="com.ssafy.bilim.rentalqueue.domain.RentalQueueEntry" flushCache="true">
+        SELECT id, item_id, member_id, rental_days
+        FROM rental_queue
+        WHERE status = 'WAITING'
+        AND item_id = #{itemId}
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <select id="findWaitingIds" resultType="long">
+        SELECT id
+        FROM rental_queue
+        WHERE status = 'WAITING'
+        AND item_id = #{itemId}
+        ORDER BY id
+    </select>
+
+    <!-- 처리 시각은 접수 시각보다 빠를 수 없다 (ck_queue_time) -->
+    <update id="succeed">
+        UPDATE rental_queue
+        SET status = 'SUCCEEDED',
+            rental_id = #{rentalId},
+            result_code = #{resultCode},
+            processed_at = GREATEST(requested_at, #{now})
+        WHERE id = #{id}
+        AND status = 'WAITING'
+    </update>
+
+    <!-- 기본 키로 찾아 행을 잠근다. 상태 인덱스로 찾으면 회원 번호로 같은 행을 바꾸는 탈퇴와
+         잠금 순서가 엇갈려 교착이 날 수 있다. 그 사이 탈퇴로 끝난 접수는 덮어쓰지 않는다. -->
+    <update id="fail">
+        UPDATE rental_queue FORCE INDEX (PRIMARY)
+        SET status = 'FAILED',
+            result_code = #{resultCode},
+            processed_at = GREATEST(requested_at, #{now})
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        AND status = 'WAITING'
+    </update>
+</mapper>
