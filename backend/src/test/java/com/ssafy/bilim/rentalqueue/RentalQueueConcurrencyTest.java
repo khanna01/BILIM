@@ -5,9 +5,14 @@ import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.mapper.ItemMapper;
+import com.ssafy.bilim.member.domain.MemberStatus;
+import com.ssafy.bilim.member.dto.ChangeMemberStatusRequest;
 import com.ssafy.bilim.member.dto.WithdrawRequest;
+import com.ssafy.bilim.member.mapper.AdminMemberMapper;
 import com.ssafy.bilim.member.mapper.MemberMapper;
 import com.ssafy.bilim.member.mapper.WithdrawalMapper;
+import com.ssafy.bilim.member.service.AdminMemberQueryService;
+import com.ssafy.bilim.member.service.MemberStatusService;
 import com.ssafy.bilim.member.service.WithdrawalService;
 import com.ssafy.bilim.rental.dto.CompleteReturnRequest;
 import com.ssafy.bilim.rental.dto.CreateRentalRequest;
@@ -75,6 +80,7 @@ class RentalQueueConcurrencyTest {
     private RentalService rentals;
     private ReturnRequestService returns;
     private WithdrawalService withdrawals;
+    private MemberStatusService memberStatuses;
 
     @SuppressWarnings("deprecation") // 탈퇴의 본인 확인을 빠르게 통과시키려고 평문 비교를 쓴다.
     @BeforeEach
@@ -102,6 +108,7 @@ class RentalQueueConcurrencyTest {
                 .addFirst(new MapPropertySource("test", Map.of("bilim.jwt.refresh-expmin", "60")));
         context.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(source));
         context.registerBean(MemberMapper.class, () -> session.getMapper(MemberMapper.class));
+        context.registerBean(AdminMemberMapper.class, () -> session.getMapper(AdminMemberMapper.class));
         context.registerBean(ItemMapper.class, () -> session.getMapper(ItemMapper.class));
         context.registerBean(RentalMapper.class, () -> session.getMapper(RentalMapper.class));
         context.registerBean(ReturnRequestMapper.class, () -> session.getMapper(ReturnRequestMapper.class));
@@ -112,7 +119,7 @@ class RentalQueueConcurrencyTest {
         context.register(Transactions.class, RentalValidator.class, RentalService.class,
                 ReturnRequestValidator.class, ReturnRequestService.class, WithdrawalService.class,
                 RentalQueueValidator.class, RentalQueueService.class, RentalQueueProcessor.class,
-                RentalQueueWorker.class);
+                RentalQueueWorker.class, AdminMemberQueryService.class, MemberStatusService.class);
         context.refresh();
         queue = context.getBean(RentalQueueService.class);
         processor = context.getBean(RentalQueueProcessor.class);
@@ -120,6 +127,7 @@ class RentalQueueConcurrencyTest {
         rentals = context.getBean(RentalService.class);
         returns = context.getBean(ReturnRequestService.class);
         withdrawals = context.getBean(WithdrawalService.class);
+        memberStatuses = context.getBean(MemberStatusService.class);
     }
 
     @AfterEach
@@ -293,6 +301,36 @@ class RentalQueueConcurrencyTest {
     }
 
     @Test
+    void suspendedFirstApplicantIsSkippedByWaitingWorker() throws Exception {
+        long item = openItem();
+        long first = member();
+        long second = member();
+        apply(first, item).run();
+        apply(second, item).run();
+
+        // 작업자가 첫 회원을 고른 뒤 회원 행에서 기다리는 사이에 이용 정지가 먼저 커밋된다.
+        try (var pool = Executors.newFixedThreadPool(2); var gate = source.getConnection()) {
+            gate.setAutoCommit(false);
+            Future<?> suspending;
+            Future<?> processing;
+            try (var sql = gate.createStatement()) {
+                sql.execute("SELECT id FROM members WHERE id=" + first + " FOR UPDATE");
+                suspending = pool.submit(() -> suspend(first));
+                awaitLockWaits(1);
+                processing = pool.submit(worker::processWaiting);
+                awaitLockWaits(2);
+            }
+            gate.rollback();
+            suspending.get(15, TimeUnit.SECONDS);
+            processing.get(15, TimeUnit.SECONDS);
+        }
+
+        assertEquals("MEMBER_NOT_RENTABLE", queue.getMine(first, item).resultCode());
+        assertEquals(second, activeBorrower(item));
+        assertEquals(ErrorCode.MEMBER_NOT_RENTABLE, attempt(apply(first, openItem())), "정지된 회원은 접수도 할 수 없다");
+    }
+
+    @Test
     void interruptedProcessingIsRolledBackAndResumed() {
         long item = openItem();
         long first = member();
@@ -460,6 +498,11 @@ class RentalQueueConcurrencyTest {
 
     private void withdraw(long member) {
         withdrawals.withdraw(member, new WithdrawRequest(PASSWORD));
+    }
+
+    private void suspend(long member) {
+        memberStatuses.changeStatus(member,
+                new ChangeMemberStatusRequest(MemberStatus.SUSPENDED, "이용 정지"), newMember("ADMIN"));
     }
 
     private void giveBack(long member, long item) {

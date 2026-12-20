@@ -3,7 +3,7 @@
 같은 물품에 요청이 한꺼번에 몰려도 대여가 한 건만 만들어지는지 실제 MySQL에서 확인합니다.
 
 - 테스트: `backend/src/test/java/com/ssafy/bilim/rental/RentalConcurrencyTest.java`
-- 이슈 #22, WBS 4.2, 요구사항 RNT-08·NFR-04 / 분실 처리는 이슈 #61
+- 이슈 #22, WBS 4.2, 요구사항 RNT-08·NFR-04 / 분실 처리는 이슈 #61, 이용 정지는 이슈 #23
 
 ## 확인하는 것
 
@@ -26,6 +26,17 @@
 | 분실 처리 → 같은 회원이 다른 물품 대여 | 신청이 반려되어 연체가 되므로 새 대여는 `OVERDUE_RENTAL_EXISTS` |
 
 다섯 상황도 10번씩 반복합니다. 앞 요청이 잠금을 기다리기 시작한 뒤에 다음 요청을 보내므로, 겹치면서도 순서가 정해집니다. 이력 저장이 실패하면 분실과 반려가 모두 되돌려지는지도 한 번 확인합니다.
+
+### 이용 정지와 겹칠 때 (#23)
+
+| 상황 | 기대 결과 |
+|---|---|
+| 이용 정지 → 대여 | 대여는 `MEMBER_NOT_RENTABLE`(403). 대여가 생기지 않음 |
+| 대여 → 이용 정지 | 둘 다 성공. 먼저 시작한 대여는 유지됨 |
+| 한 회원의 대여 10건 사이에 정지 1건이 끼어듦 | 정지 시각보다 늦게 시작된 대여가 0건 |
+| 같은 회원을 동시에 5번 정지 | 1번만 성공, 이력 1건. 나머지는 `MEMBER_STATUS_NOT_CHANGEABLE` |
+
+네 상황도 10번씩 반복합니다. 이때는 물품이 아니라 회원 행을 먼저 잠가 요청을 줄 세웁니다. 대기열 처리와 정지가 겹치는 경우는 [시각 오픈 대기열 테스트](RENTAL_QUEUE.md)에 있습니다.
 
 서비스 메서드를 직접 호출하므로 로그인과 HTTP 구간은 거치지 않습니다. 409는 업무 오류에 지정된 HTTP 상태로 확인합니다.
 
@@ -67,12 +78,16 @@ grep -viE '^(CREATE DATABASE|USE) ' docs/database/schema.sql | mysql -h127.0.0.1
 RENTAL_RACE_DB_URL='jdbc:mysql://127.0.0.1:3306/bilim_race?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true' RENTAL_RACE_DB_USERNAME=root RENTAL_RACE_DB_PASSWORD='비밀번호' sh ./mvnw test -Dtest=RentalConcurrencyTest
 ```
 
-`Tests run: 81, … Skipped: 0`이 나오면 건너뛰지 않고 실행한 것입니다. `RENTAL_RACE_DB_URL`이 없으면 테스트를 건너뜁니다.
+`Tests run: 121, … Skipped: 0`이 나오면 건너뛰지 않고 실행한 것입니다. `RENTAL_RACE_DB_URL`이 없으면 테스트를 건너뜁니다.
 
 - 매번 새 회원과 물품을 만들므로 DB를 비우지 않고 다시 실행할 수 있습니다.
 - 접속한 DB 이름이 `_race`로 끝나지 않으면 데이터를 넣기 전에 실패합니다.
 
 ## 결과
+
+### 이용 정지 추가 (2026-12-20, #23)
+
+MySQL 8.0.45, Java 21.0.7에서 121개가 모두 통과했습니다(건너뜀 0). 저장소 밖 복사본에서 정지할 때의 회원 행 잠금을 빼면, 정지 시각보다 늦게 시작된 대여가 6~10건씩 생겨 10번 중 10번 실패합니다.
 
 ### 분실 처리 추가 (2026-12-20, #61)
 

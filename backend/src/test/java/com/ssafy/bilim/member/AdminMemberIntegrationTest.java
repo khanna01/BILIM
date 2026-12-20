@@ -110,7 +110,7 @@ class AdminMemberIntegrationTest {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         assertEquals(1, rentals.existsOverdueRental(id, now));
         assertEquals(0, rentals.existsOverdueRental(clean, now));
-        assertEquals(9, json.readTree(body).size());
+        assertEquals(10, json.readTree(body).size());
         assertFalse(body.contains("stored-hash"));
     }
 

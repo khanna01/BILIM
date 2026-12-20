@@ -51,4 +51,38 @@
         <include refid="memberWithCounts"/>
         WHERE m.id = #{id}
     </select>
+
+    <!-- 이용 정지·해제와 탈퇴 이력. 최근 것부터 -->
+    <select id="findStatusHistory" resultType="com.ssafy.bilim.member.dto.MemberStatusHistoryResponse">
+        SELECT h.id, h.from_status, h.to_status, h.reason, actor.name AS actor_name, h.created_at
+        FROM member_status_history h
+        JOIN members actor ON actor.id = h.actor_id
+        WHERE h.member_id = #{memberId}
+        ORDER BY h.id DESC
+    </select>
+
+    <update id="updateStatus">
+        UPDATE members
+        SET status = #{to}
+        WHERE id = #{memberId}
+        AND status = #{from}
+    </update>
+
+    <insert id="insertStatusHistory">
+        INSERT INTO member_status_history (
+            member_id,
+            from_status,
+            to_status,
+            reason,
+            actor_id,
+            created_at
+        ) VALUES (
+            #{memberId},
+            #{from},
+            #{to},
+            #{reason},
+            #{actorId},
+            #{now}
+        )
+    </insert>
 </mapper>
