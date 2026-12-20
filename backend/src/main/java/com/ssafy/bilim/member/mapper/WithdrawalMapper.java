@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 // 회원 탈퇴에 필요한 검사와 변경
 @Mapper
@@ -20,6 +21,9 @@ public interface WithdrawalMapper {
                       @Param("now") LocalDateTime now);
 
     int invalidateResetTokens(@Param("memberId") Long memberId, @Param("now") LocalDateTime now);
+
+    // 대기 중인 접수의 물품 (잠글 순서인 id 오름차순)
+    List<Long> findWaitingItemIds(@Param("memberId") Long memberId);
 
     int failWaitingQueue(@Param("memberId") Long memberId,
                          @Param("resultCode") String resultCode,

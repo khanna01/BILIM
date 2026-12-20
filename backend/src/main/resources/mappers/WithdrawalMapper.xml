@@ -47,9 +47,19 @@
         AND used_at IS NULL
     </update>
 
-    <!-- 처리 시각은 접수 시각보다 빠를 수 없다 (ck_queue_time) -->
+    <select id="findWaitingItemIds" resultType="long">
+        SELECT item_id
+        FROM rental_queue
+        WHERE member_id = #{memberId}
+        AND status = 'WAITING'
+        ORDER BY item_id
+    </select>
+
+    <!-- 처리 시각은 접수 시각보다 빠를 수 없다 (ck_queue_time).
+         지난 접수가 많은 회원이면 MySQL이 상태 인덱스를 골라 다른 회원의 접수까지 훑는다.
+         그러면 대기열 작업자와 교착이 날 수 있어 회원 인덱스로 고정한다. -->
     <update id="failWaitingQueue">
-        UPDATE rental_queue
+        UPDATE rental_queue FORCE INDEX (member_id)
         SET status = 'FAILED',
             result_code = #{resultCode},
             processed_at = GREATEST(requested_at, #{now})

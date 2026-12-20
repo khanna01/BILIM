@@ -89,8 +89,8 @@
         AND status = 'WAITING'
     </update>
 
-    <!-- 기본 키로 찾아 행을 잠근다. 상태 인덱스로 찾으면 회원 번호로 같은 행을 바꾸는 탈퇴와
-         잠금 순서가 엇갈려 교착이 날 수 있다. 그 사이 탈퇴로 끝난 접수는 덮어쓰지 않는다. -->
+    <!-- 기본 키로 이 물품의 접수만 찾아 잠근다. 힌트가 없으면 MySQL이 상태 인덱스를 골라
+         다른 물품의 접수까지 훑다가 탈퇴와 교착이 날 수 있다. -->
     <update id="fail">
         UPDATE rental_queue FORCE INDEX (PRIMARY)
         SET status = 'FAILED',

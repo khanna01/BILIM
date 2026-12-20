@@ -162,7 +162,7 @@ class RentalQueueConcurrencyTest {
                     futures.add(pool.submit(() -> attempt(apply(member, item))));
                 }
             }
-            for (int i = 0; i < 20; i++) futures.add(pool.submit(worker::processWaiting));
+            for (int i = 0; i < 20; i++) futures.add(pool.submit(() -> processAll(items)));
             for (var future : futures) future.get(60, TimeUnit.SECONDS);
         }
         worker.processWaiting();
@@ -223,11 +223,13 @@ class RentalQueueConcurrencyTest {
         // 절반이 탈퇴하는 동안 작업자 둘이 처리한다. 남은 접수를 한꺼번에 끝내는 순간과 탈퇴가 겹친다.
         // 교착 같은 DB 오류가 나면 업무 오류가 아니므로 테스트가 실패한다.
         List<Future<ErrorCode>> leaving = new ArrayList<>();
+        List<Future<?>> processing = new ArrayList<>();
         try (var pool = Executors.newFixedThreadPool(12)) {
             for (long member : members.subList(0, 20)) leaving.add(pool.submit(() -> attempt(() -> withdraw(member))));
-            for (int i = 0; i < 2; i++) pool.submit(worker::processWaiting);
+            for (int i = 0; i < 2; i++) processing.add(pool.submit(() -> processAll(items)));
         }
-        worker.processWaiting();
+        for (var future : processing) future.get();
+        processAll(items);
 
         var winners = items.stream().map(this::activeBorrower).toList();
         assertEquals(3, new HashSet<>(winners).size());
@@ -238,6 +240,28 @@ class RentalQueueConcurrencyTest {
                     db.queryForObject("SELECT status FROM members WHERE id=?", String.class, members.get(i)));
         }
         for (long item : items) assertEquals(0, waiting(item));
+    }
+
+    @Test
+    void withdrawalLocksItemBeforeQueueEntry() throws Exception {
+        long item = openItem();
+        long member = member();
+        apply(member, item).run();
+
+        // 작업자처럼 물품 행을 쥔 채로 탈퇴를 시작한다. 탈퇴는 접수를 건드리기 전에 물품에서 기다려야 한다.
+        // 접수를 먼저 잠그면 아래 잠금이 탈퇴를 기다리고 탈퇴는 물품을 기다려 교착이 된다.
+        try (var pool = Executors.newSingleThreadExecutor(); var gate = source.getConnection();
+             var sql = gate.createStatement()) {
+            gate.setAutoCommit(false);
+            sql.execute("SELECT id FROM items WHERE id=" + item + " FOR UPDATE");
+            Future<?> leaving = pool.submit(() -> withdraw(member));
+            awaitLockWaits(1);
+            assertDoesNotThrow(() -> sql.execute(
+                    "SELECT id FROM rental_queue WHERE item_id=" + item + " FOR UPDATE NOWAIT"));
+            gate.rollback();
+            leaving.get(15, TimeUnit.SECONDS);
+        }
+        assertEquals("MEMBER_WITHDRAWN", queue.getMine(member, item).resultCode());
     }
 
     @Test
@@ -419,6 +443,15 @@ class RentalQueueConcurrencyTest {
         apply(member, open).run();
         worker.processWaiting();
         assertEquals(ErrorCode.ITEM_NOT_AVAILABLE, attempt(apply(member(), open)), "마감된 뒤에는 접수하지 않는다");
+    }
+
+    // 작업자는 오류를 기록만 하고 넘어가므로, 처리 중 난 DB 오류를 테스트가 알 수 있게 직접 부른다.
+    private void processAll(List<Long> items) {
+        for (long item : items) {
+            while (processor.processNext(item)) {
+                // 다음 접수로 이어 간다.
+            }
+        }
     }
 
     private Runnable apply(long member, long item) {

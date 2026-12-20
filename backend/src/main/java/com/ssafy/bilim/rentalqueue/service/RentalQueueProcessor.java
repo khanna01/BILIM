@@ -75,7 +75,7 @@ public class RentalQueueProcessor {
         return false;
     }
 
-    // 읽은 뒤 탈퇴한 회원의 접수는 이미 끝나 있으므로 바뀐 건수는 확인하지 않는다.
+    // 물품을 잠근 채 부르므로 그 사이 접수가 늘거나 다른 곳에서 바뀌지 않는다.
     private void failAllWaiting(Long itemId, String resultCode, LocalDateTime now) {
         List<Long> ids = rentalQueueMapper.findWaitingIds(itemId);
         if (!ids.isEmpty()) {

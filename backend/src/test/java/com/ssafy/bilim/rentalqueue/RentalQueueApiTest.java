@@ -47,7 +47,7 @@ class RentalQueueApiTest {
 
     @BeforeEach
     void commitFixture() {
-        db.update("INSERT INTO items(name,management_code) VALUES ('쿠폰',?)", code);
+        db.update("INSERT INTO items(name,management_code) VALUES (?,?)", "쿠폰 " + code, code);
         itemId = db.queryForObject("SELECT id FROM items WHERE management_code=?", Long.class, code);
         openTime = "/api/v1/admin/items/" + itemId + "/available-from";
         admin = login("ADMIN", "a");
@@ -99,7 +99,7 @@ class RentalQueueApiTest {
                 .andExpect(jsonPath("$.availableFrom").value("2099-01-01T00:00:00")); // UTC로 바꿔 저장
         mvc.perform(get("/api/v1/items/" + itemId).header("Authorization", member))
                 .andExpect(jsonPath("$.availableFrom").value("2099-01-01T00:00:00"));
-        mvc.perform(get("/api/v1/items").param("keyword", "쿠폰").header("Authorization", member))
+        mvc.perform(get("/api/v1/items").param("keyword", code).header("Authorization", member))
                 .andExpect(jsonPath("$.items[0].availableFrom").value("2099-01-01T00:00:00"));
 
         rejects(apply(member), 409, "ITEM_NOT_OPEN_YET");

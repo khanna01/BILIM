@@ -95,7 +95,7 @@ while (entry.status === 'WAITING') {
 
 | HTTP | 코드 | 원인 |
 |---|---|---|
-| 400 | `INVALID_INPUT` | 필수값 누락, 대여 일수 범위 오류, 시간대 없는 오픈 시각 |
+| 400 | `INVALID_INPUT` | 요청 본문의 필수값 누락, 대여 일수 범위 오류, 시간대 없는 오픈 시각 |
 | 401 | [인증 오류](AUTH.md) | 토큰 누락·만료 |
 | 403 | `FORBIDDEN`, `MEMBER_NOT_RENTABLE` | 역할 불일치 또는 대여 자격 없음 |
 | 404 | `ITEM_NOT_FOUND`, `QUEUE_ENTRY_NOT_FOUND` | 없는 물품, 또는 그 물품에 접수한 적 없음 |
