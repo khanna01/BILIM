@@ -1,5 +1,8 @@
 package com.ssafy.bilim.admin;
 
+import com.ssafy.bilim.global.exception.BusinessException;
+import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.rental.service.RentalValidator;
 import com.ssafy.bilim.rentalattention.batch.RentalAttentionJobRunner;
 import com.ssafy.bilim.rentalattention.mapper.RentalAttentionMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -18,10 +21,13 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
@@ -32,9 +38,15 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // JobOperator는 기존 트랜잭션 밖에서 실행해야 한다. 준비 데이터는 별도 커밋 후 직접 정리한다.
-@SpringBootTest(properties = "bilim.batch.rental-attention.due-soon-hours=6")
+@SpringBootTest(properties = {"bilim.batch.rental-attention.due-soon-hours=6",
+        "bilim.batch.rental-attention.enabled=false"})
 class RentalAttentionJobTest {
     @Autowired RentalAttentionJobRunner runner;
     @Autowired JobOperator operator;
@@ -68,10 +80,47 @@ class RentalAttentionJobTest {
         transactions.executeWithoutResult(status -> {
             var items = db.queryForList("SELECT item_id FROM rentals WHERE member_id=?", Long.class, memberId);
             db.update("DELETE FROM rental_attention_snapshots WHERE snapshot_at=?", at);
+            db.update("DELETE FROM return_requests WHERE rental_id IN (SELECT id FROM rentals WHERE member_id=?)",
+                    memberId);
             db.update("DELETE FROM rentals WHERE member_id=?", memberId);
             for (long item : items) db.update("DELETE FROM items WHERE id=?", item);
             db.update("DELETE FROM members WHERE id=?", memberId);
         });
+    }
+
+    @Test
+    void regeneratedSnapshotRemainsVisibleAfterLiveRestrictionIsLifted(
+            @Autowired WebApplicationContext context, @Autowired RentalValidator validator) throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        var admin = user("admin").roles("ADMIN");
+        var path = "/api/v1/admin/rental-attention";
+        long rentalId = rental(-1);
+        execution = runner.run(at.toInstant(ZoneOffset.UTC));
+        assertEquals(BatchStatus.COMPLETED, execution.getStatus());
+        var error = assertThrows(BusinessException.class, () -> validator.validateOverdue(memberId));
+        assertEquals(ErrorCode.OVERDUE_RENTAL_EXISTS, error.getErrorCode());
+
+        // 집계 이후의 반납 완료를 재현한다. 기준시각에는 여전히 미반납이었다.
+        transactions.executeWithoutResult(tx ->
+                new RentalFixture(db, at.plusHours(2)).complete(rentalId, at.plusHours(1)));
+        replacement = runner.regenerate(execution.getId());
+        assertEquals(BatchStatus.COMPLETED, replacement.getStatus());
+        assertDoesNotThrow(() -> validator.validateOverdue(memberId));
+
+        String cutoff = at.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        mvc.perform(get(path + "/summary").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.snapshotAt").value(cutoff))
+                .andExpect(jsonPath("$.dueSoonHours").value(6))
+                .andExpect(jsonPath("$.overdueCount").value(1))
+                .andExpect(jsonPath("$.dueSoonCount").value(0));
+        mvc.perform(get(path).param("type", "OVERDUE").with(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.snapshotAt").value(cutoff))
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].rentalId").value(rentalId))
+                .andExpect(jsonPath("$.items[0].attentionType").value("OVERDUE"));
     }
 
     @Test

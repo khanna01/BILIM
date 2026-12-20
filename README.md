@@ -13,10 +13,12 @@
 
 | 구분 | 기술 |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1.3, Spring Security, MyBatis, Maven |
+| Backend | Java 21, Spring Boot 4.1.3, Spring Security, Spring Batch 6.0.6, MyBatis, Maven |
 | Frontend | JavaScript, Vue, Vue Router, Pinia, Axios, Vite |
 | Database | MySQL |
 
 ## 실행
 
 Docker로 화면·API·DB를 한 번에 띄우는 방법은 [배포 문서](docs/deploy/README.md)에 있습니다.
+
+연체·반납 임박 정기 집계는 기본적으로 꺼져 있습니다. [배치 실행·검증 가이드](docs/test/RENTAL_ATTENTION.md)에서 DB 준비, 서버 설정, 관리자 API 확인 방법을 볼 수 있습니다.
