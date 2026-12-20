@@ -48,7 +48,8 @@ class ChatIntegrationTest {
     private final String tag = UUID.randomUUID().toString().substring(0, 12).toUpperCase();
 
     private int item(String name, ItemStatus status, String availableFrom) {
-        db.update("INSERT INTO items(name, management_code, description, status, available_from) VALUES (?, ?, ?, ?, ?)",
+        db.update("INSERT INTO items(name, management_code, category_name, description, status, available_from)"
+                        + " VALUES (?, ?, '공구', ?, ?, ?)",
                 name + tag, "SECRET-" + UUID.randomUUID(), "설명".repeat(200), status.name(), availableFrom);
         return db.queryForObject("SELECT LAST_INSERT_ID()", Integer.class);
     }
@@ -83,7 +84,8 @@ class ChatIntegrationTest {
         mvc.perform(askAs(-1, MemberRole.MEMBER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains(available)))
-                .andExpect(jsonPath("$.items[0].name").value("대여가능" + tag));
+                .andExpect(jsonPath("$.items[0].name").value("대여가능" + tag))
+                .andExpect(jsonPath("$.items[0].categoryName").value("공구"));
 
         ArgumentCaptor<AiRequest> sent = ArgumentCaptor.forClass(AiRequest.class);
         verify(aiClient).generate(sent.capture());
