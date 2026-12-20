@@ -231,7 +231,7 @@ export default {
     items: {
       ability: {
         q: 'What can the chatbot do?',
-        a: 'It explains how to use BILIM and suggests items for your situation.',
+        a: 'It explains how to use BILIM, tells you when your borrowed items are due, and suggests items for your situation.',
       },
       act: {
         q: 'Can the chatbot borrow an item for me?',
@@ -239,7 +239,7 @@ export default {
       },
       myRentals: {
         q: 'Can the chatbot see my loans?',
-        a: 'No. Please check them yourself in “My loans”.',
+        a: 'It can see the name, status and due time of items you currently have on loan. When you ask a question, these are sent to the external AI service with it. For completed returns, please check “My loans”.',
       },
       memory: {
         q: 'Does it remember what I said earlier?',

@@ -433,6 +433,7 @@ export default {
     savedAnswer: 'These are ready-made answers, so they do not use up your daily questions.',
     askAi: 'Ask the AI',
     memory: 'Each question is answered on its own, so earlier messages are not remembered.',
+    exampleDue: 'When do I have to return the items I borrowed?',
     exampleRecommend: 'I want to film a presentation. Which item would help?',
     me: 'You',
     bot: 'Chatbot',
@@ -442,7 +443,7 @@ export default {
     waiting: 'Writing an answer. This can take more than 30 seconds.',
     excluded: 'Some suggested items just became unavailable and were left out.',
     notice:
-      'AI answers can be wrong. Your message is sent to an external AI service, so do not include personal information.',
+      'AI answers can be wrong. When you ask, your message and the names, status and due times of items you currently have on loan are sent to an external AI service. Do not include personal information.',
     remaining: '{n} question left today. | {n} questions left today.',
     unavailable: 'The chatbot is not available right now. Everything else works as usual.',
     failed: 'No answer was received. Please try again.',

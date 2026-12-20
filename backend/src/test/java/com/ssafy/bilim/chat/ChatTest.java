@@ -17,6 +17,7 @@ import com.ssafy.bilim.chat.controller.ChatController;
 import com.ssafy.bilim.chat.dto.ChatItem;
 import com.ssafy.bilim.chat.dto.ChatResponse;
 import com.ssafy.bilim.chat.mapper.ChatItemMapper;
+import com.ssafy.bilim.chat.mapper.ChatRentalMapper;
 import com.ssafy.bilim.chat.service.ChatLimiter;
 import com.ssafy.bilim.chat.service.ChatService;
 import com.ssafy.bilim.global.exception.BusinessException;
@@ -55,6 +56,8 @@ class ChatTest {
     private static final ChatItem CAMERA = new ChatItem(3L, "소니 카메라", "카메라", "검은색 미러리스");
     private static final ChatItem TRIPOD = new ChatItem(7L, "삼각대", "촬영 장비", null);
 
+    private static final ChatRentalMapper NO_RENTALS = (memberId, now) -> List.of();
+
     private final ObjectMapper json = new ObjectMapper();
 
     // 가짜 AI가 받은 요청과 돌려줄 답
@@ -83,7 +86,7 @@ class ChatTest {
     });
 
     private MockMvc mvc(AiClient aiClient) {
-        ChatService service = new ChatService(new ChatLimiter(), items, aiClient, json);
+        ChatService service = new ChatService(new ChatLimiter(), items, NO_RENTALS, aiClient, json);
         return MockMvcBuilders.standaloneSetup(new ChatController(service))
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -248,7 +251,7 @@ class ChatTest {
         });
         ai.start();
         try (ExecutorService members = Executors.newFixedThreadPool(limit)) {
-            ChatService service = new ChatService(new ChatLimiter(), items,
+            ChatService service = new ChatService(new ChatLimiter(), items, NO_RENTALS,
                     new GmsAiClient("http://127.0.0.1:" + ai.getAddress().getPort() + "/v1",
                             "test-key", "test-model", Duration.ofSeconds(20)), json);
             try {

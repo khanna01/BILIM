@@ -10,6 +10,7 @@ defineProps({
 })
 const emit = defineEmits(['ask'])
 
+const examples = computed(() => [t('chat.exampleDue'), t('chat.exampleRecommend')])
 const topics = computed(() => tm('faq')) // { 주제: { title, items: { 질문: { q, a } } } }
 
 const scroller = useTemplateRef('scroller')
@@ -59,8 +60,14 @@ async function closeTopic() {
           </li>
         </ul>
         <h3>{{ $t('chat.askAi') }}</h3>
-        <button type="button" :disabled="asking" @click="emit('ask', t('chat.exampleRecommend'))">
-          {{ $t('chat.exampleRecommend') }}
+        <button
+          v-for="example in examples"
+          :key="example"
+          type="button"
+          :disabled="asking"
+          @click="emit('ask', example)"
+        >
+          {{ example }}
         </button>
         <p class="muted">{{ $t('chat.memory') }}</p>
       </template>
