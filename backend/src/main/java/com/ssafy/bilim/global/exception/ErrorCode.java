@@ -17,6 +17,7 @@ public enum ErrorCode {
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 일치하지 않습니다."),
     PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다."),
     UNRETURNED_RENTAL_EXISTS(HttpStatus.CONFLICT, "반납이 끝나지 않은 대여가 있어 탈퇴할 수 없습니다."),
+    MEMBER_STATUS_NOT_CHANGEABLE(HttpStatus.CONFLICT, "이용 상태를 바꿀 수 없는 회원입니다."),
     INVALID_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 액세스 토큰입니다."),
     EXPIRED_ACCESS_TOKEN(HttpStatus.UNAUTHORIZED, "만료된 액세스 토큰입니다."),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 리프레시 토큰입니다."),

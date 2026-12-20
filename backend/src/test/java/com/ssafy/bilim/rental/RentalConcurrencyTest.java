@@ -7,7 +7,12 @@ import com.ssafy.bilim.item.dto.ChangeItemStatusRequest;
 import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.item.service.ItemService;
+import com.ssafy.bilim.member.domain.MemberStatus;
+import com.ssafy.bilim.member.dto.ChangeMemberStatusRequest;
+import com.ssafy.bilim.member.mapper.AdminMemberMapper;
 import com.ssafy.bilim.member.mapper.MemberMapper;
+import com.ssafy.bilim.member.service.AdminMemberQueryService;
+import com.ssafy.bilim.member.service.MemberStatusService;
 import com.ssafy.bilim.rental.dto.CompleteReturnRequest;
 import com.ssafy.bilim.rental.dto.CreateRentalRequest;
 import com.ssafy.bilim.rental.mapper.RentalMapper;
@@ -61,6 +66,7 @@ class RentalConcurrencyTest {
     private RentalService rentals;
     private ReturnRequestService returns;
     private ItemService items;
+    private MemberStatusService memberStatuses;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -83,16 +89,19 @@ class RentalConcurrencyTest {
         var session = new SqlSessionTemplate(factory.getObject());
         context.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(source));
         context.registerBean(MemberMapper.class, () -> session.getMapper(MemberMapper.class));
+        context.registerBean(AdminMemberMapper.class, () -> session.getMapper(AdminMemberMapper.class));
         context.registerBean(ItemMapper.class, () -> session.getMapper(ItemMapper.class));
         context.registerBean(ItemImageMapper.class, () -> session.getMapper(ItemImageMapper.class));
         context.registerBean(RentalMapper.class, () -> session.getMapper(RentalMapper.class));
         context.registerBean(ReturnRequestMapper.class, () -> session.getMapper(ReturnRequestMapper.class));
         context.register(Transactions.class, RentalValidator.class, RentalService.class,
-                ReturnRequestValidator.class, ReturnRequestService.class, ItemService.class);
+                ReturnRequestValidator.class, ReturnRequestService.class, ItemService.class,
+                AdminMemberQueryService.class, MemberStatusService.class);
         context.refresh();
         rentals = context.getBean(RentalService.class);
         returns = context.getBean(ReturnRequestService.class);
         items = context.getBean(ItemService.class);
+        memberStatuses = context.getBean(MemberStatusService.class);
     }
 
     @AfterEach
@@ -229,6 +238,73 @@ class RentalConcurrencyTest {
         assertEquals(1, count("item_status_history", r.item));
     }
 
+    @RepeatedTest(REPEAT)
+    void suspensionFirstBlocksRental() throws Exception {
+        long item = newItem();
+        long member = newMember("MEMBER");
+
+        var results = raceOnMember(member, List.of(suspend(member), rent(member, item)), true);
+
+        assertEquals(Arrays.asList(null, ErrorCode.MEMBER_NOT_RENTABLE), results);
+        assertEquals(0, count("rentals", item));
+        assertEquals("AVAILABLE", itemStatus(item));
+    }
+
+    @RepeatedTest(REPEAT)
+    void rentalJustBeforeSuspensionIsKept() throws Exception {
+        long item = newItem();
+        long member = newMember("MEMBER");
+
+        var results = raceOnMember(member, List.of(rent(member, item), suspend(member)), true);
+
+        assertEquals(Arrays.asList(null, null), results);
+        assertEquals(member, activeBorrower(item));
+        assertEquals("SUSPENDED", memberStatus(member));
+    }
+
+    @RepeatedTest(REPEAT)
+    void noRentalStartsAfterSuspension() throws Exception {
+        long member = newMember("MEMBER");
+        List<Runnable> actions = new ArrayList<>();
+        for (int i = 0; i < 10; i++) actions.add(rent(member, newItem()));
+        actions.add(5, suspend(member));
+
+        // 물품 10개의 대여 사이에 정지가 끼어든다. 어느 순서로 처리되든 정지 뒤에 시작된 대여는 없어야 한다.
+        var results = raceOnMember(member, actions, false);
+
+        assertNull(results.remove(5), "정지는 성공해야 한다");
+        assertTrue(results.stream().allMatch(code -> code == null || code == ErrorCode.MEMBER_NOT_RENTABLE),
+                () -> "대여는 성공하거나 정지로 거절되어야 한다: " + results);
+        assertEquals(Collections.frequency(results, null), db.queryForObject(
+                "SELECT COUNT(*) FROM rentals WHERE member_id=?", Integer.class, member));
+        assertEquals(0, db.queryForObject("""
+                SELECT COUNT(*) FROM rentals r JOIN member_status_history h ON h.member_id=r.member_id
+                WHERE r.member_id=? AND r.rented_at > h.created_at
+                """, Integer.class, member));
+    }
+
+    @RepeatedTest(REPEAT)
+    void repeatedSuspensionIsRecordedOnce() throws Exception {
+        long member = newMember("MEMBER");
+
+        var results = raceOnMember(member, Collections.nCopies(5, suspend(member)), false);
+
+        assertEquals(1, Collections.frequency(results, null));
+        assertEquals(4, Collections.frequency(results, ErrorCode.MEMBER_STATUS_NOT_CHANGEABLE));
+        assertEquals(1, db.queryForObject(
+                "SELECT COUNT(*) FROM member_status_history WHERE member_id=?", Integer.class, member));
+    }
+
+    private Runnable suspend(long member) {
+        long admin = newMember("ADMIN");
+        return () -> memberStatuses.changeStatus(member,
+                new ChangeMemberStatusRequest(MemberStatus.SUSPENDED, "이용 정지"), admin);
+    }
+
+    private String memberStatus(long member) {
+        return db.queryForObject("SELECT status FROM members WHERE id=?", String.class, member);
+    }
+
     private record Rented(long item, long member, long admin, long rental, Long request) {}
 
     private Rented rentWithPendingReturn(int requests) {
@@ -266,22 +342,27 @@ class RentalConcurrencyTest {
     }
 
     private List<ErrorCode> race(long item, List<Runnable> actions) throws Exception {
-        return race(item, actions, false);
+        return raceOnRow("SELECT id FROM items WHERE id=? FOR UPDATE", item, actions, false);
     }
 
     // 앞 요청이 잠금을 기다리기 시작한 뒤 다음 요청을 보내, 겹치면서도 적은 순서대로 처리되게 한다.
     private List<ErrorCode> raceInOrder(long item, List<Runnable> actions) throws Exception {
-        return race(item, actions, true);
+        return raceOnRow("SELECT id FROM items WHERE id=? FOR UPDATE", item, actions, true);
+    }
+
+    private List<ErrorCode> raceOnMember(long member, List<Runnable> actions, boolean inOrder) throws Exception {
+        return raceOnRow("SELECT id FROM members WHERE id=? FOR UPDATE", member, actions, inOrder);
     }
 
     // 성공은 null, 실패는 오류 코드로 요청 순서대로 돌려준다. 업무 오류가 아닌 예외는 테스트를 실패시킨다.
-    private List<ErrorCode> race(long item, List<Runnable> actions, boolean inOrder) throws Exception {
+    private List<ErrorCode> raceOnRow(String lockSql, long id, List<Runnable> actions, boolean inOrder)
+            throws Exception {
         List<Future<ErrorCode>> futures = new ArrayList<>();
         try (var pool = Executors.newFixedThreadPool(actions.size()); var gate = source.getConnection()) {
-            // 물품 행을 먼저 잡아 두고, 모든 요청이 DB 안에서 잠금을 기다리는 것을 확인한 뒤 놓아준다.
+            // 물품이나 회원 행을 먼저 잡아 두고, 모든 요청이 DB 안에서 잠금을 기다리는 것을 확인한 뒤 놓아준다.
             gate.setAutoCommit(false);
-            try (var lock = gate.prepareStatement("SELECT id FROM items WHERE id=? FOR UPDATE")) {
-                lock.setLong(1, item);
+            try (var lock = gate.prepareStatement(lockSql)) {
+                lock.setLong(1, id);
                 lock.executeQuery();
                 for (Runnable action : actions) {
                     futures.add(pool.submit(() -> attempt(action)));

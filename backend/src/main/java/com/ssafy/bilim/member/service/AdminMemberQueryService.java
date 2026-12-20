@@ -4,6 +4,7 @@ import com.ssafy.bilim.global.dto.PageQuery;
 import com.ssafy.bilim.global.dto.PageResponse;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.member.dto.AdminMemberDetailResponse;
 import com.ssafy.bilim.member.dto.AdminMemberResponse;
 import com.ssafy.bilim.member.dto.AdminMemberSearch;
 import com.ssafy.bilim.member.mapper.AdminMemberMapper;
@@ -29,11 +30,11 @@ public class AdminMemberQueryService {
                 adminMemberMapper.countMembers(search));
     }
 
-    public AdminMemberResponse getMember(Long memberId) {
+    public AdminMemberDetailResponse getMember(Long memberId) {
         AdminMemberResponse member = adminMemberMapper.findMember(memberId, LocalDateTime.now(ZoneOffset.UTC));
         if (member == null) {
             throw new BusinessException(ErrorCode.MEMBER_NOT_FOUND);
         }
-        return member;
+        return AdminMemberDetailResponse.of(member, adminMemberMapper.findStatusHistory(memberId));
     }
 }
