@@ -40,6 +40,11 @@ public enum ErrorCode {
     AI_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "AI 기능이 아직 설정되지 않았습니다. 직접 입력해 주세요."),
     AI_REQUEST_FAILED(HttpStatus.BAD_GATEWAY, "AI가 답하지 못했습니다. 다시 시도하거나 직접 입력해 주세요."),
 
+    // 챗봇
+    CHAT_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "오늘 질문할 수 있는 횟수를 모두 썼습니다. 내일 다시 이용해 주세요."),
+    CHAT_CLOSED(HttpStatus.TOO_MANY_REQUESTS, "오늘 챗봇 이용량이 모두 찼습니다. 내일 다시 이용해 주세요."),
+    CHAT_BUSY(HttpStatus.TOO_MANY_REQUESTS, "지금 다른 질문에 답하고 있습니다. 잠시 후 다시 시도해 주세요."),
+
     // 대여
     RENTAL_NOT_FOUND(HttpStatus.NOT_FOUND, "대여를 찾을 수 없습니다."),
     RETURN_NOT_FOUND(HttpStatus.NOT_FOUND, "반납 신청을 찾을 수 없습니다."),

@@ -3,6 +3,7 @@ package com.ssafy.bilim.ai;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.ssafy.bilim.ai.client.AiRequest;
 import com.ssafy.bilim.ai.client.GmsAiClient;
@@ -92,6 +93,14 @@ class GmsAiClientTest {
         assertEquals("user", body.at("/messages/1/role").asString());
         assertEquals(1, body.at("/messages/1/content").size());
         assertEquals("대한민국의 수도는?", body.at("/messages/1/content/0/text").asString());
+        assertTrue(body.path("max_completion_tokens").isMissingNode());
+    }
+
+    @Test
+    void outputLimitIsSentOnlyWhenGiven() {
+        client(KEY, Duration.ofSeconds(10)).generate(AiRequest.ofText("지시", "질문", 500));
+
+        assertEquals(500, body.path("max_completion_tokens").asInt());
     }
 
     @Test

@@ -63,7 +63,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 
                 // 3. 회원 전용 API
-                .requestMatchers("/api/v1/rentals/**").hasRole("MEMBER")
+                .requestMatchers("/api/v1/rentals/**", "/api/v1/chat").hasRole("MEMBER")
 
                 // 4. 회원·관리자 공통 API
                 .anyRequest().authenticated()
