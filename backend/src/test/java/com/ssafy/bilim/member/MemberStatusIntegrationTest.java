@@ -131,15 +131,16 @@ class MemberStatusIntegrationTest {
         rent(item).andExpect(status().isCreated());
         long rental = db.queryForObject("SELECT id FROM rentals WHERE item_id=?", Long.class, item);
         long other = item("AVAILABLE");
-        change(memberId, "SUSPENDED", "비공개 사유").andExpect(status().isOk());
+        String login = sendPublic("/api/v1/auth/login", Map.of("email", email, "password", PASSWORD))
+                .andReturn().getResponse().getContentAsString();
+        change(memberId, "SUSPENDED", "hidden-reason").andExpect(status().isOk());
 
-        // 정지 전에 받은 토큰을 그대로 쓸 수 있고, 관리자가 적은 사유는 보이지 않는다.
+        // 정지 전에 받은 두 토큰을 그대로 쓸 수 있고, 관리자가 적은 사유는 보이지 않는다.
         String me = mvc.perform(get("/api/v1/members/me").header("Authorization", memberToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUSPENDED"))
                 .andReturn().getResponse().getContentAsString();
-        assertFalse(me.contains("비공개 사유"));
-        String login = sendPublic("/api/v1/auth/login", Map.of("email", email, "password", PASSWORD))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertFalse(me.contains("hidden-reason"));
+        sendPublic("/api/v1/auth/login", Map.of("email", email, "password", PASSWORD)).andExpect(status().isOk());
         sendPublic("/api/v1/auth/refresh", Map.of("refreshToken", json.readTree(login).get("refreshToken").asString()))
                 .andExpect(status().isOk());
         for (String path : new String[]{"/api/v1/items", "/api/v1/rentals", "/api/v1/rentals/" + rental}) {
@@ -199,6 +200,19 @@ class MemberStatusIntegrationTest {
     private void expectNotChangeable(Long id, String status) throws Exception {
         change(id, status, "사유").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MEMBER_STATUS_NOT_CHANGEABLE"));
+    }
+
+    @Test
+    void withdrawalAlsoAppearsInHistory() throws Exception {
+        change(memberId, "SUSPENDED", "정지").andExpect(status().isOk());
+        send(post("/api/v1/members/me/withdrawal"), memberToken, Map.of("password", PASSWORD))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get(MEMBERS + memberId).header("Authorization", adminToken)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusHistory.length()").value(2))
+                .andExpect(jsonPath("$.statusHistory[0].fromStatus").value("SUSPENDED"))
+                .andExpect(jsonPath("$.statusHistory[0].toStatus").value("WITHDRAWN"))
+                .andExpect(jsonPath("$.statusHistory[0].actorName").value("회원"));
     }
 
     @Test
