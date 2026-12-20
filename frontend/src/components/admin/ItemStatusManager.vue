@@ -1,11 +1,14 @@
 <script setup>
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { changeItemStatus, disposeItem } from '@/api/adminItems'
+import { fetchAdminRentals } from '@/api/adminRentals'
 import { toApiError } from '@/api/errors'
+import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
+import { useAsync } from '@/composables/useAsync'
 import { STATUS } from '@/constants/status'
 import { t } from '@/i18n'
 import { focusFirstInvalid } from '@/utils/focus'
@@ -19,6 +22,12 @@ const emit = defineEmits([
 // label과 notice에는 문구의 key를 적고 <template>에서 $t로 부른다.
 const REPAIR = { label: 'itemStatus.repair', to: 'REPAIR', notice: 'itemStatus.repairNotice' }
 const LOSE = { label: 'itemStatus.lose', to: 'LOST', notice: 'itemStatus.loseNotice' }
+const LOSE_RENTED = { ...LOSE, notice: 'itemStatus.loseRentedNotice' }
+const BACK_TO_RENTED = {
+  label: 'itemStatus.backToRented',
+  to: 'RENTED',
+  notice: 'itemStatus.backToRentedNotice',
+}
 const DISPOSE = {
   label: 'itemStatus.dispose',
   to: 'DISPOSED',
@@ -32,9 +41,31 @@ const ACTIONS = {
   AVAILABLE: [REPAIR, LOSE, DISPOSE],
   REPAIR: [restore('itemStatus.repairDone'), DISPOSE],
   LOST: [restore('itemStatus.found'), DISPOSE],
+  RENTED: [LOSE_RENTED],
 }
-const BLOCKED = { RENTED: 'itemStatus.rented', DISPOSED: 'itemStatus.disposed' }
-const actions = computed(() => ACTIONS[props.item.status] ?? [])
+const DESCRIPTIONS = { RENTED: 'itemStatus.rented', DISPOSED: 'itemStatus.disposed' }
+
+// 분실 상태만으로는 대여 중에 잃어버린 물품인지 알 수 없어 미반납 대여를 함께 조회한다.
+const { data: rentals, loading, error, run } = useAsync(fetchAdminRentals)
+const needsRental = computed(() => ['RENTED', 'LOST'].includes(props.item.status))
+const rentalLoading = computed(() => needsRental.value && loading.value)
+const rentalError = computed(() => (needsRental.value ? error.value : null))
+const rental = computed(() => (needsRental.value ? (rentals.value?.items[0] ?? null) : null))
+const lostWhileRented = computed(() => props.item.status === 'LOST' && rental.value !== null)
+
+const actions = computed(() =>
+  lostWhileRented.value ? [BACK_TO_RENTED] : (ACTIONS[props.item.status] ?? []),
+)
+const description = computed(() =>
+  lostWhileRented.value
+    ? 'itemStatus.lostWhileRented'
+    : (DESCRIPTIONS[props.item.status] ?? 'itemStatus.description'),
+)
+
+function loadRental() {
+  if (needsRental.value) run({ itemId: props.item.id, progress: 'UNRETURNED', size: 1 })
+}
+watch(() => props.item, loadRental, { immediate: true })
 
 const form = useTemplateRef('form')
 const action = ref(null)
@@ -77,7 +108,11 @@ async function submit() {
     const updated =
       to === 'DISPOSED'
         ? await disposeItem(props.item.id, { reason: reason.value })
-        : await changeItemStatus(props.item.id, { status: to, reason: reason.value })
+        : await changeItemStatus(props.item.id, {
+            status: to,
+            reason: reason.value,
+            rentalId: rental.value?.rentalId,
+          })
     action.value = null
     emit(
       'updated',
@@ -96,22 +131,27 @@ async function submit() {
   <section class="card stack" aria-labelledby="status-title">
     <div>
       <h2 id="status-title">{{ $t('itemStatus.title') }}</h2>
-      <p class="muted">{{ $t(BLOCKED[item.status] ?? 'itemStatus.description') }}</p>
+      <p v-if="!rentalLoading && !rentalError" class="muted">{{ $t(description) }}</p>
     </div>
-    <div v-if="actions.length" class="buttons">
-      <BaseButton
-        v-for="option in actions"
-        :key="option.to"
-        :variant="option.danger ? 'danger' : 'secondary'"
-        @click="start(option)"
-      >
-        {{ $t(option.label) }}
-      </BaseButton>
-    </div>
+    <AsyncState :loading="rentalLoading" :error="rentalError" @retry="loadRental">
+      <div v-if="actions.length" class="buttons">
+        <BaseButton
+          v-for="option in actions"
+          :key="option.to"
+          :variant="option.danger ? 'danger' : 'secondary'"
+          @click="start(option)"
+        >
+          {{ $t(option.label) }}
+        </BaseButton>
+      </div>
+    </AsyncState>
 
     <BaseModal v-model="open" :title="action ? $t(action.label) : ''" :busy="saving">
       <form v-if="action" id="status-reason" ref="form" class="stack" @submit.prevent="submit">
-        <p>{{ item.name }} / {{ item.managementCode }}</p>
+        <div>
+          <p>{{ item.name }} / {{ item.managementCode }}</p>
+          <p v-if="rental">{{ $t('itemStatus.borrower', { name: rental.memberName }) }}</p>
+        </div>
         <NoticeBox :tone="action.danger ? 'warning' : 'info'">{{ $t(action.notice) }}</NoticeBox>
         <FormField v-slot="field" :label="$t('itemStatus.reason')" required :error="reasonError">
           <input

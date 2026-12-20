@@ -34,9 +34,10 @@ export async function updateItem(id, { name, categoryName, description }) {
   return data
 }
 
-// 수리·분실 처리와 해제. status는 AVAILABLE | REPAIR | LOST
-export async function changeItemStatus(id, { status, reason }) {
-  const { data } = await http.patch(`/admin/items/${id}/status`, { status, reason })
+// 수리·분실 처리와 해제. status는 AVAILABLE | REPAIR | LOST | RENTED(대여 중 분실품을 되찾음)
+// rentalId는 화면에서 본 미반납 대여. 그 사이 대여가 바뀌었으면 서버가 거절한다.
+export async function changeItemStatus(id, { status, reason, rentalId }) {
+  const { data } = await http.patch(`/admin/items/${id}/status`, { status, reason, rentalId })
   return data
 }
 

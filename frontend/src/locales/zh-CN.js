@@ -310,7 +310,7 @@ export default {
   itemStatus: {
     title: '物品状态管理',
     description: '处理原因会保留在管理记录中。',
-    rented: '该物品已借出，完成归还后才能更改状态。',
+    rented: '该物品已借出。如果用户将其丢失，请标记为丢失。确认归还后，借用才会结束。',
     disposed: '已报废的物品无法更改状态。',
     repair: '开始维修',
     repairNotice: '状态将变为“维修中”，用户无法借用。',
@@ -326,6 +326,11 @@ export default {
     reasonRequired: '请输入处理原因。',
     submit: '确定',
     changed: '物品状态已改为“{status}”。',
+    lostWhileRented: '该物品在借用期间丢失。找回后，请先恢复为已借出，再确认用户重新提交的归还申请。',
+    loseRentedNotice: '借用不会结束，仍为未归还。待确认的归还申请将被驳回，用户只会看到因物品丢失而驳回的提示。下方原因仅管理员可见。',
+    backToRented: '恢复为已借出',
+    backToRentedNotice: '归还期限不变。要完成归还，用户需要重新提交归还申请。',
+    borrower: '借用人：{name}',
   },
 
   adminRental: {

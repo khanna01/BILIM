@@ -323,7 +323,7 @@ export default {
   itemStatus: {
     title: '물품 상태 관리',
     description: '처리 사유는 관리자 이력에 남습니다.',
-    rented: '대여 중인 물품입니다. 반납을 완료해야 상태를 바꿀 수 있습니다.',
+    rented: '대여 중인 물품입니다. 회원이 잃어버렸다면 분실로 처리하세요. 대여는 반납을 확인해야 끝납니다.',
     disposed: '폐기한 물품은 상태를 바꿀 수 없습니다.',
     repair: '수리 시작',
     repairNotice: '수리 중으로 바뀌어 회원이 대여할 수 없습니다.',
@@ -339,6 +339,11 @@ export default {
     reasonRequired: '처리 사유를 입력해 주세요.',
     submit: '확정',
     changed: '물품을 {status} 상태로 바꿨습니다.',
+    lostWhileRented: '대여 중에 분실된 물품입니다. 되찾으면 대여 중으로 되돌린 뒤, 회원이 새로 신청한 반납을 확인하세요.',
+    loseRentedNotice: '대여는 끝나지 않고 미반납으로 남습니다. 대기 중인 반납 신청은 반려되며, 회원에게는 분실 처리로 반려되었다는 안내만 보입니다. 아래 사유는 관리자만 볼 수 있습니다.',
+    backToRented: '대여 중으로 되돌리기',
+    backToRentedNotice: '반납 기한은 그대로입니다. 반납을 마치려면 회원이 반납을 새로 신청해야 합니다.',
+    borrower: '대여자: {name}',
   },
 
   adminRental: {
