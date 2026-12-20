@@ -484,7 +484,7 @@ export default {
     AI_REQUEST_FAILED: 'AI가 답하지 못했습니다. 다시 시도하거나 직접 입력해 주세요.',
     CHAT_LIMIT_EXCEEDED: '오늘 질문할 수 있는 횟수를 모두 썼습니다. 내일 다시 이용해 주세요.',
     CHAT_CLOSED: '오늘 챗봇 이용량이 모두 찼습니다. 내일 다시 이용해 주세요.',
-    CHAT_BUSY: '답하고 있는 질문이 있습니다. 잠시 후 다시 시도해 주세요.',
+    CHAT_BUSY: '지금 다른 질문에 답하고 있습니다. 잠시 후 다시 시도해 주세요.',
     RENTAL_NOT_FOUND: '대여를 찾을 수 없습니다.',
     RETURN_NOT_FOUND: '반납 신청을 찾을 수 없습니다.',
     RETURN_CONFLICT: '현재 상태에서는 반납을 처리할 수 없습니다.',

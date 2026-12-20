@@ -104,6 +104,11 @@ function messageOf(code) {
   if (code === 'AI_REQUEST_FAILED') return t('chat.failed')
 }
 
+// 한글·일본어·중국어를 조합하는 중의 Esc는 조합을 취소하는 키라 창을 닫지 않는다.
+function onEsc(event) {
+  if (!event.isComposing) closePanel()
+}
+
 // Enter로 보내고 Shift+Enter로 줄을 바꾼다. 한글을 조합하는 중의 Enter는 글자를 확정하는 키라 보내지 않는다.
 function onEnter(event) {
   if (event.isComposing || event.shiftKey) return
@@ -137,14 +142,14 @@ function onEnter(event) {
     role="dialog"
     tabindex="-1"
     :aria-labelledby="titleId"
-    @keydown.esc="closePanel"
+    @keydown.esc="onEsc"
   >
     <header>
       <h2 :id="titleId">{{ $t('chat.title') }}</h2>
       <button type="button" class="close" :aria-label="$t('common.close')" @click="closePanel">✕</button>
     </header>
 
-    <div ref="log" class="log" role="log" :aria-busy="sending" tabindex="0" :aria-labelledby="titleId">
+    <div ref="log" class="log" role="log" tabindex="0" :aria-labelledby="titleId">
       <p class="intro muted">{{ $t('chat.intro') }}</p>
       <ul v-if="messages.length === 0" class="examples">
         <li v-for="example in examples" :key="example">

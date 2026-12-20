@@ -467,7 +467,7 @@ export default {
     AI_REQUEST_FAILED: 'AI 没有响应，请重试或手动填写。',
     CHAT_LIMIT_EXCEEDED: '今天的提问次数已用完，请明天再来。',
     CHAT_CLOSED: '今天聊天机器人的使用量已满，请明天再来。',
-    CHAT_BUSY: '有问题正在回答中，请稍后重试。',
+    CHAT_BUSY: '正在回答其他问题，请稍后重试。',
     RENTAL_NOT_FOUND: '找不到该借用记录。',
     RETURN_NOT_FOUND: '找不到该归还申请。',
     RETURN_CONFLICT: '当前状态下无法处理归还。',
