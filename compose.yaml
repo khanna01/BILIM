@@ -28,6 +28,7 @@ services:
       - db-data:/var/lib/mysql
       # 볼륨이 비어 있는 첫 실행에만 적용된다.
       - ./docs/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./docs/database/spring-batch-mysql.sql:/docker-entrypoint-initdb.d/02-spring-batch-mysql.sql:ro
     # ports를 두지 않는다. DB는 backend만 접근한다.
     networks: [data]
     mem_limit: 768m
@@ -62,6 +63,11 @@ services:
       # 값을 안 쓴 두 줄은 .env에 있을 때만 전달된다(없으면 앱의 기본값).
       GMS_MODEL:
       GMS_BASE_URL:
+      # 연체·반납 임박 집계. .env에서 비워 두어도 서버가 뜨도록 application.properties와 같은 기본값을 넣는다.
+      RENTAL_ATTENTION_ENABLED: ${RENTAL_ATTENTION_ENABLED:-false}
+      RENTAL_ATTENTION_CRON: ${RENTAL_ATTENTION_CRON:-0 0 9 * * *}
+      RENTAL_ATTENTION_ZONE: ${RENTAL_ATTENTION_ZONE:-Asia/Seoul}
+      RENTAL_ATTENTION_HOURS: ${RENTAL_ATTENTION_HOURS:-24}
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
     volumes:
       - uploads:/app/uploads

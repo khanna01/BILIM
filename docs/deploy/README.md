@@ -55,7 +55,7 @@ flowchart LR
 
 3. <http://localhost:5185>를 연다. 화면 작업(#24)이 들어오기 전에는 Vue 기본 화면이 나온다.
 
-`docs/database/schema.sql`은 DB 볼륨이 비어 있는 첫 실행에만 적용된다.
+`docs/database/schema.sql`과 `docs/database/spring-batch-mysql.sql`은 DB 볼륨이 비어 있는 첫 실행에만 이 순서로 적용된다.
 
 ### 관리자 계정 만들기
 
@@ -111,7 +111,8 @@ echo 문제커밋7자리 >> autodeploy/failed && rm autodeploy/off
 기록에 `멈춤`이 있으면 사람이 할 일이 있다는 뜻이다. 서버의 파일이 main과 같아지면 다음 확인 때 스스로 배포한다.
 
 - **`schema.sql`이 바뀜:** 이미 데이터가 있는 DB에는 적용되지 않는다. 「스키마가 바뀌었을 때」대로 백업하고 바뀐 SQL을 직접 실행한 다음, 새 `schema.sql`을 서버에 복사한다. **SQL을 실행하기 전에 파일부터 복사하면 DB가 옛 구조인 채로 배포된다.**
-- **`compose.yaml`이 바뀜:** 새 환경 변수가 있으면 서버 `.env`에 먼저 넣고, 새 `compose.yaml`을 복사한다. db나 tunnel, 네트워크가 바뀌었으면 자동으로 반영되지 않으므로 서버에서 `docker compose up -d --no-build --wait`도 직접 실행한다.
+- **`spring-batch-mysql.sql`이 바뀜:** 순서는 `schema.sql`과 같다. 이 파일을 통째로 다시 실행하지 않고, Spring Batch의 공식 마이그레이션에서 바뀐 SQL을 찾아 실행한다. `BATCH_*` 테이블이 아직 없는 DB라면 [처음 설치](../test/RENTAL_ATTENTION.md#서버-적용-체크리스트)를 먼저 한다.
+- **`compose.yaml`이 바뀜:** 새 환경 변수가 있으면 서버 `.env`에 먼저 넣고, 새 `compose.yaml`을 복사한다. `volumes`에 레포의 파일이 새로 연결됐으면 그 파일을 `compose.yaml`보다 먼저 복사한다. 파일이 없으면 도커가 같은 이름의 빈 폴더를 만든다. db나 tunnel, 네트워크가 바뀌었으면 자동으로 반영되지 않으므로 서버에서 `docker compose up -d --no-build --wait`도 직접 실행한다.
 
 파일은 main을 받은 컴퓨터의 레포 루트에서 보낸다. 바뀐 파일만 적는다.
 
@@ -170,7 +171,7 @@ rsync -R docs/database/schema.sql my-server:bilim/
    ```
 
    ```bash
-   ssh my-server 'mkdir -p ~/bilim' && rsync -R compose.yaml .env.example docs/database/schema.sql my-server:bilim/
+   ssh my-server 'mkdir -p ~/bilim' && rsync -R compose.yaml .env.example docs/database/schema.sql docs/database/spring-batch-mysql.sql my-server:bilim/
    ```
 
 3. 처음 한 번만, 서버에서 환경 파일을 만들고 빈 값을 새로 생성해 채운다. 로컬의 `.env`를 복사하지 않는다.
@@ -282,9 +283,24 @@ docker compose exec -T backend tar -C /app/uploads -xf - < uploads-날짜.tar
 
 ### 스키마가 바뀌었을 때
 
-이미 데이터가 있는 DB에는 `schema.sql`이 다시 적용되지 않는다. 먼저 백업하고 바뀐 부분의 SQL을 직접 실행한다. 지워도 되는 시연 데이터뿐이라면 `docker compose --profile tunnel down -v` 뒤 다시 띄운다.
+이미 데이터가 있는 DB에는 `schema.sql`과 `spring-batch-mysql.sql`이 다시 적용되지 않는다. 먼저 백업하고 바뀐 부분의 SQL을 직접 실행한다. 지워도 되는 시연 데이터뿐이라면 `docker compose --profile tunnel down -v` 뒤 다시 띄운다.
 
 첫 실행이 스키마 적용 중에 실패했을 때도 볼륨이 반쯤 만들어진 채 남으므로 같은 방법으로 처음부터 다시 만든다.
+
+### 연체·반납 임박 집계 켜고 끄기
+
+처음에는 꺼져 있다. DB에 `BATCH_*` 테이블 9개가 있는지 먼저 확인한다([확인과 설치](../test/RENTAL_ATTENTION.md#서버-적용-체크리스트)). `.env`에서 `RENTAL_ATTENTION_ENABLED`를 `true`나 `false`로 바꾸고(줄이 없으면 추가) backend만 다시 만든다. 20~40초쯤 화면이 열리지 않을 수 있다.
+
+```bash
+docker compose up -d --no-build --no-deps --wait backend
+```
+
+```bash
+docker compose exec backend printenv | grep RENTAL_ATTENTION
+```
+
+- 집계는 매일 한국 시간 09:00에 돈다. 그 시각에 서버가 꺼져 있었으면 그날 집계는 건너뛴다.
+- 실행 시각을 바꿀 때 `.env`의 cron 값에는 따옴표가 없어도 된다. 예: `RENTAL_ATTENTION_CRON=0 30 8 * * *`
 
 ### 환경변수나 파일 저장을 추가할 때
 

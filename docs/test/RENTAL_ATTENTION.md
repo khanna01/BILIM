@@ -31,11 +31,11 @@ RENTAL_ATTENTION_HOURS=24
 
 - 로컬에서 빠르게 확인하려면 cron을 `0 * * * * *`로 바꿔 매분 0초에 실행되는지 확인한다. 확인 후 자동 실행을 끄거나 원래 설정으로 복구하고 재시작한다.
 - 서버 기동 직후 Job을 실행하지 않는다. 예정 시각이 한국 오전 9시이면 조금 늦게 시작돼도 해당 날짜 UTC 00시를 저장한다. 서버가 꺼졌거나 앞선 실행이 길어져 놓친 회차를 자동으로 보충하지 않는다.
-- 현재 Compose는 위 환경변수 네 개를 전달하지 않는다. 배포 시 DB 담당자와 메타데이터 설치 및 환경변수 전달을 별도로 조율한다.
+- Docker Compose로 띄울 때는 레포 루트의 `.env`에 같은 값을 넣는다. 비워 두면 위 기본값을 쓰고 자동 실행은 꺼진다.
 
 ## 서버 적용 체크리스트
 
-아래는 배포 담당자가 적용할 절차다. 현재 저장소의 Compose 설정에는 아직 반영되지 않았다.
+아래는 배포 담당자가 이미 데이터가 있는 서버에 적용할 절차다. DB 볼륨이 비어 있는 첫 실행에서는 Compose가 2번까지 자동으로 한다.
 
 1. **DB 확인.** DataGrip에서 서비스 연결과 대상 스키마를 확인한 뒤 아래 읽기 전용 SQL을 실행한다. 업무 테이블인 `rental_attention_snapshots`가 있어야 한다.
 
@@ -47,14 +47,13 @@ RENTAL_ATTENTION_HOURS=24
    ORDER BY TABLE_NAME;
    ```
 
-2. **메타데이터 설치.** BATCH_ 테이블이 없으면 DB 담당자가 `bilim` 스키마를 선택하고 [공식 DDL](../database/spring-batch-mysql.sql)을 한 번 실행한다. 기존 `schema.sql`은 재실행하지 않는다. 일부만 있거나 이미 설치돼 있다면 먼저 공식 DDL과 대조한다. 설치 후 위 SQL로 업무 테이블 1개와 공식 메타데이터 테이블 9개를 확인한다.
-3. **자동 실행 설정.** 기본 시간과 임박 기간을 쓸 경우 아래 한 줄을 `compose.yaml`의 `services.backend.environment`에 추가하고 루트 `.env.example`에는 `RENTAL_ATTENTION_ENABLED=false`를 기록한다. 실제 서버의 루트 `.env`에는 `RENTAL_ATTENTION_ENABLED=true`를 지정한다.
+2. **메타데이터 설치.** BATCH_ 테이블이 없으면 DB 담당자가 `bilim` 스키마를 선택하고 [공식 DDL](../database/spring-batch-mysql.sql)을 한 번 실행한다. 기존 `schema.sql`은 재실행하지 않는다. 일부만 있거나 이미 설치돼 있다면 먼저 공식 DDL과 대조한다. 설치 후 위 SQL로 업무 테이블 1개와 공식 메타데이터 테이블 9개를 확인한다. Compose 서버에서는 백업한 뒤 아래 명령으로도 설치할 수 있다.
 
-   ```yaml
-   RENTAL_ATTENTION_ENABLED: "${RENTAL_ATTENTION_ENABLED:-false}"
+   ```bash
+   docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim' < docs/database/spring-batch-mysql.sql
    ```
 
-   실행 시각, 시간대, 임박 기간을 바꿀 때는 해당 환경변수도 같은 방식으로 전달한다. `spring.batch.job.enabled=false`는 앱 시작 시 즉시 실행을 막는 설정이므로 유지한다.
+3. **자동 실행 설정.** `compose.yaml`이 환경변수 네 개를 backend에 전달한다. 서버의 루트 `.env`에 `RENTAL_ATTENTION_ENABLED=true`를 넣는다. 실행 시각, 시간대, 임박 기간은 바꿀 때만 넣는다. `spring.batch.job.enabled=false`는 앱 시작 시 즉시 실행을 막는 설정이므로 유지한다.
 4. **배포 및 확인.** Compose 변경은 자동 배포를 보류시킨다. [서버 배포 절차](../deploy/README.md)를 따라 새 설정과 백엔드 이미지를 적용하고, 다음 예약 시각 이후 아래 SQL과 API로 검증한다. 스케줄을 중단하려면 서버에서 활성화 값을 false로 바꿔 백엔드 컨테이너를 재생성한다. 기존 집계 이력과 테이블은 유지한다.
 
 ## 결과 확인
