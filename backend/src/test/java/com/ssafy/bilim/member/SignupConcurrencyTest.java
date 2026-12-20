@@ -54,10 +54,11 @@ class SignupConcurrencyTest {
         // 연결 풀이 없어 요청마다 DB 연결이 따로 열린다.
         source = new DriverManagerDataSource(System.getenv("RENTAL_RACE_DB_URL"),
                 System.getenv("RENTAL_RACE_DB_USERNAME"), System.getenv("RENTAL_RACE_DB_PASSWORD"));
-        db = new JdbcTemplate(source);
-        String database = db.queryForObject("SELECT DATABASE()", String.class);
+        var checked = new JdbcTemplate(source);
+        String database = checked.queryForObject("SELECT DATABASE()", String.class);
         assertTrue(database != null && database.matches(".+_race"),
                 "테스트 전용 DB가 아닙니다: " + database);
+        db = checked; // 확인을 통과한 DB에서만 close()가 정리한다.
 
         var factory = new SqlSessionFactoryBean();
         factory.setDataSource(source);

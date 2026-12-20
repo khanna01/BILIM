@@ -87,7 +87,8 @@ function send(target, agent, { method, path, body, token }, expect) {
       } catch {
         // 연결 오류이거나 JSON이 아닌 응답이다.
       }
-      resolve({ ok: code === expect && parsed !== null, code, ms, body: parsed })
+      const notJson = code === expect && parsed === null
+      resolve({ ok: code === expect && !notJson, code: notJson ? `${code}(JSON 아님)` : code, ms, body: parsed })
     }
     const payload = body && JSON.stringify(body)
     const fail = (error) => finish(error.name === 'AbortError' ? '60초 초과' : (error.code ?? error.name))
@@ -197,13 +198,13 @@ async function main() {
 
   const run = `load-${Date.now().toString(36)}`
   console.log(`대상 ${target.origin}, ${users}명, ${spread ? `${spread}초에 나눠 출발` : '동시에 출발'}. 시간 단위는 ms`)
-  let failed = 0
+  let problems = 0
   try {
     for (let round = 1; round <= rounds; round++) {
       console.log(`\n${round}회차\n`)
       const rows = await runRound(target, users, spread * 1000, `${run}-${round}`)
       print(rows)
-      failed += rows.reduce((sum, row) => sum + row.failed, 0)
+      problems += rows.reduce((sum, row) => sum + row.failed + row.late + row.watch.failed + row.watch.late, 0)
     }
   } finally {
     console.log(`
@@ -211,7 +212,8 @@ async function main() {
 DELETE FROM refresh_sessions WHERE member_id IN (SELECT id FROM members WHERE email LIKE '${run}-%@example.invalid');
 DELETE FROM members WHERE email LIKE '${run}-%@example.invalid';`)
   }
-  if (failed) process.exitCode = 1
+  // 실패나 10초 초과가 하나라도 있으면 1로 끝난다. 인원을 늘려 가며 돌릴 때 여기서 멈추게 한다.
+  if (problems) process.exitCode = 1
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

@@ -32,7 +32,7 @@
 
 ### 실행 방법
 
-전용 DB를 만드는 방법과 환경 변수는 [동시 대여 테스트](RENTAL_CONCURRENCY.md#실행-방법)와 같습니다. 같은 변수를 쓰므로 CI에서도 함께 실행됩니다. 변수가 없으면 건너뜁니다.
+전용 DB를 만드는 방법과 환경 변수는 [동시 대여 테스트](RENTAL_CONCURRENCY.md#실행-방법)와 같습니다. 같은 변수를 쓰므로 CI에서도 함께 실행됩니다. 변수가 없으면 건너뜁니다. `backend` 폴더에서 실행합니다.
 
 ```bash
 RENTAL_RACE_DB_URL='jdbc:mysql://127.0.0.1:3306/bilim_race?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true' RENTAL_RACE_DB_USERNAME=root RENTAL_RACE_DB_PASSWORD='비밀번호' sh ./mvnw test -Dtest=SignupConcurrencyTest
@@ -69,6 +69,7 @@ node tools/load-test/signup-load.mjs --target http://127.0.0.1:8080 --users 100 
 - 사람마다 연결을 따로 쓰고, 요청을 보낸 순간부터 응답을 다 받을 때까지 잽니다. 실패한 요청의 시간도 포함되므로, 실패가 있으면 시간보다 실패 수와 결과 코드를 먼저 봅니다.
 - 「10초 초과」는 화면이 응답을 기다리는 시간(`frontend/src/api/http.js`)을 넘긴 요청 수입니다. 스크립트는 60초까지 기다립니다.
 - 「보던 사람」은 먼저 로그인해 둔 한 명입니다. 다른 사람들이 가입하는 동안 물품 목록을 계속 열어, 남에게 주는 영향을 잽니다.
+- 실패나 10초 초과가 하나라도 있으면(보던 사람 포함) 종료 코드가 1입니다.
 - 끝나면 만든 계정을 지우는 SQL을 출력합니다. 스크립트가 직접 DB를 지우지는 않습니다.
 
 **안전장치:** `localhost`, `127.0.0.1`, `[::1]`이 아닌 주소는 거절하고, 이를 푸는 옵션은 없습니다. 배포 구성의 기본 포트인 5185도 거절합니다. 홈서버 안에서는 `localhost:5185`가 실제 공개 사이트이기 때문입니다. **SSH 터널로 연 포트는 스크립트가 구별하지 못하므로** 어디로 이어지는지 직접 확인합니다.
@@ -84,7 +85,7 @@ node --test tools/load-test/signup-load.test.mjs
 ### 잰 조건 (2026-12-20)
 
 - MacBook Air(M3, 8코어, 16GB). 백엔드(Java 21), MySQL 8.0.45, 스크립트를 모두 한 컴퓨터에서 실행했습니다.
-- 백엔드의 힙 메모리는 배포 구성과 같은 크기(768MB의 60%, 460MB)로 맞췄고 DB 연결은 기본값인 최대 10개입니다.
+- 백엔드의 힙 메모리는 배포 구성과 같은 크기(768MB의 60%, 460MB)로 맞췄고 DB 연결은 기본값인 최대 10개입니다. 물품은 30개를 넣어 두었습니다.
 - 같은 맥에서 다른 작업도 돌고 있어 숫자가 흔들립니다. 그래서 서버를 두 번 새로 띄워 3회씩, 모두 6회 쟀습니다. 500명은 2회입니다.
 - 백엔드에 직접 요청했습니다. nginx, Cloudflare, 발표장 인터넷은 거치지 않았습니다.
 - **Docker로는 재지 못했습니다.** 맥의 Docker가 꺼져 있었습니다. `compose.yaml`의 메모리 제한이 걸린 상태는 아직 시험하지 않은 것입니다.
@@ -145,7 +146,7 @@ node --test tools/load-test/signup-load.test.mjs
 고친다면 방법은 다음과 같습니다.
 
 - 가입: `MemberService`의 `@Transactional`을 클래스와 메서드에서 모두 뺍니다. 저장이 `INSERT` 한 번이라 묶을 것이 없고, 중복은 유일 키가 막습니다. 메서드에 `NOT_SUPPORTED`를 붙이는 방법은 쓰지 않습니다. 트랜잭션이 없어도 Spring이 메서드가 끝날 때까지 연결을 쥐고 있을 수 있습니다.
-- 로그인: 회원 조회와 비밀번호 대조를 먼저 하고, 해시 재확인(`findPasswordHashByIdForUpdate`)과 세션 저장만 트랜잭션으로 묶습니다. 이 둘이 떨어지면 비밀번호 변경·탈퇴와 겹친 로그인을 막지 못합니다. `PasswordChangeRaceTest`와 `WithdrawalRaceTest`로 다시 확인해야 합니다.
+- 로그인: `AuthService`도 클래스와 `login`의 `@Transactional`을 함께 빼야 합니다. 회원 조회와 비밀번호 대조를 먼저 하고, 해시 재확인(`findPasswordHashByIdForUpdate`)과 세션 저장만 `TransactionTemplate`으로 묶습니다. 이 둘이 떨어지면 비밀번호 변경·탈퇴와 겹친 로그인을 막지 못합니다. `PasswordChangeRaceTest`와 `WithdrawalRaceTest`로 다시 확인해야 합니다.
 
 발표 전에 꼭 고쳐야 하는 문제는 아닙니다. 가입을 시각 오픈보다 먼저 끝내면 겹치지 않습니다.
 
@@ -170,24 +171,23 @@ node --test tools/load-test/signup-load.test.mjs
 2. `~/bilim`에서 자동 배포를 끄고 DB를 백업합니다. 시험이 이 DB를 건드리지는 않지만, 실수에 대비합니다. 백업 파일의 크기가 0이 아닌지 봅니다.
 
    ```bash
-   cd ~/bilim && touch autodeploy/off && docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction bilim' > backups/before-load-$(date +%y%m%d-%H%M).sql && ls -l backups
+   cd ~/bilim && mkdir -p autodeploy backups && touch autodeploy/off && docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysqldump -uroot --single-transaction bilim' > backups/before-load-$(date +%y%m%d-%H%M).sql && ls -l backups
    ```
 
-3. 시험용 폴더를 만듭니다.
+3. 시험용 폴더를 만듭니다. `compose.yaml`에 적힌 이름 `bilim`을 `bilim-load`로 바꿔 복사합니다. 이름이 같으면 **공개 사이트의 컨테이너와 DB를 건드립니다.**
 
    ```bash
-   mkdir -p ~/bilim-load/docs/database && cd ~/bilim-load && cp ~/bilim/compose.yaml . && cp ~/bilim/docs/database/schema.sql docs/database/ && cp ~/bilim/.env.example .env && chmod 600 .env
+   mkdir -p ~/bilim-load/docs/database && cd ~/bilim-load && sed 's/^name: bilim$/name: bilim-load/' ~/bilim/compose.yaml > compose.yaml && cp ~/bilim/docs/database/schema.sql docs/database/ && cp ~/bilim/.env.example .env && chmod 600 .env
    ```
 
 4. `~/bilim-load/.env`를 채웁니다. 비밀번호와 JWT 키는 **새로 만들고** `~/bilim/.env`에서 복사하지 않습니다. `TUNNEL_TOKEN`은 비워 둡니다.
 
    ```text
-   COMPOSE_PROJECT_NAME=bilim-load
    WEB_PORT=5186
    IMAGE_TAG=<~/bilim/.env와 같은 값>
    ```
 
-   `COMPOSE_PROJECT_NAME`이 없으면 `compose.yaml`에 적힌 이름 `bilim`이 쓰여 **공개 사이트의 컨테이너와 DB를 건드립니다.** 띄우기 전에 이름과 포트를 확인합니다. `name: bilim-load`와 `5186`이 나와야 합니다.
+   띄우기 전에 이름과 포트를 확인합니다. `name: bilim-load`와 `5186`이 나와야 합니다. 하나라도 다르면 여기서 멈추고 3번부터 다시 합니다.
 
    ```bash
    cd ~/bilim-load && docker compose config | grep -E '^name:|published:'
@@ -196,19 +196,25 @@ node --test tools/load-test/signup-load.test.mjs
 5. 띄우고 두 구성이 따로 있는지 봅니다.
 
    ```bash
-   cd ~/bilim-load && docker compose up -d --no-build --wait && docker compose ls
+   cd ~/bilim-load && docker compose -p bilim-load up -d --no-build --wait && docker compose ls
    ```
 
-6. 홈서버에 Node가 있으면 스크립트를 서버로 복사해 실행합니다. 없으면 새로 설치하지 말고 개발용 컴퓨터에서 터널을 엽니다. 이때는 두 컴퓨터 사이의 통신 시간이 포함됩니다.
+6. 홈서버에 Node가 있으면 스크립트를 서버로 복사해 실행하고, 7번의 주소를 `http://127.0.0.1:5186`으로 바꿉니다. 없으면 새로 설치하지 말고 개발용 컴퓨터에서 터널을 엽니다. 이때는 두 컴퓨터 사이의 통신 시간이 포함됩니다.
 
    ```bash
    ssh -N -L 8186:127.0.0.1:5186 my-server
    ```
 
-7. 적은 인원부터 올립니다. 1명의 가입 시간으로 먼저 어림합니다. `인원 × 1명의 시간 ÷ CPU 코어 수`가 가장 늦은 사람의 대략적인 시간입니다(이 맥에서는 100 × 70ms ÷ 8 = 0.9초, 실제 1.2초). 실패가 나오거나 최댓값이 10초에 가까워지면 더 올리지 않습니다.
+7. 먼저 1명으로 잽니다.
 
    ```bash
-   for n in 1 20 50 100; do node tools/load-test/signup-load.mjs --target http://127.0.0.1:8186 --users $n --rounds 3 || break; done
+   node tools/load-test/signup-load.mjs --target http://127.0.0.1:8186 --users 1 --rounds 5
+   ```
+
+   `인원 × 1명의 가입 시간 ÷ CPU 코어 수`로 가장 늦은 사람의 시간을 어림합니다(이 맥에서는 100 × 70ms ÷ 8 = 0.9초, 실제 1.2초). `nproc`는 코어 하나를 둘로 세는 경우가 있어 실제는 어림보다 길 수 있습니다. 100명의 어림값이 10초에 가까우면 여기서 멈춥니다. 괜찮으면 인원을 올립니다. 실패나 10초 초과가 나오면 스스로 멈춥니다.
+
+   ```bash
+   for n in 20 50 100; do node tools/load-test/signup-load.mjs --target http://127.0.0.1:8186 --users $n --rounds 3 || break; done
    ```
 
    그동안 서버에서는 `docker stats`로 메모리를 봅니다.
