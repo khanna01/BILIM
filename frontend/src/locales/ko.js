@@ -417,6 +417,29 @@ export default {
     overdueNow: '현재 연체',
   },
 
+  // 회원 화면 오른쪽 아래의 챗봇(ChatBot.vue)
+  chat: {
+    open: '챗봇 열기',
+    title: '빌림 챗봇',
+    intro:
+      '빌림 사용법을 묻거나 어떤 상황에 쓸 물품이 필요한지 적어 보세요. 지금 빌릴 수 있는 물품을 추천합니다. 질문마다 따로 답하므로 앞의 대화는 기억하지 않습니다.',
+    examplePeriod: '물품은 며칠까지 빌릴 수 있나요?',
+    exampleReturn: '반납은 어떻게 하나요?',
+    exampleOverdue: '연체되면 어떻게 되나요?',
+    exampleRecommend: '발표를 촬영하려는데 어떤 물품이 좋을까요?',
+    me: '나',
+    bot: '챗봇',
+    question: '질문',
+    placeholder: '질문을 입력해 주세요',
+    send: '보내기',
+    waiting: '답을 쓰고 있습니다. 30초 넘게 걸릴 수 있습니다.',
+    excluded: '추천한 물품 중 방금 빌릴 수 없게 된 것은 뺐습니다.',
+    notice: 'AI 답변은 틀릴 수 있습니다. 입력한 글은 외부 AI로 전송되니 개인정보를 적지 마세요.',
+    remaining: '오늘 {n}번 더 물을 수 있습니다.',
+    unavailable: '지금은 챗봇을 쓸 수 없습니다. 다른 기능은 그대로 이용할 수 있습니다.',
+    failed: '답을 받지 못했습니다. 다시 시도해 주세요.',
+  },
+
   notFound: {
     title: '페이지를 찾을 수 없습니다',
     description: '주소가 바뀌었거나 없는 페이지입니다.',
@@ -459,6 +482,9 @@ export default {
     ITEM_IMAGE_NOT_FOUND: '사진을 찾을 수 없습니다.',
     AI_NOT_CONFIGURED: 'AI 기능이 아직 설정되지 않았습니다. 직접 입력해 주세요.',
     AI_REQUEST_FAILED: 'AI가 답하지 못했습니다. 다시 시도하거나 직접 입력해 주세요.',
+    CHAT_LIMIT_EXCEEDED: '오늘 질문할 수 있는 횟수를 모두 썼습니다. 내일 다시 이용해 주세요.',
+    CHAT_CLOSED: '오늘 챗봇 이용량이 모두 찼습니다. 내일 다시 이용해 주세요.',
+    CHAT_BUSY: '지금 다른 질문에 답하고 있습니다. 잠시 후 다시 시도해 주세요.',
     RENTAL_NOT_FOUND: '대여를 찾을 수 없습니다.',
     RETURN_NOT_FOUND: '반납 신청을 찾을 수 없습니다.',
     RETURN_CONFLICT: '현재 상태에서는 반납을 처리할 수 없습니다.',

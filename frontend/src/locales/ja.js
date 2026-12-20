@@ -412,6 +412,28 @@ export default {
     overdueNow: '現在の延滞',
   },
 
+  // 会員画面の右下のチャットボット(ChatBot.vue)
+  chat: {
+    open: 'チャットボットを開く',
+    title: 'BILIM チャットボット',
+    intro: 'BILIMの使い方や、どんな場面で使う物品が必要かを入力してください。今借りられる物品をおすすめします。質問ごとに回答するため、前の会話は記憶しません。',
+    examplePeriod: '物品は最長何日間借りられますか？',
+    exampleReturn: '返却はどうすればいいですか？',
+    exampleOverdue: '延滞するとどうなりますか？',
+    exampleRecommend: '発表を撮影したいのですが、どの物品がいいですか？',
+    me: '自分',
+    bot: 'チャットボット',
+    question: '質問',
+    placeholder: '質問を入力してください',
+    send: '送信',
+    waiting: '回答を作成しています。30秒以上かかることがあります。',
+    excluded: 'おすすめした物品のうち、たった今借りられなくなったものは除きました。',
+    notice: 'AIの回答は間違っていることがあります。入力した内容は外部のAIに送信されるため、個人情報は書かないでください。',
+    remaining: '今日はあと{n}回質問できます。',
+    unavailable: '現在チャットボットは利用できません。ほかの機能はそのまま利用できます。',
+    failed: '回答を受け取れませんでした。もう一度お試しください。',
+  },
+
   notFound: {
     title: 'ページが見つかりません',
     description: 'アドレスが変わったか、存在しないページです。',
@@ -452,6 +474,9 @@ export default {
     ITEM_IMAGE_NOT_FOUND: '写真が見つかりません。',
     AI_NOT_CONFIGURED: 'AI機能はまだ設定されていません。手動で入力してください。',
     AI_REQUEST_FAILED: 'AIが応答しませんでした。もう一度試すか、手動で入力してください。',
+    CHAT_LIMIT_EXCEEDED: '今日の質問回数をすべて使いました。明日またご利用ください。',
+    CHAT_CLOSED: '今日のチャットボットの利用上限に達しました。明日またご利用ください。',
+    CHAT_BUSY: 'ただいま別の質問に回答しています。しばらくしてからもう一度お試しください。',
     RENTAL_NOT_FOUND: '貸出が見つかりません。',
     RETURN_NOT_FOUND: '返却申請が見つかりません。',
     RETURN_CONFLICT: '現在の状態では返却を処理できません。',

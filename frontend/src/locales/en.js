@@ -413,6 +413,30 @@ export default {
     overdueNow: 'Overdue now',
   },
 
+  // Chatbot at the bottom right of member pages (ChatBot.vue)
+  chat: {
+    open: 'Open chatbot',
+    title: 'BILIM chatbot',
+    intro:
+      'Ask how BILIM works, or describe what you need an item for. I will suggest items you can borrow right now. Each question is answered on its own, so earlier messages are not remembered.',
+    examplePeriod: 'How many days can I borrow an item?',
+    exampleReturn: 'How do I return an item?',
+    exampleOverdue: 'What happens if I am overdue?',
+    exampleRecommend: 'I want to film a presentation. Which item would help?',
+    me: 'You',
+    bot: 'Chatbot',
+    question: 'Question',
+    placeholder: 'Type your question',
+    send: 'Send',
+    waiting: 'Writing an answer. This can take more than 30 seconds.',
+    excluded: 'Some suggested items just became unavailable and were left out.',
+    notice:
+      'AI answers can be wrong. Your message is sent to an external AI service, so do not include personal information.',
+    remaining: '{n} question left today. | {n} questions left today.',
+    unavailable: 'The chatbot is not available right now. Everything else works as usual.',
+    failed: 'No answer was received. Please try again.',
+  },
+
   notFound: {
     title: 'Page not found',
     description: 'This page has moved or does not exist.',
@@ -454,6 +478,9 @@ export default {
     ITEM_IMAGE_NOT_FOUND: 'Photo not found.',
     AI_NOT_CONFIGURED: 'The AI feature is not set up yet. Please fill in the details yourself.',
     AI_REQUEST_FAILED: 'The AI did not respond. Try again or fill in the details yourself.',
+    CHAT_LIMIT_EXCEEDED: 'You have used all your questions for today. Please come back tomorrow.',
+    CHAT_CLOSED: 'The chatbot has reached its limit for today. Please come back tomorrow.',
+    CHAT_BUSY: 'Another question is still being answered. Please try again shortly.',
     RENTAL_NOT_FOUND: 'Loan not found.',
     RETURN_NOT_FOUND: 'Return request not found.',
     RETURN_CONFLICT: 'The return cannot be processed in the current state.',
