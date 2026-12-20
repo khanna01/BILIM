@@ -173,6 +173,45 @@ export default {
     noGuide: 'No notes have been added.',
     notice:
       'After you request a return, it is complete once an admin has checked the item. There is no limit on how many items you can borrow.',
+    queueNotice:
+      'After you request a return, it is complete once an admin has checked the item. Each member can borrow only one timed-release item at a time.',
+  },
+
+  // First-come requests for timed-release items (RentalQueuePanel.vue)
+  queue: {
+    title: 'First-come request',
+    openAt: 'Opens {date}',
+    timeLeft: 'Opens in',
+    openNow: 'Open now',
+    days: 'Loan period',
+    daysHint: 'Each day is 24 hours, counted from the moment the loan is confirmed.',
+    notOpen: 'Not open yet',
+    apply: 'Request now',
+    waitingTitle: 'Request received',
+    waitingAhead: '{n} person is ahead of you. | {n} people are ahead of you.',
+    waitingNext: "You're next. Your result will appear shortly.",
+    waitingKept: 'Your place is kept even if you close this page.',
+    successTitle: 'You got it!',
+    successText: 'Your loan was confirmed on {date}.',
+    closedTitle: 'All taken',
+    closedText: 'Another member borrowed it first.',
+    failedTitle: 'Request not completed',
+    unavailableTitle: 'Not available right now',
+    unavailableText: 'Loans for this item are paused, for example for repair.',
+    viewRental: 'View loan details',
+    offline:
+      'You are offline. If your request was received, your place is kept. We will check the result again once you are connected.',
+    reason: {
+      ITEM_NOT_OPEN_YET: 'It is not open yet. Please try again in a moment.',
+      NO_RESPONSE: 'Checking whether your request was received.',
+      NOT_RECEIVED: 'Your request was not received. Please try again.',
+      QUEUED_RENTAL_EXISTS:
+        'You have already borrowed another timed-release item. Each member can borrow only one at a time.',
+      OVERDUE_RENTAL_EXISTS:
+        'Your request was not completed because you have an overdue item. Return it and try again.',
+      MEMBER_NOT_RENTABLE:
+        'Your account is suspended or cannot borrow items. Please contact an admin.',
+    },
   },
 
   myInfo: {
@@ -518,5 +557,10 @@ export default {
     OVERDUE_RENTAL_EXISTS: 'You have an overdue item, so you cannot borrow items.',
     ITEM_NOT_AVAILABLE: 'This item is not available.',
     ACTIVE_RENTAL_EXISTS: 'This item is already on loan.',
+    ITEM_NOT_OPEN_YET: 'This item is not open yet.',
+    QUEUE_REQUIRED: 'This is a timed-release item. Please use the first-come request.',
+    QUEUE_NOT_USED: 'This is not a timed-release item. Please borrow it directly.',
+    QUEUED_RENTAL_EXISTS: 'Each member can borrow only one timed-release item at a time.',
+    QUEUE_ENTRY_NOT_FOUND: 'Request not found.',
   },
 }
