@@ -87,6 +87,7 @@ async function closeTopic() {
 .body {
   display: grid;
   align-content: start;
+  grid-auto-rows: max-content; /* 화면이 좁아도 두 줄짜리 버튼이 눌리지 않게 */
   gap: 10px;
   /* 초점 테두리의 양옆이 잘리지 않게 그만큼 넓힌다 */
   margin: 0 -6px;
