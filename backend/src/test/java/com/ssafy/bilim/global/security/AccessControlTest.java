@@ -5,6 +5,8 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.ssafy.bilim.admin.controller.AdminRentalAttentionController;
+import com.ssafy.bilim.admin.service.AdminRentalAttentionQueryService;
 import com.ssafy.bilim.auth.service.AuthenticationService;
 import com.ssafy.bilim.auth.service.LoginSessionService;
 import com.ssafy.bilim.global.config.SecurityConfig;
@@ -37,7 +39,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringJUnitWebConfig(AccessControlTest.Config.class)
+@SpringJUnitWebConfig({AccessControlTest.Config.class, AdminRentalAttentionController.class})
 @TestPropertySource(properties = "bilim.cors.allowed-origins=http://localhost:5173, http://localhost:5174")
 class AccessControlTest {
     private static final String ADMIN = "/api/v1/admin/test";
@@ -74,6 +76,7 @@ class AccessControlTest {
         }
     }
 
+    @MockitoBean AdminRentalAttentionQueryService attention;
     @MockitoBean MemberMapper members;
     @MockitoBean LoginSessionService sessions;
     @Autowired JwtTokenProvider jwt;
@@ -111,6 +114,14 @@ class AccessControlTest {
     void memberRentalQueriesRequireMemberToken(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isUnauthorized());
         mvc.perform(get(path).header("Authorization", adminToken)).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/admin/rental-attention", "/api/v1/admin/rental-attention/summary"})
+    void attentionSnapshotsRequireAdmin(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("Authorization", memberToken)).andExpect(status().isForbidden());
+        mvc.perform(get(path).header("Authorization", adminToken)).andExpect(status().isOk());
     }
 
     @Test

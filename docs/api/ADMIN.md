@@ -121,3 +121,50 @@ GET /api/v1/admin/overdue-members?page=1&size=20
 | 400 | `INVALID_INPUT` | 페이지 범위, 숫자·구분 값 오류 |
 | 401 | [인증 오류](AUTH.md) | 토큰 누락·만료 |
 | 403 | `FORBIDDEN` | 관리자가 아닌 회원 |
+
+## 연체·반납 임박 집계 (ADM-12)
+
+두 API는 Spring Batch의 `rentalAttentionJob` 성공 이력에서 가장 최근 기준시각을 선택한다.
+같은 기준시각에 여러 번 성공하면 마지막 성공 실행의 임박 기간을 사용한다.
+[Batch 메타데이터 테이블](../database/README.md#spring-batch-메타데이터-준비-adm-12)이 설치되어 있어야 한다.
+응답은 당시 집계 결과이므로 현재 대여 제한에는 사용하지 않는다.
+
+### GET /api/v1/admin/rental-attention/summary
+
+```json
+{
+  "snapshotAt": "2026-12-20T00:00:00",
+  "dueSoonHours": 24,
+  "overdueCount": 2,
+  "dueSoonCount": 1
+}
+```
+
+- 최초 성공 전에는 snapshotAt과 dueSoonHours가 null이고 두 건수는 0이다.
+- 성공한 집계가 0건이면 기준시각과 당시 임박 기간은 유지되고 두 건수만 0이다.
+- 화면에서는 snapshotAt을 한국 시간으로 표시한다. 예시 시각은 한국 시간 12월 20일 오전 9시다.
+
+### GET /api/v1/admin/rental-attention?type=DUE_SOON&page=1&size=20
+
+type을 생략하면 두 유형 모두 조회한다. OVERDUE는 연체, DUE_SOON은 반납 임박이다.
+다른 값은 400 INVALID_INPUT이다. 공통 페이지 범위를 적용하고 기한, 대여 ID 오름차순으로 정렬한다.
+목록도 기준시각을 포함한다. 요약과 목록 사이에 새 회차가 완료돼 기준시각이 달라지면 둘을 다시 조회한다.
+
+```json
+{
+  "snapshotAt": "2026-12-20T00:00:00",
+  "items": [
+    {
+      "rentalId": 42, "memberId": 7, "memberName": "김하나",
+      "itemId": 3, "itemName": "우산", "managementCode": "A3",
+      "attentionType": "DUE_SOON", "dueAt": "2026-12-20T06:00:00",
+      "evaluatedAt": "2026-12-20T00:00:00"
+    }
+  ],
+  "page": 1, "size": 20, "total": 1
+}
+```
+
+total은 유형 필터를 적용한 전체 건수다. 성공 이력이 없으면 snapshotAt은 null이고 items는 빈 배열이다.
+판정 유형·기한·판정 시각은 스냅샷 값이며, 회원명·물품명·관리번호는 현재 값이다.
+집계 이후 반납한 대여도 해당 회차에 남는다. 상세 화면에서는 `GET /api/v1/admin/rentals/{rentalId}`로 최신 상태를 조회한다.
