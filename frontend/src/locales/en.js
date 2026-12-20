@@ -382,6 +382,26 @@ export default {
     borrower: 'Borrower: {name}',
   },
 
+  // Timed release on the admin item page (ItemOpenTimeManager.vue)
+  openTime: {
+    title: 'Timed release (first come, first served)',
+    current: 'Requests are taken first come, first served from {date}.',
+    none:
+      'This is a regular item with no opening time, so members can borrow it right away while it is available. Once you save an opening time, requests are taken first come, first served from then on.',
+    label: 'Opening time (Korea time)',
+    hint: 'It cannot be changed or removed once a request has been received.',
+    required: 'Enter an opening time.',
+    past: 'This time has already passed. Requests will open as soon as you save.',
+    locked:
+      'A request has already been received, so the opening time cannot be changed or removed. To open again, register a new item.',
+    save: 'Save opening time',
+    saved: 'The item will open on {date}.',
+    clear: 'Remove timed release',
+    clearConfirm:
+      'Without an opening time, members can borrow the item right away if it is available. Remove it?',
+    cleared: 'Timed release was removed.',
+  },
+
   adminRental: {
     description: 'Check current loans and past records.',
     keyword: 'Member, item name or code',
@@ -540,6 +560,7 @@ export default {
     ITEM_NOT_DISPOSABLE: 'An item with this status cannot be retired.',
     ITEM_IN_USE: 'This item has an active loan or a pending request, so it cannot be retired.',
     ITEM_STATUS_NOT_CHANGEABLE: 'The item cannot be changed to this status from its current one.',
+    OPEN_TIME_LOCKED: 'The opening time cannot be changed once requests have been received.',
     INVALID_ITEM_IMAGE: 'Only JPG or PNG photos up to 25 megapixels can be uploaded.',
     ITEM_IMAGE_TOO_LARGE: 'You can upload up to 5 photos at a time, 5 MB each.',
     ITEM_IMAGE_LIMIT_EXCEEDED: 'Each item can have up to 5 photos.',

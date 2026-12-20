@@ -381,6 +381,24 @@ export default {
     borrower: '대여자: {name}',
   },
 
+  // 관리자 물품 상세의 시각 오픈(ItemOpenTimeManager.vue)
+  openTime: {
+    title: '시각 오픈 (선착순 대여)',
+    current: '{date}부터 선착순으로 신청을 받습니다.',
+    none:
+      '오픈 시각이 없는 일반 물품입니다. 대여 가능 상태이면 회원이 바로 빌릴 수 있습니다. 오픈 시각을 저장하면 그 시각부터 선착순으로 신청을 받습니다.',
+    label: '오픈 시각 (한국 시간)',
+    hint: '신청이 한 건이라도 접수되면 바꾸거나 해제할 수 없습니다.',
+    required: '오픈 시각을 입력해 주세요.',
+    past: '지난 시각입니다. 저장하면 바로 신청을 받습니다.',
+    locked: '이미 신청이 접수되어 오픈 시각을 바꾸거나 해제할 수 없습니다. 다시 열려면 물품을 새로 등록해 주세요.',
+    save: '오픈 시각 저장',
+    saved: '{date}에 열리도록 저장했습니다.',
+    clear: '시각 오픈 해제',
+    clearConfirm: '오픈 시각을 지우면 대여 가능한 물품은 회원이 바로 빌릴 수 있습니다. 해제할까요?',
+    cleared: '시각 오픈을 해제했습니다.',
+  },
+
   adminRental: {
     description: '현재 대여와 과거 이용 기록을 확인하세요.',
     keyword: '회원명, 물품명 또는 관리번호',
@@ -539,6 +557,7 @@ export default {
     ITEM_NOT_DISPOSABLE: '폐기할 수 없는 물품 상태입니다.',
     ITEM_IN_USE: '진행 중인 대여나 대기 요청이 있어 폐기할 수 없습니다.',
     ITEM_STATUS_NOT_CHANGEABLE: '현재 상태에서 변경할 수 없는 물품 상태입니다.',
+    OPEN_TIME_LOCKED: '대기열 접수가 시작된 물품은 오픈 시각을 바꿀 수 없습니다.',
     INVALID_ITEM_IMAGE: '2,500만 화소 이하의 JPG 또는 PNG 사진만 올릴 수 있습니다.',
     ITEM_IMAGE_TOO_LARGE: '사진은 한 장에 5MB, 한 번에 5장까지 올릴 수 있습니다.',
     ITEM_IMAGE_LIMIT_EXCEEDED: '사진은 물품마다 5장까지 등록할 수 있습니다.',
