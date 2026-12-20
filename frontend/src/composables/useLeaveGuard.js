@@ -8,7 +8,8 @@ export function useLeaveGuard(isDirty) {
   const confirmLeave = () => !isDirty() || window.confirm(t('leaveConfirm'))
 
   // 로그아웃이나 세션 만료로 로그인 화면에 갈 때는 남아도 저장할 수 없으므로 묻지 않는다.
-  onBeforeRouteLeave((to) => to.name === 'login' || confirmLeave())
+  // server-error는 나가겠다고 답한 뒤 다음 화면을 받지 못했을 때 가는 곳이라 다시 묻지 않는다.
+  onBeforeRouteLeave((to) => ['login', 'server-error'].includes(to.name) || confirmLeave())
   // 같은 화면에서 다른 물품으로 옮길 때만 묻는다. 주소의 쿼리만 바뀌면 입력은 그대로다.
   onBeforeRouteUpdate((to, from) => to.path === from.path || confirmLeave())
 
