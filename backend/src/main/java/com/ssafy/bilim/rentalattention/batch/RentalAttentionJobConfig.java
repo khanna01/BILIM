@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.interceptor.DefaultTransactionAttribute;
 
 @Configuration(proxyBeanMethods = false)
 public class RentalAttentionJobConfig {
@@ -36,8 +38,12 @@ public class RentalAttentionJobConfig {
     @Bean
     Step rentalAttentionStep(JobRepository repository, PlatformTransactionManager transactionManager,
                              RentalAttentionTasklet tasklet) {
+        // 기본값 REPEATABLE READ의 INSERT ... SELECT는 읽은 대여 행을 잠가, 집계 중 대여와 반납을 기다리게 한다.
+        var readCommitted = new DefaultTransactionAttribute();
+        readCommitted.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         return new StepBuilder("rentalAttentionStep", repository)
                 .tasklet(tasklet, transactionManager)
+                .transactionAttribute(readCommitted)
                 .build();
     }
 }

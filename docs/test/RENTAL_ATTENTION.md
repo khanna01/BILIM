@@ -95,7 +95,7 @@ LIMIT 10;
 | FAILED 또는 STOPPED | 원인을 해소한 뒤 실패한 호출을 같은 인자로 다시 실행한다. 최초 시도 때의 기준시각과 임박 기간을 유지한다. |
 | 이미 실행 중 | 같은 기준시각의 동시 요청은 대기하지 않고 거절한다. 비정상 종료 뒤 STARTED 등이 남으면 실제 실행 여부와 이력을 먼저 확인한다. 자동 복구하지 않는다. |
 
-대여 시작·종료 시각과 신청·처리 시각으로 과거 회차를 복원한다. 재집계 중 삭제와 삽입은 하나의 트랜잭션으로 처리한다. 실행 이력은 최신 성공 회차 조회와 중복 방지에 쓰이므로 스냅샷과 무관하게 일괄 삭제하면 안 된다.
+대여 시작·종료 시각과 신청·처리 시각으로 과거 회차를 복원한다. 재집계 중 삭제와 삽입은 하나의 트랜잭션으로 처리한다. 집계 Step은 READ COMMITTED로 실행해 새 대여와 반납을 막지 않는다. 다만 명단에 들어간 대여의 반납 완료는 외래 키 잠금 때문에 집계가 커밋될 때까지 잠시 기다린다. 실행 이력은 최신 성공 회차 조회와 중복 방지에 쓰이므로 스냅샷과 무관하게 일괄 삭제하면 안 된다.
 
 ## 회귀 테스트
 
@@ -109,6 +109,7 @@ sh mvnw -Dtest=RentalAttentionSnapshotTest,RentalAttentionJobTest,RentalAttentio
 |---|---|
 | RNT-17의 기한 경계, 취소·반려, 임박 양 끝값, 과거 시점 복원 | RentalAttentionSnapshotTest |
 | 같은 회차 반복, 동시 요청, 실패 롤백, 재시작, 0건, 처리 건수 | RentalAttentionJobTest |
+| 집계가 끝나기 전의 새 대여와 반납, 정각 기준시각의 요약 조회 | RentalAttentionJobTest |
 | 실제 집계 후 반납 및 재집계, 실시간 제한 해소, 관리자 요약·목록 응답 | RentalAttentionJobTest.regeneratedSnapshotRemainsVisibleAfterLiveRestrictionIsLifted |
 | 비활성화, 한국 시각 변환, 중복·오류 이후 다음 예약 | RentalAttentionSchedulerTest |
 | 최신 성공 회차, 0건, 필터, 정렬과 페이지, 잘못된 입력 | AdminRentalAttentionQueryTest, AdminRentalAttentionControllerTest |

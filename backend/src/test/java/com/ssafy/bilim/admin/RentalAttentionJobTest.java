@@ -5,6 +5,7 @@ import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.rental.service.RentalValidator;
 import com.ssafy.bilim.rentalattention.batch.RentalAttentionJobRunner;
 import com.ssafy.bilim.rentalattention.mapper.RentalAttentionMapper;
+import org.apache.ibatis.session.SqlSession;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.batch.core.BatchStatus;
@@ -22,16 +23,20 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import static com.ssafy.bilim.rentalattention.domain.AttentionType.DUE_SOON;
 import static org.junit.jupiter.api.Assertions.*;
@@ -54,10 +59,11 @@ class RentalAttentionJobTest {
     @Autowired @Qualifier("rentalAttentionJob") Job job;
     @Autowired JdbcTemplate db;
     @Autowired TransactionTemplate transactions;
+    @Autowired SqlSession sqlSession;
     @MockitoSpyBean RentalAttentionMapper mapper;
 
     // 일반 테스트 대여보다 앞선 시각을 사용하고 재실행 시 JobInstance 충돌을 피한다.
-    private final LocalDateTime at = LocalDateTime.of(2001, 1, 1, 0, 0)
+    private LocalDateTime at = LocalDateTime.of(2001, 1, 1, 0, 0)
             .plusSeconds(ThreadLocalRandom.current().nextInt(31_536_000))
             .withNano(ThreadLocalRandom.current().nextInt(1_000_000) * 1_000);
     private long memberId;
@@ -235,6 +241,58 @@ class RentalAttentionJobTest {
         var retry = runner.regenerate(execution.getId());
         assertEquals(BatchStatus.COMPLETED, retry.getStatus());
         assertEquals(replacement.getJobInstanceId(), retry.getJobInstanceId());
+        assertEquals(1, mapper.findBySnapshotAt(at).size());
+    }
+
+    // 매일 한국 09:00 실행의 기준시각은 초와 소수 초가 모두 0이다.
+    @Test
+    void summaryFindsSnapshotTakenExactlyOnTheHour(@Autowired WebApplicationContext context) throws Exception {
+        at = at.truncatedTo(ChronoUnit.DAYS);
+        rental(6);
+        execution = runner.run(at.toInstant(ZoneOffset.UTC));
+        assertEquals(BatchStatus.COMPLETED, execution.getStatus());
+
+        var mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        mvc.perform(get("/api/v1/admin/rental-attention/summary").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.snapshotAt").value(at.toLocalDate() + "T00:00:00"))
+                .andExpect(jsonPath("$.dueSoonCount").value(1));
+    }
+
+    @Test
+    void newRentalDoesNotWaitForRunningSnapshot() throws Exception {
+        rental(6);
+        runWhileOtherConnection(fixture -> fixture.rental(memberId, "새 대여", at.plusDays(1)));
+    }
+
+    @Test
+    void returnOutsideSnapshotDoesNotWaitForRunningSnapshot() throws Exception {
+        rental(6);
+        long outside = rental(7);
+        runWhileOtherConnection(fixture -> fixture.complete(outside, at));
+    }
+
+    // 집계가 커밋되기 전에 다른 연결에서 쓴다. 잠금을 기다리면 3초 뒤 취소되어 집계가 FAILED로 끝난다.
+    private void runWhileOtherConnection(Consumer<RentalFixture> write) throws Exception {
+        var other = new TransactionTemplate(transactions.getTransactionManager());
+        other.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        other.setTimeout(3);
+        var written = new AtomicBoolean();
+        doAnswer(invocation -> {
+            int inserted = sqlSession.getMapper(RentalAttentionMapper.class).insertSnapshots(at, at.plusHours(6));
+            other.executeWithoutResult(tx -> {
+                tx.setRollbackOnly();
+                write.accept(new RentalFixture(db, at.plusMinutes(1)));
+                written.set(true);
+            });
+            return inserted;
+        }).when(mapper).insertSnapshots(at, at.plusHours(6));
+
+        execution = runner.run(at.toInstant(ZoneOffset.UTC));
+
+        assertEquals(BatchStatus.COMPLETED, execution.getStatus(),
+                () -> "집계 중 쓰기 실패: " + execution.getAllFailureExceptions());
+        assertTrue(written.get());
         assertEquals(1, mapper.findBySnapshotAt(at).size());
     }
 
