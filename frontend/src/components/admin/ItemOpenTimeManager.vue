@@ -32,6 +32,10 @@ watch(
   { immediate: true },
 )
 
+watch(input, () => {
+  inputError.value = ''
+})
+
 const openAt = computed(() => fromKoreanInput(input.value))
 const isChanged = computed(() => input.value !== toKoreanInput(props.item.availableFrom))
 const isPast = computed(() => isChanged.value && isValid(openAt.value) && openAt.value < Date.now())
@@ -93,7 +97,14 @@ async function request(send, doneText) {
         :error="inputError"
         :hint="$t('openTime.hint')"
       >
-        <input v-model="input" v-bind="field" class="input" type="datetime-local" max="9999-12-31T23:59" />
+        <input
+          v-model="input"
+          v-bind="field"
+          class="input"
+          type="datetime-local"
+          max="9999-12-31T23:59"
+          :readonly="saving"
+        />
       </FormField>
       <NoticeBox v-if="isPast" tone="warning">{{ $t('openTime.past') }}</NoticeBox>
       <NoticeBox v-if="failure" tone="danger">{{ failure }}</NoticeBox>
