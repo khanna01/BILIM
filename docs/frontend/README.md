@@ -135,6 +135,7 @@ npm run dev
 | `SearchBar`, `FilterChips` | 검색줄, 하나만 고르는 버튼 줄 |
 | `PageHeader`, `StatCard`, `NoticeBox`, `InfoList` | 제목, 숫자 카드, 안내 상자, 이름과 값 목록 |
 | `DisplaySettings` | 화면 설정 메뉴(언어·테마). 레이아웃 세 개에 들어 있어 화면에서는 넣지 않음 |
+| `chat/ChatBot` | 오른쪽 아래 [챗봇](../ai/CHATBOT.md). 회원 레이아웃에만 들어 있어 화면에서는 넣지 않음 |
 
 `main.css`의 `.card`, `.stack`(세로 간격), `.actions`(오른쪽 버튼 줄), `.grid-3`도 그대로 쓸 수 있습니다. 색은 같은 파일 위쪽 변수를 씁니다.
 

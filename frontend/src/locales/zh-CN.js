@@ -403,6 +403,28 @@ export default {
     overdueNow: '当前逾期',
   },
 
+  // 会员页面右下角的聊天机器人(ChatBot.vue)
+  chat: {
+    open: '打开聊天机器人',
+    title: 'BILIM 聊天机器人',
+    intro: '可以询问使用方法，或说明需要物品的场景，我会推荐现在可以借用的物品。每个问题单独回答，不会记住之前的对话。',
+    examplePeriod: '物品最多可以借几天？',
+    exampleReturn: '怎么归还物品？',
+    exampleOverdue: '逾期会怎么样？',
+    exampleRecommend: '我想拍摄演讲，用什么物品比较好？',
+    me: '我',
+    bot: '聊天机器人',
+    question: '问题',
+    placeholder: '请输入问题',
+    send: '发送',
+    waiting: '正在撰写回答，可能需要 30 秒以上。',
+    excluded: '推荐的物品中，刚刚变为不可借用的已被去掉。',
+    notice: 'AI 的回答可能有误。输入的内容会发送到外部 AI，请不要填写个人信息。',
+    remaining: '今天还可以提问 {n} 次。',
+    unavailable: '目前无法使用聊天机器人，其他功能可以照常使用。',
+    failed: '没有收到回答，请重试。',
+  },
+
   notFound: {
     title: '页面不存在',
     description: '该页面的地址已更改或不存在。',
@@ -443,6 +465,9 @@ export default {
     ITEM_IMAGE_NOT_FOUND: '找不到该照片。',
     AI_NOT_CONFIGURED: 'AI 功能尚未设置，请手动填写。',
     AI_REQUEST_FAILED: 'AI 没有响应，请重试或手动填写。',
+    CHAT_LIMIT_EXCEEDED: '今天的提问次数已用完，请明天再来。',
+    CHAT_CLOSED: '今天聊天机器人的使用量已满，请明天再来。',
+    CHAT_BUSY: '有问题正在回答中，请稍后重试。',
     RENTAL_NOT_FOUND: '找不到该借用记录。',
     RETURN_NOT_FOUND: '找不到该归还申请。',
     RETURN_CONFLICT: '当前状态下无法处理归还。',

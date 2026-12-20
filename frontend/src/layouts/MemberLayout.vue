@@ -1,5 +1,6 @@
 <script setup>
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import ChatBot from '@/components/chat/ChatBot.vue'
 import AppLogo from '@/components/common/AppLogo.vue'
 import DisplaySettings from '@/components/common/DisplaySettings.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -34,6 +35,7 @@ const menus = [
   <main class="content">
     <RouterView />
   </main>
+  <ChatBot />
 </template>
 
 <style scoped>
@@ -79,7 +81,8 @@ nav a.active {
 .content {
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: 36px 32px 56px;
+  /* 끝까지 내리면 화면의 버튼이 오른쪽 아래 챗봇 버튼에 가리지 않게 아래를 비운다 */
+  padding: 36px 32px 96px;
 }
 
 @media (max-width: 720px) {
@@ -102,7 +105,7 @@ nav a.active {
   }
 
   .content {
-    padding: 24px 16px 40px;
+    padding: 24px 16px 92px;
   }
 }
 </style>
