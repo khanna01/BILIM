@@ -50,8 +50,9 @@ export function useRentalQueue(item) {
   // 내 접수와 물품을 함께 읽는다. 물품을 나중에 읽어야 접수가 끝난 뒤의 상태를 알 수 있다.
   async function load(call) {
     const previousId = entry.value?.queueId
+    let latest = null
     try {
-      let latest = await fetchMyQueueEntry(item.value.id)
+      latest = await fetchMyQueueEntry(item.value.id)
       if (latest?.status !== 'WAITING') {
         const [updated, returned] = await Promise.all([
           fetchItem(item.value.id),
@@ -65,17 +66,21 @@ export function useRentalQueue(item) {
       entry.value = latest
       offline.value = false
       gone.value = false
-      // 신청의 응답을 받지 못했던 경우: 새 접수가 있으면 접수된 것이다.
-      if (rejectedCode.value === 'NO_RESPONSE') {
-        rejectedCode.value = latest && latest.queueId !== previousId ? '' : 'NOT_RECEIVED'
-      }
+      // 접수가 새로 생겼거나 반납이 끝났으면 앞서 거절된 이유는 지난 일이다.
+      // 신청의 응답을 받지 못했는데 접수가 그대로면 서버에 닿지 않은 것이다.
+      if (latest?.queueId !== previousId) rejectedCode.value = ''
+      else if (rejectedCode.value === 'NO_RESPONSE') rejectedCode.value = 'NOT_RECEIVED'
     } catch (cause) {
       if (call !== latestCall) return
       const { status, code } = toApiError(cause)
       offline.value = isUncertain(status)
       if (offline.value) return // 지금 보이는 상태를 그대로 두고 다시 조회한다
-      if (code === 'ITEM_NOT_FOUND') gone.value = true
-      else rejectedCode.value = code
+      if (code === 'ITEM_NOT_FOUND') {
+        gone.value = true
+        entry.value = latest // 기다리는 사이 분실·폐기됐으면 대기 화면을 끝낸다
+      } else {
+        rejectedCode.value = code
+      }
     } finally {
       if (call === latestCall) {
         if (!offline.value) loaded.value = true
@@ -106,6 +111,7 @@ export function useRentalQueue(item) {
     if (submitting.value) return
     clearTimeout(timer)
     const call = ++latestCall
+    let tooEarly = false
     submitting.value = true
     rejectedCode.value = ''
     try {
@@ -114,12 +120,16 @@ export function useRentalQueue(item) {
     } catch (cause) {
       const { status, code } = toApiError(cause)
       rejectedCode.value = isUncertain(status) ? 'NO_RESPONSE' : code
+      tooEarly = code === 'ITEM_NOT_OPEN_YET'
       // 이미 빌렸거나, 마감됐거나, 응답만 못 받았을 수 있으니 내 접수와 물품을 다시 확인한다.
-      if (call === latestCall) await load(call)
+      if (call === latestCall && !tooEarly) await load(call)
     } finally {
       submitting.value = false
     }
-    if (call === latestCall) schedule()
+    if (call !== latestCall) return
+    // 조금 일찍 눌렀으면 바로 다시 누를 수 있게 버튼부터 풀고, 바뀐 오픈 시각은 뒤에서 확인한다.
+    if (tooEarly) check()
+    else schedule()
   }
 
   onMounted(() => {

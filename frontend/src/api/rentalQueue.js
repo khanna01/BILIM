@@ -38,5 +38,5 @@ export async function fetchMyQueueEntry(itemId) {
 // rentals.js의 fetchRental은 아직 예시 데이터라 여기서 직접 부른다(#24).
 export async function isRentalReturned(rentalId) {
   const { data } = await http.get(`/rentals/${rentalId}`)
-  return data.returnedAt !== null
+  return Boolean(data.returnedAt)
 }
