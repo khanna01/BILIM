@@ -334,6 +334,24 @@ export default {
     borrower: '借用人：{name}',
   },
 
+  // 管理员物品详情的限时开放(ItemOpenTimeManager.vue)
+  openTime: {
+    title: '限时开放（先到先得）',
+    current: '从{date}起按先到先得受理申请。',
+    none:
+      '这是未设置开放时间的普通物品，状态为“可借”时用户可以直接借用。保存开放时间后，将从该时间起按先到先得受理申请。',
+    label: '开放时间（韩国时间）',
+    hint: '一旦有人申请，就无法更改或取消。',
+    required: '请输入开放时间。',
+    past: '该时间已过。保存后将立即开始受理申请。',
+    locked: '已有人申请，无法更改或取消开放时间。如需再次开放，请重新登记物品。',
+    save: '保存开放时间',
+    saved: '已保存，将于{date}开放。',
+    clear: '取消限时开放',
+    clearConfirm: '删除开放时间后，用户可以立即借用可借的物品。确定取消吗？',
+    cleared: '已取消限时开放。',
+  },
+
   adminRental: {
     description: '查看当前借用和历史记录。',
     keyword: '用户姓名、物品名称或编号',
@@ -465,6 +483,7 @@ export default {
     ITEM_NOT_DISPOSABLE: '该状态的物品无法报废。',
     ITEM_IN_USE: '该物品有进行中的借用或待确认的申请，无法报废。',
     ITEM_STATUS_NOT_CHANGEABLE: '当前状态下无法进行此变更。',
+    OPEN_TIME_LOCKED: '已有人申请的物品无法更改开放时间。',
     INVALID_ITEM_IMAGE: '只能上传2500万像素以内的 JPG 或 PNG 照片。',
     ITEM_IMAGE_TOO_LARGE: '每张照片不超过5MB，每次最多上传5张。',
     ITEM_IMAGE_LIMIT_EXCEEDED: '每件物品最多可上传5张照片。',

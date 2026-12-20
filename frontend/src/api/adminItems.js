@@ -41,6 +41,20 @@ export async function changeItemStatus(id, { status, reason, rentalId }) {
   return data
 }
 
+// 시각 오픈(선착순 대여) 지정·변경. date는 Date 객체이고 UTC로 바꿔 보낸다.
+export async function changeOpenTime(id, date) {
+  const { data } = await http.put(`/admin/items/${id}/available-from`, {
+    availableFrom: date.toISOString(),
+  })
+  return data
+}
+
+// 시각 오픈 해제. 바로 빌릴 수 있는 일반 물품이 된다.
+export async function clearOpenTime(id) {
+  const { data } = await http.delete(`/admin/items/${id}/available-from`)
+  return data
+}
+
 export async function disposeItem(id, { reason }) {
   const { data } = await http.post(`/admin/items/${id}/dispose`, { reason })
   return data

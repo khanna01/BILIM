@@ -29,3 +29,17 @@ export function formatDateTime(value) {
 export function formatDate(value) {
   return format(value)
 }
+
+// datetime-local 입력칸에 넣고 빼는 한국 시각. 입력칸은 시간대를 모르므로 기기의 시간대와 상관없이 한국 시각으로 다룬다.
+const KOREA_OFFSET = 9 * 60 * 60 * 1000
+
+// '2026-12-24T01:30:00' → '2026-12-24T10:30'
+export function toKoreanInput(value) {
+  const date = parseUtc(value)
+  return date ? new Date(date.getTime() + KOREA_OFFSET).toISOString().slice(0, 16) : ''
+}
+
+// '2026-12-24T10:30' → 한국 시각 10시 30분의 Date. 빈 값이면 Invalid Date
+export function fromKoreanInput(text) {
+  return new Date(`${text}:00+09:00`)
+}

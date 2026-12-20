@@ -5,6 +5,7 @@ import { fetchAdminItem, updateItem } from '@/api/adminItems'
 import { fetchAdminRentals } from '@/api/adminRentals'
 import { toApiError } from '@/api/errors'
 import ItemFields from '@/components/admin/ItemFields.vue'
+import ItemOpenTimeManager from '@/components/admin/ItemOpenTimeManager.vue'
 import ItemPhotoManager from '@/components/admin/ItemPhotoManager.vue'
 import ItemStatusManager from '@/components/admin/ItemStatusManager.vue'
 import RentalTable from '@/components/admin/RentalTable.vue'
@@ -151,6 +152,7 @@ async function save() {
           </div>
         </form>
         <ItemPhotoManager :item="item" @changed="refreshItem" />
+        <ItemOpenTimeManager v-if="item.status !== 'DISPOSED'" :item="item" @updated="applyItem" />
         <ItemStatusManager :item="item" @updated="onStatusChanged" @stale="onStatusStale" />
       </template>
     </AsyncState>
