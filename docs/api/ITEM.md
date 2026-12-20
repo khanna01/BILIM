@@ -88,11 +88,30 @@ GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE&page=1&siz
 |---|---|
 | `AVAILABLE` | `REPAIR`, `LOST` |
 | `REPAIR` | `AVAILABLE` |
-| `LOST` | `AVAILABLE` |
-| `RENTED`, `DISPOSED` | 없음 |
+| `LOST` (대여 없음) | `AVAILABLE` |
+| `LOST` (대여 중 분실) | `RENTED` |
+| `RENTED` | `LOST` |
+| `DISPOSED` | 없음 |
 
-반납하지 않은 대여가 남은 물품은 `ACTIVE_RENTAL_EXISTS`로 거절합니다. 대여 중 분실된 물품을 `AVAILABLE`로 바꿔 반납 절차를 건너뛰는 것을 막기 위해서입니다.
-`RENTED`는 대여·반납으로만, `DISPOSED`는 폐기 API로만 바뀝니다.
+대여 중 전환(`RENTED ↔ LOST`)을 뺀 나머지는 반납하지 않은 대여가 없을 때만 할 수 있습니다. 대여가 남아 있으면 `ACTIVE_RENTAL_EXISTS`로 거절합니다. 대여 중 분실된 물품을 `AVAILABLE`로 바꿔 반납 절차를 건너뛰는 것을 막기 위해서입니다.
+`AVAILABLE`에서 `RENTED`로는 대여로만, `DISPOSED`로는 폐기 API로만 바뀝니다.
+
+### 대여 중 분실과 되찾음
+
+`RENTED ↔ LOST`는 관리자가 화면에서 본 대여 번호 `rentalId`를 함께 보냅니다. 관리자 대여 목록을 `itemId`와 `progress=UNRETURNED`로 조회하면 얻을 수 있습니다([관리자 API](ADMIN.md)).
+
+```json
+{"status":"LOST","reason":"회원이 잃어버렸다고 알림","rentalId":93}
+```
+
+| 전환 | 함께 바뀌는 것 |
+|---|---|
+| `RENTED → LOST` | 대여는 끝나지 않고 미반납으로 남습니다. 대기 중인 반납 신청은 `REJECTED`가 되고, 반납으로 인정되지 않으므로 기한이 지났으면 다시 연체입니다 |
+| `LOST → RENTED` | 반납 기한은 그대로입니다. 반려된 신청은 되살아나지 않으며 회원이 새로 신청해야 합니다 |
+
+- 분실 상태에서는 반납을 새로 신청할 수 없습니다(`RETURN_CONFLICT`). 관리자가 물건을 직접 돌려받았을 때도 `RENTED`로 되돌린 뒤 회원의 신청을 받아 확인합니다.
+- 반려된 신청의 공개 사유(`publicReason`)에는 서버가 정한 안내 문구가 들어갑니다. 요청의 `reason`은 관리자용 이력에만 남고 회원에게 보이지 않습니다.
+- `rentalId`가 지금 남아 있는 대여와 다르면 `ITEM_STATUS_NOT_CHANGEABLE`로 거절합니다. 화면을 열어 둔 사이 A가 반납하고 B가 빌렸을 때, B의 대여가 분실로 바뀌는 것을 막습니다. 대여가 있는데 `rentalId`를 보내지 않으면 `ACTIVE_RENTAL_EXISTS`입니다. 두 경우 모두 물품을 다시 조회합니다.
 
 ## 폐기
 
@@ -167,8 +186,8 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 | 404 | `ITEM_NOT_FOUND` | 없는 물품, 또는 회원에게 숨긴 물품 |
 | 404 | `ITEM_IMAGE_NOT_FOUND` | 없는 사진, 또는 다른 물품의 사진 |
 | 409 | `DUPLICATE_MANAGEMENT_CODE` | 이미 있는 관리번호 |
-| 409 | `ITEM_STATUS_NOT_CHANGEABLE` | 허용되지 않은 상태 변경 |
-| 409 | `ACTIVE_RENTAL_EXISTS` | 상태를 바꾸려는 물품에 반납하지 않은 대여가 있음 |
+| 409 | `ITEM_STATUS_NOT_CHANGEABLE` | 허용되지 않은 상태 변경, 또는 그 사이 대여가 끝나거나 바뀜 |
+| 409 | `ACTIVE_RENTAL_EXISTS` | 상태를 바꾸려는 물품에 반납하지 않은 대여가 있음(대여 중 분실·되찾음은 `rentalId`를 보내지 않았을 때) |
 | 409 | `ITEM_NOT_DISPOSABLE`, `ITEM_IN_USE` | 폐기할 수 없는 상태이거나 진행 중인 대여·대기 요청이 있음 |
 | 409 | `ITEM_IMAGE_LIMIT_EXCEEDED` | 사진이 5장을 넘게 됨 |
 | 413 | `ITEM_IMAGE_TOO_LARGE` | 사진 한 장(올린 파일 또는 저장할 파일)이 5MB를 넘거나 요청 전체가 26MB를 넘음 |

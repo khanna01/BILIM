@@ -3,7 +3,7 @@
 같은 물품에 요청이 한꺼번에 몰려도 대여가 한 건만 만들어지는지 실제 MySQL에서 확인합니다.
 
 - 테스트: `backend/src/test/java/com/ssafy/bilim/rental/RentalConcurrencyTest.java`
-- 이슈 #22, WBS 4.2, 요구사항 RNT-08·NFR-04
+- 이슈 #22, WBS 4.2, 요구사항 RNT-08·NFR-04 / 분실 처리는 이슈 #61
 
 ## 확인하는 것
 
@@ -14,6 +14,18 @@
 | 반납이 끝난 뒤 새 대여 1건과 지난 신청의 완료 요청 5건이 동시에 도착 | 새 대여는 성공하고 유지됨. 지난 신청 5건은 모두 `RETURN_CONFLICT`(409) |
 
 세 상황을 각각 10번씩 반복합니다.
+
+### 대여 중 분실 처리와 겹칠 때 (#61)
+
+| 먼저 온 요청 → 뒤에 온 요청 | 기대 결과 |
+|---|---|
+| 반납 완료 → 분실 처리 | 반납은 완료되고 분실은 `ITEM_STATUS_NOT_CHANGEABLE`. 돌려받은 물품이 분실로 바뀌지 않음 |
+| 분실 처리 → 반납 완료 | 물품은 분실, 신청은 반려, 대여는 미반납. 반납 완료는 `RETURN_CONFLICT` |
+| 반납 신청 → 분실 처리 | 둘 다 성공하고, 방금 들어온 신청도 반려됨 |
+| 대여 → 대여 가능한 물품의 분실 처리 | 대여는 성공하고 분실은 `ACTIVE_RENTAL_EXISTS` |
+| 분실 처리 → 같은 회원이 다른 물품 대여 | 신청이 반려되어 연체가 되므로 새 대여는 `OVERDUE_RENTAL_EXISTS` |
+
+다섯 상황도 10번씩 반복합니다. 앞 요청이 잠금을 기다리기 시작한 뒤에 다음 요청을 보내므로, 겹치면서도 순서가 정해집니다. 이력 저장이 실패하면 분실과 반려가 모두 되돌려지는지도 한 번 확인합니다.
 
 서비스 메서드를 직접 호출하므로 로그인과 HTTP 구간은 거치지 않습니다. 409는 업무 오류에 지정된 HTTP 상태로 확인합니다.
 
@@ -55,12 +67,23 @@ grep -viE '^(CREATE DATABASE|USE) ' docs/database/schema.sql | mysql -h127.0.0.1
 RENTAL_RACE_DB_URL='jdbc:mysql://127.0.0.1:3306/bilim_race?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true' RENTAL_RACE_DB_USERNAME=root RENTAL_RACE_DB_PASSWORD='비밀번호' sh ./mvnw test -Dtest=RentalConcurrencyTest
 ```
 
-`Tests run: 30, … Skipped: 0`이 나오면 건너뛰지 않고 실행한 것입니다. `RENTAL_RACE_DB_URL`이 없으면 테스트를 건너뜁니다.
+`Tests run: 81, … Skipped: 0`이 나오면 건너뛰지 않고 실행한 것입니다. `RENTAL_RACE_DB_URL`이 없으면 테스트를 건너뜁니다.
 
 - 매번 새 회원과 물품을 만들므로 DB를 비우지 않고 다시 실행할 수 있습니다.
 - 접속한 DB 이름이 `_race`로 끝나지 않으면 데이터를 넣기 전에 실패합니다.
 
-## 결과 (2026-12-19)
+## 결과
+
+### 분실 처리 추가 (2026-12-20, #61)
+
+MySQL 8.0.45, Java 21.0.7에서 81개가 모두 통과했습니다(건너뜀 0). 저장소 밖 복사본에서 보호 장치를 하나씩 빼면 해당 테스트가 10번 중 10번 실패합니다.
+
+| 뺀 것 | 결과 |
+|---|---|
+| 회원 행 잠금 | 같은 회원의 다른 물품 대여가 기다리지 않아 실패 |
+| 관리자가 본 대여(`rentalId`)와의 비교 | 방금 반납된 물품이 분실로 바뀌어 실패 |
+
+### 동시 대여·반납 (2026-12-19, #22)
 
 환경: MacBook Air, MySQL 8.0.45, Java 21.0.7. 설계 기준인 MySQL 8.4에서는 실행하지 않았습니다.
 
