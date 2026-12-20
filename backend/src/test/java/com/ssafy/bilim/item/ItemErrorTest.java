@@ -22,7 +22,6 @@ import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
 import com.ssafy.bilim.item.service.ItemService;
 import com.ssafy.bilim.member.domain.MemberRole;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -124,10 +123,6 @@ class ItemErrorTest {
 
         // 폐기·상태 변경용 물품: 10 AVAILABLE, 11 REPAIR, 12 LOST, 13 RENTED, 14 DISPOSED,
         // 15 LOST(대여 중 분실 — 미종료 대여 있음), 16 AVAILABLE(WAITING 대기열 있음), 17 AVAILABLE(그 사이 상태가 바뀜)
-        public int updateAvailableFrom(Long id, LocalDateTime availableFrom) {
-            throw new UnsupportedOperationException();
-        }
-
         public Item findByIdForUpdate(Long id) {
             ItemStatus status = switch (id.intValue()) {
                 case 10, 16, 17 -> ItemStatus.AVAILABLE;
@@ -165,6 +160,10 @@ class ItemErrorTest {
             ReflectionTestUtils.setField(after, "id", id);
             updatedItems.put(id, after);
             return 1;
+        }
+
+        public int updateAvailableFrom(Long id, java.time.LocalDateTime availableFrom) {
+            throw new UnsupportedOperationException();
         }
 
         // id 1~3만 수정 성공(1행), 그 외는 없는 물품(0행). 관리번호·상태는 원래 값 유지
