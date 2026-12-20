@@ -10,7 +10,9 @@ import org.springframework.batch.core.job.JobExecution;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.job.parameters.InvalidJobParametersException;
 import org.springframework.batch.core.job.parameters.JobParametersBuilder;
+import org.springframework.batch.core.launch.JobExecutionAlreadyRunningException;
 import org.springframework.batch.core.launch.JobOperator;
+import org.springframework.batch.core.launch.JobRestartException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,11 +22,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
 
 import static com.ssafy.bilim.rentalattention.domain.AttentionType.DUE_SOON;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.reset;
 
 // JobOperator는 기존 트랜잭션 밖에서 실행해야 한다. 준비 데이터는 별도 커밋 후 직접 정리한다.
 @SpringBootTest(properties = "bilim.batch.rental-attention.due-soon-hours=6")
@@ -43,6 +50,7 @@ class RentalAttentionJobTest {
             .withNano(ThreadLocalRandom.current().nextInt(1_000_000) * 1_000);
     private long memberId;
     private JobExecution execution;
+    private JobExecution replacement;
 
     private long rental(int hours) {
         return transactions.execute(status -> {
@@ -54,6 +62,7 @@ class RentalAttentionJobTest {
 
     @AfterEach
     void cleanUp() {
+        if (replacement != null) repository.deleteJobInstance(replacement.getJobInstance());
         if (execution != null) repository.deleteJobInstance(execution.getJobInstance());
         if (memberId == 0) return;
         transactions.executeWithoutResult(status -> {
@@ -105,6 +114,79 @@ class RentalAttentionJobTest {
 
         assertEquals(BatchStatus.FAILED, execution.getStatus());
         assertEquals(previous, mapper.findBySnapshotAt(at));
+    }
+
+    @Test
+    void repeatedRunKeepsCompletedSnapshotAndRegenerationReplacesItOnlyOnce() throws Exception {
+        rental(3);
+        var cutoff = at.toInstant(ZoneOffset.UTC);
+        execution = runner.run(cutoff);
+        var original = mapper.findBySnapshotAt(at);
+        assertEquals(1, original.size());
+        rental(4);
+        assertEquals(execution.getId(), runner.run(cutoff.plusNanos(999)).getId());
+        assertEquals(original, mapper.findBySnapshotAt(at));
+
+        replacement = runner.regenerate(execution.getId());
+        assertEquals(BatchStatus.COMPLETED, replacement.getStatus());
+        assertNotEquals(execution.getJobInstanceId(), replacement.getJobInstanceId());
+        var regenerated = mapper.findBySnapshotAt(at);
+        assertEquals(2, regenerated.size());
+        assertEquals(replacement.getId(), runner.regenerate(execution.getId()).getId());
+        assertEquals(regenerated, mapper.findBySnapshotAt(at));
+    }
+
+    @Test
+    void restartsFailedInstanceWithItsOriginalWindow() throws Exception {
+        rental(5);
+        var parameters = new JobParametersBuilder().addLocalDateTime("snapshotAt", at)
+                .addLong("dueSoonHours", 4L, false).toJobParameters();
+        doThrow(new IllegalStateException("첫 시도 실패")).when(mapper).insertSnapshots(at, at.plusHours(4));
+        execution = operator.start(job, parameters);
+        assertEquals(BatchStatus.FAILED, execution.getStatus());
+        assertThrows(JobRestartException.class, () -> runner.regenerate(execution.getId()));
+        reset(mapper);
+
+        var restarted = runner.run(at.toInstant(ZoneOffset.UTC));
+        assertEquals(BatchStatus.COMPLETED, restarted.getStatus());
+        assertEquals(execution.getJobInstanceId(), restarted.getJobInstanceId());
+        assertNotEquals(execution.getId(), restarted.getId());
+        assertEquals(4L, restarted.getJobParameters().getLong("dueSoonHours"));
+        assertTrue(mapper.findBySnapshotAt(at).isEmpty());
+    }
+
+    @Test
+    void blocksConcurrentLaunchAndReleasesLockAfterFailedRegeneration() throws Exception {
+        rental(2);
+        var cutoff = at.toInstant(ZoneOffset.UTC);
+        execution = runner.run(cutoff);
+        var original = mapper.findBySnapshotAt(at);
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            entered.countDown();
+            if (!release.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("대기 시간 초과");
+            throw new IllegalStateException("재집계 실패 테스트");
+        }).when(mapper).insertSnapshots(at, at.plusHours(6));
+
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var first = pool.submit(() -> runner.regenerate(execution.getId()));
+            try {
+                assertTrue(entered.await(10, TimeUnit.SECONDS));
+                assertThrows(JobExecutionAlreadyRunningException.class, () -> runner.run(cutoff));
+                assertThrows(JobExecutionAlreadyRunningException.class, () -> runner.regenerate(execution.getId()));
+            } finally {
+                release.countDown();
+                replacement = first.get(10, TimeUnit.SECONDS);
+            }
+        }
+        assertEquals(BatchStatus.FAILED, replacement.getStatus());
+        assertEquals(original, mapper.findBySnapshotAt(at));
+        reset(mapper);
+        var retry = runner.regenerate(execution.getId());
+        assertEquals(BatchStatus.COMPLETED, retry.getStatus());
+        assertEquals(replacement.getJobInstanceId(), retry.getJobInstanceId());
+        assertEquals(1, mapper.findBySnapshotAt(at).size());
     }
 
     @Test
