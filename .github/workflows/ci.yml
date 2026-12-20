@@ -65,6 +65,7 @@ jobs:
           for db in bilim rental_test bilim_race; do
             grep -viE '^(CREATE DATABASE|USE) ' docs/database/schema.sql | mysql -h127.0.0.1 -uroot "$db"
           done
+          mysql -h127.0.0.1 -uroot bilim < docs/database/spring-batch-mysql.sql
 
       - name: 테스트
         working-directory: backend

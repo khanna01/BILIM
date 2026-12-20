@@ -41,3 +41,20 @@ DB는 FK, 관리번호·이메일 유일성, 실물별 미종료 1건, 대여별
 
 관리자 초기 계정과 실제 비밀번호는 DDL에 넣지 않는다. 운영자는 배포 초기화 절차에서 안전하게 생성한다. 고정 분류 목록은 seed/config로 결정하고 API와 AI 분류 검증이 같은 목록을 사용한다.
 
+
+## Spring Batch 메타데이터 준비 (ADM-12)
+
+기본 업무 스키마를 준비한 뒤 새 DB 또는 아직 BATCH_*가 없는 기존 DB에 아래 명령을 한 번 실행한다.
+프로젝트 루트에서 실행하며 DB명과 계정은 환경에 맞춘다. 기존 DB에 schema.sql을 다시 실행하지 않는다.
+
+```sh
+mysql -u USER -p bilim < docs/database/spring-batch-mysql.sql
+```
+
+spring-batch-mysql.sql은 Spring Batch Core 6.0.6의 org/springframework/batch/core/schema-mysql.sql 원본이다.
+버전 변경 시 공식 마이그레이션 SQL을 확인한다. CI는 테스트 DB에 별도로 적용한다.
+애플리케이션 시작 시 스키마 생성과 Job 자동 실행은 꺼져 있다. 스케줄 설정 예시는 backend/.env.example에 있다.
+
+집계 서비스는 UTC 기준시각과 양의 임박 기간(시간)을 받는다. 과거 회차를 교체할 때는 대여 시작·종료,
+신청·처리 시각으로 그 시점의 대기 신청을 판별한다. 처리 시각이 기준시각과 같으면 이미 처리된 신청이다.
+대상이 0건이면 해당 회차의 행은 남지 않으므로 최신 성공 회차는 스냅샷 행의 최댓값으로 판단하지 않는다.
