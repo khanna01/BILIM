@@ -42,7 +42,7 @@ for service in db backend web; do
 done
 
 # 사람이 고쳐야 하는 파일이다. 서버의 파일을 새 버전으로 바꾸면 다음 확인 때 배포된다.
-for file in compose.yaml docs/database/schema.sql; do
+for file in compose.yaml docs/database/schema.sql docs/database/spring-batch-mysql.sql; do
   fetch "https://raw.githubusercontent.com/$repo/$sha/$file" > "$state/new" || stop "확인 실패: $tag 의 $file 을 받지 못함"
   cmp -s "$state/new" "$file" || stop "멈춤: $tag 에서 $file 이 바뀜. 사람이 적용해야 함"
 done

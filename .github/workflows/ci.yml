@@ -43,8 +43,8 @@ jobs:
 
       - name: 자동 배포가 멈추는 변경인지 알림
         run: |
-          if ! git diff --quiet HEAD^1 HEAD -- compose.yaml docs/database/schema.sql; then
-            echo "::warning::compose.yaml 또는 schema.sql이 바뀌었습니다. 병합해도 홈서버에 자동으로 올라가지 않습니다. docs/deploy/README.md의 「자동 배포가 멈췄을 때」를 보세요."
+          if ! git diff --quiet HEAD^1 HEAD -- compose.yaml docs/database/schema.sql docs/database/spring-batch-mysql.sql; then
+            echo "::warning::compose.yaml, schema.sql, spring-batch-mysql.sql 중 하나가 바뀌었습니다. 병합해도 홈서버에 자동으로 올라가지 않습니다. docs/deploy/README.md의 「자동 배포가 멈췄을 때」를 보세요."
           fi
 
       - uses: actions/setup-java@v6
