@@ -360,7 +360,8 @@ li:hover h2 {
 
   .search > select.input {
     flex: none;
-    width: 116px;
+    width: 120px;
+    padding-inline: 12px 26px;
     border-left: 1px solid var(--color-border);
     border-radius: 0;
   }

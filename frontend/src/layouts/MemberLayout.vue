@@ -31,7 +31,7 @@ const menus = [
       </RouterLink>
     </nav>
     <span v-if="auth.user" class="user muted">{{ $t('nav.userName', { name: auth.user.name }) }}</span>
-    <DisplaySettings />
+    <DisplaySettings class="settings" />
     <ProfileMenu />
   </header>
   <main class="content">
@@ -44,30 +44,33 @@ const menus = [
 .topbar {
   display: flex;
   align-items: center;
-  gap: 28px;
-  min-height: 78px;
-  padding: 12px 28px;
+  gap: 36px;
+  min-height: 68px;
+  padding: 0 28px;
   border-bottom: 1px solid var(--color-border);
 }
 
+/* 지금 메뉴는 아래 경계선에 붙는 밑줄로 알린다 */
 nav {
   display: flex;
-  gap: 8px;
+  align-self: stretch;
+  gap: 26px;
 }
 
 nav a {
-  padding: 8px 15px;
-  border-radius: var(--radius);
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  border-block: 2px solid transparent;
+  font-size: 15px;
 }
 
 nav a:hover {
-  background: var(--color-surface-soft);
+  color: var(--color-primary);
 }
 
 nav a.active {
-  background: var(--color-nav-active);
-  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  color: var(--color-text);
   font-weight: 700;
 }
 
@@ -82,6 +85,11 @@ nav a.active {
   white-space: nowrap;
 }
 
+/* 오른쪽 두 버튼은 가까이 둔다 */
+.settings {
+  margin-right: -20px;
+}
+
 .content {
   max-width: var(--content-width);
   margin: 0 auto;
@@ -92,20 +100,48 @@ nav a.active {
 @media (max-width: 720px) {
   .topbar {
     flex-wrap: wrap;
-    gap: 4px 16px;
-    padding: 10px 16px;
+    gap: 12px;
+    min-height: 0;
+    padding: 14px 16px 0;
+    border-bottom: 0;
   }
 
+  /* 바탕 위에 뜬 알약 하나에 메뉴를 담는다 */
   nav {
-    order: 3;
+    order: 1;
     width: 100%;
-    gap: 4px;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 99px;
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-panel-line);
   }
 
   nav a {
     flex: 1;
-    padding: 9px 4px;
+    justify-content: center;
+    min-height: 40px;
+    padding: 4px;
+    border: 0;
+    border-radius: 99px;
+    color: var(--color-muted);
+    font-weight: 600;
+    line-height: 1.3;
     text-align: center;
+  }
+
+  nav a.active {
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+
+  .settings {
+    margin-right: -4px;
+  }
+
+  .settings > :deep(.toggle) {
+    border-color: var(--color-panel-line);
+    border-radius: 50%;
   }
 
   .content {
