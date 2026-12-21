@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { CAN_REQUEST_RENTAL, fetchMyRentals } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -12,6 +12,7 @@ import RentalBadges from '@/components/rental/RentalBadges.vue'
 import RentalSummary from '@/components/rental/RentalSummary.vue'
 import ReturnRequestModal from '@/components/rental/ReturnRequestModal.vue'
 import { useAsync } from '@/composables/useAsync'
+import { t } from '@/i18n'
 import { formatDateTime } from '@/utils/datetime'
 
 // 탭과 쪽은 주소(?progress=RETURNED&page=2)에서 온다. memberRoutes.js가 props로 넘겨 준다.
@@ -21,10 +22,10 @@ const props = defineProps({
 })
 const router = useRouter()
 
-const tabs = [
-  { value: 'UNRETURNED', label: '현재 대여' },
-  { value: 'RETURNED', label: '반납 완료' },
-]
+const tabs = computed(() => [
+  { value: 'UNRETURNED', label: t('rental.current') },
+  { value: 'RETURNED', label: t('status.rental.RETURNED') },
+])
 
 const { data, loading, error, run } = useAsync(fetchMyRentals)
 const load = () => run({ progress: props.progress, page: props.page })
@@ -42,12 +43,12 @@ function onRequested() {
 
 <template>
   <div class="stack">
-    <PageHeader title="내 대여" description="빌린 물품과 반납 일정을 확인하세요." />
+    <PageHeader :title="$t('page.rentals')" :description="$t('rental.description')" />
     <ExampleDataNotice />
     <RentalSummary :key="summaryKey" />
 
     <FilterChips
-      label="대여 구분"
+      :label="$t('rental.filter')"
       :model-value="progress"
       :options="tabs"
       @update:model-value="router.push({ query: { progress: $event } })"
@@ -58,12 +59,12 @@ function onRequested() {
       :error="error"
       :empty="data?.items.length === 0"
       :empty-text="
-        progress === 'RETURNED' ? '반납을 마친 대여가 없습니다.' : '지금 빌린 물품이 없습니다.'
+        progress === 'RETURNED' ? $t('rental.emptyReturned') : $t('rental.emptyCurrent')
       "
       @retry="load"
     >
       <template #empty-action>
-        <BaseButton size="sm" :to="{ name: 'items' }">물품 보러 가기</BaseButton>
+        <BaseButton size="sm" :to="{ name: 'items' }">{{ $t('rental.browse') }}</BaseButton>
       </template>
       <ul class="rentals">
         <li v-for="rental in data?.items" :key="rental.rentalId" class="card">
@@ -74,26 +75,26 @@ function onRequested() {
             </h2>
             <p class="muted">
               <template v-if="rental.returnedAt">
-                반납 완료 {{ formatDateTime(rental.returnedAt) }}
+                {{ $t('rental.returnedAt') }} {{ formatDateTime(rental.returnedAt) }}
               </template>
-              <template v-else>반납 기한 {{ formatDateTime(rental.dueAt) }}</template>
+              <template v-else>{{ $t('rental.dueAt') }} {{ formatDateTime(rental.dueAt) }}</template>
             </p>
           </div>
           <div class="actions">
             <BaseButton
               :to="{ name: 'rental-detail', params: { id: rental.rentalId } }"
-              :aria-label="`${rental.itemName} 대여 상세`"
+              :aria-label="$t('rental.detailOf', { name: rental.itemName })"
             >
-              상세
+              {{ $t('rental.detail') }}
             </BaseButton>
             <BaseButton
               v-if="!rental.returnedAt && !rental.returnPending"
               variant="primary"
               :disabled="!CAN_REQUEST_RENTAL"
-              :aria-label="`${rental.itemName} 반납 신청`"
+              :aria-label="$t('rental.requestReturnOf', { name: rental.itemName })"
               @click="returning = rental"
             >
-              반납 신청
+              {{ $t('rental.requestReturn') }}
             </BaseButton>
           </div>
         </li>
