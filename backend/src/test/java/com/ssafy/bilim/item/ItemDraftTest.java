@@ -57,7 +57,8 @@ class ItemDraftTest {
         // 표시(```json)가 붙고, 요청하지 않은 관리번호·상태까지 섞인 답
         answer = """
                 ```json
-                {"name":" 소니 A7M4 ","categoryName":"카메라","description":"검은색 미러리스 카메라입니다.",
+                {"name":" 소니 A7M4 ","categoryName":"카메라",
+                 "condition":"눈에 보이는 흠집 없음","parts":"본체, 렌즈","appearance":"검은색 미러리스 카메라",
                  "managementCode":"HACK-1","status":"DISPOSED"}
                 ```
                 """;
@@ -65,7 +66,8 @@ class ItemDraftTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("소니 A7M4"))
                 .andExpect(jsonPath("$.categoryName").value("카메라"))
-                .andExpect(jsonPath("$.description").value("검은색 미러리스 카메라입니다."))
+                .andExpect(jsonPath("$.description").value(
+                        "색·모양: 검은색 미러리스 카메라\n구성품: 본체, 렌즈\n겉 상태: 눈에 보이는 흠집 없음"))
                 .andExpect(jsonPath("$.managementCode").doesNotExist())
                 .andExpect(jsonPath("$.status").doesNotExist());
         assertTrue(received.instruction().contains("카메라, 노트북, 촬영 장비, 음향, 기타"));
@@ -73,7 +75,7 @@ class ItemDraftTest {
 
     @Test
     void unknownCategoryAndMissingValuesBecomeNull() throws Exception {
-        answer = "{\"name\":\"우산\",\"categoryName\":\"생활용품\",\"description\":null}";
+        answer = "{\"name\":\"우산\",\"categoryName\":\"생활용품\",\"appearance\":null}";
         draft(TestImages.jpeg())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("우산"))
@@ -82,11 +84,47 @@ class ItemDraftTest {
     }
 
     @Test
-    void longValuesAreCutToRegisterLimits() throws Exception {
-        answer = json.writeValueAsString(Map.of("name", "가".repeat(300), "description", "나".repeat(3000)));
+    void unknownOrMalformedPartsAreLeftOut() throws Exception {
+        // 모르는 항목(null·빈 글자·빠짐)과 글자가 아닌 값은 줄째로 뺌
+        for (String others : new String[]{"\"parts\":null,\"condition\":\"  \"", "\"parts\":[\"본체\"],\"condition\":3",
+                "\"description\":\"약속하지 않은 자유 문장\""}) {
+            answer = "{\"name\":\"우산\",\"appearance\":\"남색 장우산\"," + others + "}";
+            draft(TestImages.jpeg())
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.description").value("색·모양: 남색 장우산"));
+        }
+
+        // 가운데 항목만 빠져도 순서는 그대로
+        answer = "{\"condition\":\"손잡이에 긁힘\",\"appearance\":\"남색 장우산\"}";
+        draft(TestImages.jpeg())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(nullValue()))
+                .andExpect(jsonPath("$.description").value("색·모양: 남색 장우산\n겉 상태: 손잡이에 긁힘"));
+
+        // 첫 항목이 빠져도 빈 줄로 시작하지 않음
+        answer = "{\"parts\":\"우산, 커버\",\"condition\":\"손잡이에 긁힘\"}";
+        draft(TestImages.jpeg())
+                .andExpect(jsonPath("$.description").value("구성품: 우산, 커버\n겉 상태: 손잡이에 긁힘"));
+    }
+
+    @Test
+    void eachPartStaysOnOneLineWithOneLabel() throws Exception {
+        // 항목 안의 줄바꿈은 빈칸으로 바꾸고, AI가 항목 이름까지 적으면 한 번만 남김
+        answer = json.writeValueAsString(Map.of(
+                "appearance", "색·모양: 검은색\n\n 접이식 삼각대", "parts", "구성품 : 삼각대, 가방", "condition", "겉 상태:"));
+        draft(TestImages.jpeg())
+                .andExpect(jsonPath("$.description").value("색·모양: 검은색 접이식 삼각대\n구성품: 삼각대, 가방"));
+    }
+
+    @Test
+    void longValuesAreCut() throws Exception {
+        answer = json.writeValueAsString(Map.of("name", "가".repeat(300),
+                "appearance", "나".repeat(3000), "parts", "다".repeat(3000), "condition", "라".repeat(3000)));
+        // 앞 항목이 길어도 뒤 항목이 사라지지 않음
         draft(TestImages.jpeg())
                 .andExpect(jsonPath("$.name").value("가".repeat(200)))
-                .andExpect(jsonPath("$.description").value("나".repeat(2000)));
+                .andExpect(jsonPath("$.description").value("색·모양: " + "나".repeat(200)
+                        + "\n구성품: " + "다".repeat(200) + "\n겉 상태: " + "라".repeat(200)));
     }
 
     @Test
@@ -119,7 +157,8 @@ class ItemDraftTest {
     @Test
     void unreadableAnswerReturns502() throws Exception {
         for (String wrong : new String[]{"사진을 알아볼 수 없습니다.", "{name: 우산", "{\"name\": }", "{}",
-                "{\"name\":\"  \",\"categoryName\":\"카메라\"}", "{\"name\":123}"}) {
+                "{\"name\":\"  \",\"categoryName\":\"카메라\"}", "{\"name\":123}",
+                "{\"description\":\"약속하지 않은 자유 문장\"}", "{\"condition\":\"겉 상태:\"}"}) {
             answer = wrong;
             draft(TestImages.jpeg())
                     .andExpect(status().isBadGateway())
