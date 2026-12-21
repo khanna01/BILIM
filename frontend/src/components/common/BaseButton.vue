@@ -37,9 +37,10 @@ defineProps({
   justify-content: center;
   min-height: 44px;
   padding: 9px 16px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-field);
   border-radius: var(--radius);
   background: var(--color-surface);
+  font-weight: 600;
   text-align: center;
   white-space: nowrap;
   cursor: pointer;

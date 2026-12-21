@@ -43,8 +43,8 @@ img {
   left: 6px;
   padding: 1px 7px;
   border-radius: var(--radius-sm);
-  background: var(--color-navy);
-  color: var(--color-on-accent);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
   font-size: 12px;
 }
 

@@ -34,7 +34,7 @@ select {
   flex: 1;
   min-height: 40px;
   padding: 4px 8px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-field);
   border-radius: var(--radius);
   background: var(--color-surface);
   font-size: 14px;

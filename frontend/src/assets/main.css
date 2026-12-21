@@ -1,62 +1,64 @@
-/* 색과 간격은 화면 설계서(S01~S17)에서 가져왔다. 값이 필요하면 새로 쓰지 말고 아래 변수를 쓴다. */
+/* 값이 필요하면 새로 쓰지 말고 아래 변수를 쓴다. */
 :root {
   /* light-dark(라이트, 다크)는 color-scheme에 맞는 쪽을 고른다. 여기서는 기기 설정을 따른다(자동). */
   color-scheme: light dark;
 
-  --color-primary: light-dark(#087c72, #4dc0b0);
-  --color-primary-dark: light-dark(#06655d, #72d3c5); /* 주요 버튼에 마우스를 올렸을 때 */
-  --color-primary-soft: light-dark(#dff1eb, #1c433e);
-  --color-on-primary-soft: light-dark(#0d5c50, #a3e0d5);
-  --color-mint: light-dark(#edf8f5, #17312e);
-  --color-mint-border: light-dark(#cfe8e0, #2c534c);
-  --color-on-mint: light-dark(#1c5f54, #a9d9cf);
-  --color-navy: light-dark(#173d47, #c3dbe0);
-  --color-on-accent: light-dark(#ffffff, #0b2420); /* primary·navy 배경 위의 글자 */
+  --color-primary: light-dark(#723a94, #cba3e8);
+  --color-primary-dark: light-dark(#5b2c78, #d5b5ed); /* 주요 버튼에 마우스를 올렸을 때 */
+  --color-primary-soft: light-dark(#efe4f5, #54406b);
+  --color-on-primary-soft: light-dark(#5b2c78, #f1e2fd);
+  --color-on-accent: light-dark(#ffffff, #241030); /* primary 배경 위의 글자 */
+  --color-ink: light-dark(#2f2538, #5a4478); /* 고른 버튼과 현재 쪽 */
+  --color-on-ink: light-dark(#ffffff, #f6ecff);
 
-  --color-text: light-dark(#182b37, #e3ecef);
-  --color-muted: light-dark(#5b6e79, #9db0b8);
-  --color-placeholder: light-dark(#74828b, #85979f);
-  --color-disabled: light-dark(#9aa7ae, #62747c);
-  --color-border: light-dark(#d8e3e7, #31454d);
-  --color-surface: light-dark(#ffffff, #111c21);
-  --color-surface-soft: light-dark(#f8fafb, #17252b);
-  --color-surface-raised: light-dark(#ffffff, #1a2930); /* 화면 위에 뜨는 모달과 메뉴 */
-  --color-table-head: light-dark(#f5f8fa, #1a2930);
-  --color-chip: light-dark(#f0f4f6, #23343b);
-  --color-nav-active: light-dark(#ecf7f3, #1c433e);
-  --color-logo: light-dark(#d9f2ec, #1c433e);
-  --color-backdrop: light-dark(rgb(23 45 55 / 55%), rgb(0 0 0 / 65%));
-  --color-danger: light-dark(#b42318, #ff9a90);
+  --color-text: light-dark(#201b25, #f4f1f7);
+  --color-muted: light-dark(#635a6b, #c9c2d3);
+  --color-placeholder: light-dark(#756c7d, #aca3b9);
+  --color-disabled: light-dark(#a097a8, #857b94);
+  --color-border: light-dark(#e3dee7, #62586f); /* 구분선과 상자 */
+  --color-field: light-dark(#8c8296, #958ba6); /* 입력칸과 보조 버튼의 테두리 */
+  --color-page: light-dark(#ffffff, #121016); /* 화면 바탕. 그 위에 surface 상자를 놓는다 */
+  --color-surface: light-dark(#ffffff, #292433);
+  --color-surface-soft: light-dark(#f5f0f8, #3d364a);
+  --color-surface-raised: light-dark(#ffffff, #383145); /* 화면 위에 뜨는 모달과 메뉴 */
+  --color-raised-soft: light-dark(#f5f0f8, #4d445e); /* 모달과 메뉴 안의 옅은 바탕 */
+  --color-raised-border: light-dark(#e3dee7, #958ba6);
+  --color-panel-line: light-dark(transparent, #453d4f); /* 어두운 바탕에서 상자의 가장자리 */
+  --color-table-head: light-dark(#f7f4f9, #332d3f);
+  --color-chip: light-dark(#f5f0f8, #3d364a);
+  --color-sidebar: light-dark(#f5f0f8, #292433);
+  --color-nav-active: light-dark(#f5f0f8, #3d2d4f);
+  --color-backdrop: light-dark(rgb(32 27 37 / 55%), rgb(0 0 0 / 65%));
+  --color-danger: light-dark(#b42318, #ff9a9e);
 
-  /* 상태 배지: 배경(-soft)과 글자 */
+  /* 상태 배지: 배경(-soft)과 글자. 뜻이 있는 색이라 주 색을 따라 바꾸지 않는다 */
   --color-green-soft: light-dark(#dff4eb, #173f31);
-  --color-green: light-dark(#0d5c41, #8fdcbb);
+  --color-green: light-dark(#17753a, #7fe0a8);
   --color-blue-soft: light-dark(#e6efff, #1f3659);
   --color-blue: light-dark(#24509a, #abc8ff);
   --color-orange-soft: light-dark(#fff0d9, #46320f);
   --color-orange: light-dark(#85500d, #f3c583);
   --color-red-soft: light-dark(#ffebe9, #512521);
   --color-red: light-dark(#a92a22, #ffb3ab);
-  --color-gray-soft: light-dark(#e9eef1, #2c3d45);
-  --color-gray: light-dark(#4a5c66, #b9c8cf);
+  --color-gray-soft: light-dark(#ece9ef, #473f55);
+  --color-gray: light-dark(#4b4452, #dcd6e4);
 
   /* 안내 상자 */
+  --color-info-soft: light-dark(#ede5f3, #3d364a);
+  --color-info: light-dark(#4f4359, #e6e0ec);
   --color-warning-soft: light-dark(#fff5e6, #3a2b10);
   --color-warning: light-dark(#7a490c, #f3cb91);
   --color-danger-soft: light-dark(#ffefed, #44211e);
   --color-on-danger-soft: light-dark(#a12820, #ffb8b0);
 
-  /* 로그인 배경과 물품 그림의 뒤판 */
-  --color-intro: light-dark(#e5f3ee, #16302c);
-  --color-picture: light-dark(#edf3f5, #22343b);
-  --color-picture-intro: light-dark(#e8f1eb, #24443d);
-  --color-picture-green: light-dark(#e8f3ed, #203a34);
-  --color-picture-purple: light-dark(#f0eff8, #2c2d42);
-  --color-picture-sand: light-dark(#f7f0e7, #3a3126);
+  /* 로그인 배경과 물품 사진의 뒤판 */
+  --color-intro: light-dark(#f5f0f8, #3d364a);
+  --color-picture: light-dark(#f5f0f8, #3d364a);
 
-  --radius-sm: 6px;
-  --radius: 8px;
-  --radius-lg: 12px;
+  /* 넓은 화면은 각지게, 좁은 화면은 둥글게(아래 720px) */
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-lg: 8px;
 
   --content-width: 1120px;
 }
@@ -80,7 +82,7 @@ body {
   margin: 0;
   min-height: 100vh;
   color: var(--color-text);
-  background: var(--color-surface);
+  background: var(--color-page);
   font-family:
     'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic',
     sans-serif;
@@ -118,7 +120,7 @@ h1,
 h2,
 h3 {
   line-height: 1.35;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 ul {
@@ -148,9 +150,30 @@ textarea {
   width: 100%;
   min-height: 44px;
   padding: 9px 13px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-field);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background-color: var(--color-surface);
+}
+
+/* 기기마다 다른 화살표 대신 같은 모양을 그린다 */
+select.input {
+  appearance: none;
+  padding-right: 36px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position:
+    right 19px top 50%,
+    right 14px top 50%;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+}
+
+/* 고대비 모드는 배경 그림을 지우므로 기기의 화살표를 쓴다 */
+@media (forced-colors: active) {
+  select.input {
+    appearance: auto;
+  }
 }
 
 textarea.input {
@@ -200,6 +223,15 @@ textarea.input {
 }
 
 @media (max-width: 720px) {
+  :root {
+    --radius-sm: 6px;
+    --radius: 12px;
+    --radius-lg: 16px;
+
+    /* 흰 상자가 도드라지게 바탕을 옅게 칠한다 */
+    --color-page: light-dark(#f4f2f6, #121016);
+  }
+
   .card {
     padding: 18px;
   }

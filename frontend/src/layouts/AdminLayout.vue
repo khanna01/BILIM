@@ -106,7 +106,7 @@ nav {
   gap: 8px;
   padding: 24px 12px;
   border-right: 1px solid var(--color-border);
-  background: var(--color-surface-soft);
+  background: var(--color-sidebar);
 }
 
 nav p {
@@ -122,7 +122,7 @@ nav a {
 }
 
 nav a:hover {
-  background: var(--color-chip);
+  background: var(--color-primary-soft);
 }
 
 nav a.active {

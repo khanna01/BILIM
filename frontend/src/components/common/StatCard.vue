@@ -4,7 +4,7 @@ defineProps({
   label: { type: String, required: true },
   value: { type: Number, default: null }, // 아직 모르면 '-'
   unit: { type: String, default: null }, // 비우면 '건'
-  tinted: Boolean, // 연한 초록 배경(S03, S08)
+  tinted: Boolean, // 옅은 배경(S08)
 })
 </script>
 
@@ -21,12 +21,12 @@ defineProps({
 .stat {
   padding: 18px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
 }
 
 .tinted {
-  border-color: var(--color-mint-border);
-  background: var(--color-mint);
+  background: var(--color-info-soft);
 }
 
 .label,

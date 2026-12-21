@@ -79,7 +79,7 @@ defineProps({
   height: 156px;
   margin-top: 40px;
   border-radius: var(--radius);
-  background: var(--color-picture-intro);
+  background: var(--color-surface);
 }
 
 .picture .badge {

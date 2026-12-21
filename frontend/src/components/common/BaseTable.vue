@@ -81,6 +81,7 @@ td {
     padding: 8px 16px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
+    background: var(--color-surface);
   }
 
   td {
