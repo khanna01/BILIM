@@ -246,6 +246,8 @@ svg {
 }
 
 .panel {
+  --color-chip: var(--color-raised-soft);
+
   display: flex;
   flex-direction: column;
   gap: 12px;
