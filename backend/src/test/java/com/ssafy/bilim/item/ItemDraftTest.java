@@ -18,7 +18,6 @@ import com.ssafy.bilim.item.service.ItemDraftService;
 import com.ssafy.bilim.item.service.ItemImageProcessor;
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -75,8 +74,8 @@ class ItemDraftTest {
 
     @Test
     void everyCategoryIsInInstructionAndAccepted() throws Exception {
-        assertEquals(List.of("촬영 장비", "컴퓨터", "음향·발표", "충전·케이블", "공구", "문구", "생활", "여가", "기타"),
-                ItemDraftService.CATEGORIES);
+        assertEquals("촬영 장비, 컴퓨터, 음향·발표, 충전·케이블, 공구, 문구, 생활, 여가, 기타",
+                String.join(", ", ItemDraftService.CATEGORIES));
         for (String category : ItemDraftService.CATEGORIES) {
             answer = json.writeValueAsString(Map.of("name", "물품", "categoryName", category));
             draft(TestImages.jpeg())
