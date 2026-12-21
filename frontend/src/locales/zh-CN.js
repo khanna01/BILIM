@@ -194,6 +194,7 @@ export default {
     title: '查找您需要的物品',
     description: '共同使用我们空间的物品，并请按时归还。',
     status: '借用状态',
+    allStatuses: '全部状态',
     clearFilter: '清除条件',
     detail: '查看详情',
     detailOf: '查看{name}的详情',

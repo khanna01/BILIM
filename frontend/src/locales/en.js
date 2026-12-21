@@ -199,6 +199,7 @@ export default {
     title: 'Find what you need',
     description: 'Share the items in our space and return them on time.',
     status: 'Availability',
+    allStatuses: 'Any status',
     clearFilter: 'Clear filters',
     detail: 'View details',
     detailOf: 'View details of {name}',

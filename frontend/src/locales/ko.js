@@ -202,6 +202,7 @@ export default {
     title: '필요한 물품을 찾아보세요',
     description: '우리 공간의 물품을 함께 사용하고, 정해진 시간에 돌려주세요.',
     status: '대여 상태',
+    allStatuses: '모든 상태',
     clearFilter: '조건 지우기',
     detail: '상세 보기',
     detailOf: '{name} 상세 보기',

@@ -196,6 +196,7 @@ export default {
     title: '必要な備品を探しましょう',
     description: '備品をみんなで使い、期限までに返却してください。',
     status: '貸出状態',
+    allStatuses: 'すべての状態',
     clearFilter: '条件をクリア',
     detail: '詳細を見る',
     detailOf: '{name}の詳細を見る',

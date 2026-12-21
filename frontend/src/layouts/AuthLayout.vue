@@ -13,7 +13,7 @@ defineProps({
     <section class="intro">
       <p class="brand">{{ $t('app.name') }}</p>
       <p class="slogan">
-        {{ $t('auth.slogan1') }} <br />{{ $t('auth.slogan2') }}<br />{{ $t('auth.slogan3') }}
+        {{ $t('auth.slogan1') }} <br />{{ $t('auth.slogan2') }} <br />{{ $t('auth.slogan3') }}
       </p>
       <p class="description">{{ $t('auth.intro') }}</p>
     </section>
@@ -110,7 +110,7 @@ h1 {
     line-height: 1.3;
   }
 
-  .slogan br:first-child,
+  .slogan br,
   .description {
     display: none;
   }
@@ -124,6 +124,7 @@ h1 {
     padding: 26px 20px;
     border-radius: 20px;
     background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-panel-line);
   }
 
   .form :deep(.input) {
@@ -133,7 +134,7 @@ h1 {
   }
 
   .form :deep(.input:not([aria-invalid='true'])) {
-    border-color: transparent;
+    border-color: light-dark(transparent, var(--color-field));
   }
 
   .form :deep(.button.block) {

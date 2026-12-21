@@ -6,12 +6,12 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import ItemGallery from '@/components/item/ItemGallery.vue'
+import ItemStatusText from '@/components/item/ItemStatusText.vue'
 import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalForm from '@/components/rental/RentalForm.vue'
 import RentalQueuePanel from '@/components/rental/RentalQueuePanel.vue'
 import { useAsync } from '@/composables/useAsync'
 import { categoryLabel } from '@/constants/categories'
-import { STATUS } from '@/constants/status'
 import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
@@ -42,9 +42,7 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
         <div class="summary">
           <h1>{{ item.name }}</h1>
           <p class="meta">{{ categoryLabel(item.categoryName) }} · {{ item.managementCode }}</p>
-          <p class="state" :class="{ unavailable: item.status !== 'AVAILABLE' }">
-            {{ STATUS.item[item.status].label }}
-          </p>
+          <ItemStatusText class="status" :value="item.status" />
           <InfoList
             class="info"
             :items="[
@@ -78,15 +76,22 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 
 <style scoped>
 .back {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
+  gap: 6px;
+  min-height: 40px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-muted);
   font-size: 15px;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.back::before {
+  content: '←' / ''; /* 화면 낭독기는 화살표를 읽지 않는다 */
 }
 
 /* 사진과 정보를 상자 하나에 담는다. 이 안의 입력칸과 버튼은 넓은 화면에서도 둥글다 */
@@ -119,15 +124,9 @@ h1 {
   font-size: 14px;
 }
 
-.state {
+.status {
   margin-top: 8px;
-  color: var(--color-green);
   font-size: 20px;
-  font-weight: 700;
-}
-
-.state.unavailable {
-  color: var(--color-muted);
 }
 
 .info {
@@ -162,8 +161,7 @@ h1 {
 
 .rental :deep(.input) {
   min-height: 50px;
-  border-color: transparent;
-  background-color: var(--color-chip);
+  border-radius: 8px;
 }
 
 .rental :deep(.button.block) {
@@ -181,6 +179,7 @@ h1 {
     padding: 8px 18px;
     border-radius: 99px;
     background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-panel-line);
     font-weight: 600;
     text-decoration: none;
   }
@@ -191,7 +190,7 @@ h1 {
   }
 
   .summary {
-    padding: 22px 18px;
+    padding: 18px 18px 22px;
   }
 
   /* 분류와 관리번호는 이름 아래 한 줄로 줄이고, 표에는 대여 기간만 남긴다 */
@@ -217,6 +216,12 @@ h1 {
     order: 2;
     margin-top: 0;
     padding-top: 12px;
+  }
+
+  .rental :deep(.input) {
+    border-color: light-dark(transparent, var(--color-field));
+    border-radius: var(--radius);
+    background-color: var(--color-chip);
   }
 
   .note {

@@ -9,6 +9,7 @@ import FilterChips from '@/components/common/FilterChips.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import ItemPicture from '@/components/item/ItemPicture.vue'
+import ItemStatusText from '@/components/item/ItemStatusText.vue'
 import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalSummary from '@/components/rental/RentalSummary.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -101,7 +102,7 @@ const emptyText = computed(() => {
             :value="status"
             @change="changeFilter({ status: $event.target.value })"
           >
-            <option value="">{{ $t('common.all') }}</option>
+            <option value="">{{ $t('itemList.allStatuses') }}</option>
             <option v-for="value in MEMBER_ITEM_STATUSES" :key="value" :value="value">
               {{ STATUS.item[value].label }}
             </option>
@@ -150,7 +151,7 @@ const emptyText = computed(() => {
                 <p class="category">
                   {{ categoryLabel(item.categoryName) }}<span class="code"> · {{ item.managementCode }}</span>
                 </p>
-                <p class="state">{{ STATUS.item[item.status].label }}</p>
+                <ItemStatusText class="status" :value="item.status" />
                 <p v-if="isUpcoming(item)" class="open-at">
                   {{ $t('queue.openAt', { date: formatDateTime(item.availableFrom) }) }}
                 </p>
@@ -245,16 +246,16 @@ li {
   opacity: 0.45;
 }
 
-/* 실제 물품에 붙은 관리번호 스티커처럼 보인다. 스티커라서 두 테마의 색이 같다 */
+/* 실제 물품에 붙은 관리번호 스티커처럼 보인다 */
 .code-label {
   position: absolute;
   bottom: 10px;
   left: 10px;
   padding: 1px 7px;
-  border: 1.5px solid #201b25;
+  border: 1.5px solid light-dark(#201b25, #62586f);
   border-radius: 3px;
-  background: #fff;
-  color: #201b25;
+  background: light-dark(#ffffff, rgb(18 16 22 / 86%));
+  color: var(--color-text);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
@@ -300,16 +301,6 @@ li:hover h2 {
   color: var(--color-muted);
 }
 
-.state {
-  color: var(--color-green);
-  font-weight: 600;
-}
-
-.unavailable .state {
-  color: var(--color-muted);
-  font-weight: 400;
-}
-
 .open-at {
   color: var(--color-primary);
   font-weight: 600;
@@ -341,6 +332,7 @@ li:hover h2 {
     border: 0;
     border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-panel-line);
   }
 
   /* 입력칸·상태·버튼을 알약 하나로 묶는다 */
@@ -350,6 +342,7 @@ li:hover h2 {
     padding: 5px;
     border-radius: 99px;
     background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-panel-line);
   }
 
   .search > :deep(.input) {
@@ -367,8 +360,7 @@ li:hover h2 {
 
   .search > select.input {
     flex: none;
-    width: auto;
-    max-width: 38%;
+    width: 116px;
     border-left: 1px solid var(--color-border);
     border-radius: 0;
   }
@@ -378,13 +370,14 @@ li:hover h2 {
     border-radius: 99px;
   }
 
-  /* 한 줄로 두고 옆으로 민다. 화면 끝까지 닿아야 더 있다는 것이 보인다 */
+  /* 한 줄로 두고 옆으로 민다. 오른쪽 끝을 흐리게 해 더 있다는 것을 알린다 */
   .categories {
     flex-flow: row nowrap;
     gap: 8px;
     margin-inline: -16px;
-    padding: 2px 16px;
+    padding: 2px 44px 2px 16px;
     overflow-x: auto;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
     scrollbar-width: none;
   }
 
@@ -403,6 +396,7 @@ li:hover h2 {
     padding: 4px 16px;
     border-radius: var(--radius-lg);
     background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-panel-line);
   }
 
   li {
@@ -434,6 +428,7 @@ li:hover h2 {
 
   .code {
     display: inline;
+    white-space: nowrap;
   }
 
   .body {
@@ -450,14 +445,9 @@ li:hover h2 {
     font-size: 13px;
   }
 
-  .state {
+  .status {
     margin-top: 4px;
     font-size: 16px;
-    font-weight: 700;
-  }
-
-  .unavailable .state {
-    font-weight: 600;
   }
 }
 </style>

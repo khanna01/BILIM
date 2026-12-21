@@ -122,7 +122,7 @@ button {
 @media (max-width: 720px) {
   .gallery {
     min-height: 0;
-    aspect-ratio: 1;
+    aspect-ratio: 4 / 3;
   }
 
   button {
