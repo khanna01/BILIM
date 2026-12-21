@@ -63,6 +63,11 @@ services:
       # 값을 안 쓴 두 줄은 .env에 있을 때만 전달된다(없으면 앱의 기본값).
       GMS_MODEL:
       GMS_BASE_URL:
+      # 챗봇이 Claude에서 답을 받지 못하면 한 번 더 묻는 Gemini. 키가 비어 있으면 쓰지 않는다.
+      # 나머지 둘은 .env에서 비워 두어도 되도록 application.properties와 같은 기본값을 넣는다.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-helium}
+      GEMINI_REASONING_EFFORT: ${GEMINI_REASONING_EFFORT:-low}
       # 연체·반납 임박 집계. .env에서 비워 두어도 서버가 뜨도록 application.properties와 같은 기본값을 넣는다.
       RENTAL_ATTENTION_ENABLED: ${RENTAL_ATTENTION_ENABLED:-false}
       RENTAL_ATTENTION_CRON: ${RENTAL_ATTENTION_CRON:-0 0 9 * * *}

@@ -113,7 +113,9 @@ public class ChatService {
             // 3. AI 호출. 질문과 조회한 값은 지시문과 섞지 않고 JSON 값으로 넣어 따로 보냄
             String input = objectMapper.writeValueAsString(
                     Map.of("question", question.strip(), "availableItems", listed, "myRentals", rentals));
-            Answer answer = parse(aiClient.generate(AiRequest.ofText(instruction, input, MAX_OUTPUT_TOKENS)));
+            // 기본 AI(Claude)가 실패하면 예비 AI(Gemini)에 한 번 더 물음
+            Answer answer = parse(aiClient.generate(
+                    AiRequest.ofText(instruction, input, MAX_OUTPUT_TOKENS).withBackup()));
 
             // 4. 추천한 물품을 서버가 다시 확인
             List<ChatResponse.Item> items = verify(answer.itemIds(), listed);
