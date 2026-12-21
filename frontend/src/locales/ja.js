@@ -564,6 +564,7 @@ export default {
     ITEM_IMAGE_TOO_LARGE: '写真は1枚20MBまで、一度に合計90MBまでアップロードできます。',
     ITEM_IMAGE_NOT_STORABLE:
       '写真が大きすぎて保存できません。JPGに変換するか、縦横を2,000ピクセル以下に縮小してください。',
+    ITEM_IMAGE_BUSY: '現在、写真のアップロードが混み合っています。しばらくしてからもう一度お試しください。',
     ITEM_IMAGE_LIMIT_EXCEEDED: '写真は備品ごとに5枚まで登録できます。',
     ITEM_IMAGE_NOT_FOUND: '写真が見つかりません。',
     AI_NOT_CONFIGURED: 'AI機能はまだ設定されていません。手動で入力してください。',

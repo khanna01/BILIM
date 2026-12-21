@@ -554,6 +554,7 @@ export default {
     INVALID_ITEM_IMAGE: '只能上传5000万像素以内的 JPG 或 PNG 照片。',
     ITEM_IMAGE_TOO_LARGE: '每张照片不超过20MB，每次总共不超过90MB。',
     ITEM_IMAGE_NOT_STORABLE: '照片太大，无法保存。请转换为 JPG，或将长宽缩小到2000像素以内后再上传。',
+    ITEM_IMAGE_BUSY: '当前上传照片的人较多，请稍后重试。',
     ITEM_IMAGE_LIMIT_EXCEEDED: '每件物品最多可上传5张照片。',
     ITEM_IMAGE_NOT_FOUND: '找不到该照片。',
     AI_NOT_CONFIGURED: 'AI 功能尚未设置，请手动填写。',

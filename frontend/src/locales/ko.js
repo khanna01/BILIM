@@ -571,6 +571,7 @@ export default {
     ITEM_IMAGE_TOO_LARGE: '사진은 한 장에 20MB, 한 번에 모두 합쳐 90MB까지 올릴 수 있습니다.',
     ITEM_IMAGE_NOT_STORABLE:
       '저장하기에 너무 큰 사진입니다. JPG로 바꾸거나 가로·세로를 2,000화소 이하로 줄여 올려 주세요.',
+    ITEM_IMAGE_BUSY: '지금 사진을 올리는 사람이 많습니다. 잠시 후 다시 올려 주세요.',
     ITEM_IMAGE_LIMIT_EXCEEDED: '사진은 물품마다 5장까지 등록할 수 있습니다.',
     ITEM_IMAGE_NOT_FOUND: '사진을 찾을 수 없습니다.',
     AI_NOT_CONFIGURED: 'AI 기능이 아직 설정되지 않았습니다. 직접 입력해 주세요.',

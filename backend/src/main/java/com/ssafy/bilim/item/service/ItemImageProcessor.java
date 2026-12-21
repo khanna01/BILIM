@@ -17,9 +17,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Duration;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
@@ -56,22 +59,60 @@ public class ItemImageProcessor {
     // 저장할 사진의 긴 변 화소 수. 다시 만든 파일이 5MB를 넘는 일을 줄임 (PNG는 그래도 넘을 수 있음)
     private static final int MAX_SIDE = 2_000;
 
+    // 큰 사진 여러 장을 동시에 펼치면 메모리가 모자라 서버가 꺼질 수 있어, 서버 전체에서 한 장씩 처리함
+    // true: 먼저 온 요청부터 차례대로
+    private final Semaphore turn = new Semaphore(1, true);
+    private final Duration maxWait;
+
+    public ItemImageProcessor() {
+        this(Duration.ofSeconds(30));
+    }
+
+    ItemImageProcessor(Duration maxWait) {
+        this.maxWait = maxWait;
+    }
+
     // 저장용. 올린 형식(JPG·PNG) 그대로 만듦
     public ItemImageFile process(MultipartFile upload) {
-        return process(upload, false);
+        return processAll(List.of(upload)).getFirst();
+    }
+
+    // 저장용 여러 장. 장마다 다시 줄을 서지 않게, 차례를 한 번만 받아 이어서 처리함
+    public List<ItemImageFile> processAll(List<MultipartFile> uploads) {
+        return processInTurn(uploads, false);
     }
 
     // AI 전송용. PNG도 JPG로 만듦
     public ItemImageFile processAsJpeg(MultipartFile upload) {
-        return process(upload, true);
+        return processInTurn(List.of(upload), true).getFirst();
     }
 
-    // synchronized: 큰 사진 여러 장을 동시에 펼치면 메모리가 모자랄 수 있어, 서버 전체에서 한 장씩 처리함
-    private synchronized ItemImageFile process(MultipartFile upload, boolean asJpeg) {
-        if (upload.getSize() > MAX_UPLOAD_BYTES) {
+    private List<ItemImageFile> processInTurn(List<MultipartFile> uploads, boolean asJpeg) {
+        if (uploads.stream().anyMatch(upload -> upload.getSize() > MAX_UPLOAD_BYTES)) {
             throw new BusinessException(ErrorCode.ITEM_IMAGE_TOO_LARGE);
         }
 
+        waitForTurn();
+        try {
+            return uploads.stream().map(upload -> processNow(upload, asJpeg)).toList();
+        } finally {
+            turn.release();
+        }
+    }
+
+    // 차례가 너무 늦게 오면 화면이 끝없이 기다리지 않게 거절함
+    private void waitForTurn() {
+        try {
+            if (turn.tryAcquire(maxWait.toMillis(), TimeUnit.MILLISECONDS)) {
+                return;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        throw new BusinessException(ErrorCode.ITEM_IMAGE_BUSY);
+    }
+
+    private ItemImageFile processNow(MultipartFile upload, boolean asJpeg) {
         ItemImageFile file;
         try {
             file = rebuild(upload, asJpeg);
@@ -120,6 +161,9 @@ public class ItemImageProcessor {
                 // 3. 펼치기. 아주 큰 사진은 step 화소마다 하나씩만 읽어 메모리를 아낌
                 // 뒤가 조금 잘린 JPG는 브라우저처럼 남은 부분만 보여 주므로 통과함
                 int step = Math.max(1, Math.max(width, height) / MAX_SIDE);
+                if (type == ItemImageType.PNG && Math.max(width, height) > MAX_SIDE && usesTwoBytesPerColor(reader)) {
+                    step++; // 메모리를 두 배로 쓰는 PNG는 조금 작아지더라도 더 성기게 읽음
+                }
                 ImageReadParam param = reader.getDefaultReadParam();
                 param.setSourceSubsampling(step, step, 0, 0);
                 BufferedImage image = fixGrayWithAlpha(reader.read(0, param));
@@ -132,6 +176,11 @@ public class ItemImageProcessor {
                 reader.dispose();
             }
         }
+    }
+
+    // 색 하나를 1바이트가 아니라 2바이트(16비트)로 담은 PNG
+    private boolean usesTwoBytesPerColor(ImageReader reader) throws IOException {
+        return reader.getRawImageType(0).getSampleModel().getSampleSize(0) > 8;
     }
 
     // 보통 JPG는 위에서부터 조금씩 펼치지만, 그림을 여러 번에 나눠 담은 JPG(progressive 등)는 전체를 메모리에 올려야 펼칠 수 있음

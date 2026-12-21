@@ -234,6 +234,18 @@ class ItemImageProcessorTest {
     }
 
     @Test
+    void large16BitPngIsReadSparsely() {
+        // 색 하나를 2바이트로 담은 PNG. 메모리를 아끼려고 절반만 읽어 긴 변이 2,000보다 조금 작아질 수 있음
+        ComponentColorModel model = new ComponentColorModel(ColorSpace.getInstance(ColorSpace.CS_sRGB),
+                true, false, Transparency.TRANSLUCENT, DataBuffer.TYPE_USHORT);
+        BufferedImage image = new BufferedImage(model, model.createCompatibleWritableRaster(3_000, 200), false, null);
+        assertEquals(1_500, saved(TestImages.write(image, "png")).getWidth());
+
+        BufferedImage small = new BufferedImage(model, model.createCompatibleWritableRaster(2_000, 200), false, null);
+        assertEquals(2_000, saved(TestImages.write(small, "png")).getWidth());
+    }
+
+    @Test
     void textInPngIsRemoved() {
         // PNG 첫 구역(33바이트) 뒤에 글자 구역(tEXt)을 끼워 넣음: [길이][이름][내용][검사값]
         byte[] png = TestImages.png();

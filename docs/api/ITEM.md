@@ -157,6 +157,7 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 - 긴 변이 2,000화소를 넘으면 2,000화소로 줄입니다. 형식(JPG·PNG)과 PNG의 투명한 부분은 유지합니다.
 - 새로 만든 파일은 5MB(5,242,880바이트)까지 저장합니다. 올릴 때의 20MB와 다른 제한입니다. JPG는 줄이면 1MB 안팎이라 걸리지 않지만, PNG로 저장한 사진은 줄여도 5MB를 넘어 `ITEM_IMAGE_NOT_STORABLE`로 거절될 수 있으니 JPG로 올립니다.
 - JPG는 다시 압축하므로 화질이 조금 낮아집니다.
+- 메모리를 지키려고 서버 전체에서 한 장씩 처리합니다. 요청마다 차례를 한 번 기다리고, 30초 안에 오지 않으면 `ITEM_IMAGE_BUSY`로 거절합니다.
 
 ### 서버 설정
 
@@ -196,5 +197,6 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 | 409 | `ITEM_IMAGE_LIMIT_EXCEEDED` | 사진이 5장을 넘게 됨 |
 | 413 | `ITEM_IMAGE_TOO_LARGE` | 올린 사진 한 장이 20MB를 넘거나 요청 전체가 91MB(사진 90MB + 부가 정보)를 넘음 |
 | 413 | `ITEM_IMAGE_NOT_STORABLE` | 새로 만든 저장 파일이 5MB를 넘음(주로 PNG), 또는 1,250만 화소를 넘는 progressive 등의 JPG |
+| 503 | `ITEM_IMAGE_BUSY` | 사진을 올리는 사람이 많아 30초 안에 차례가 오지 않음 |
 | 502 | `AI_REQUEST_FAILED` | AI 호출 실패·시간 초과, 또는 알아볼 수 없는 답 |
 | 503 | `AI_NOT_CONFIGURED` | 서버에 AI 키가 없음 |

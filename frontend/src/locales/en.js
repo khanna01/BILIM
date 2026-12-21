@@ -573,6 +573,7 @@ export default {
     ITEM_IMAGE_TOO_LARGE: 'Each photo can be up to 20 MB, and up to 90 MB in total at a time.',
     ITEM_IMAGE_NOT_STORABLE:
       'This photo is too large to save. Please convert it to JPG or resize it to 2,000 pixels or less on each side.',
+    ITEM_IMAGE_BUSY: 'Many people are uploading photos right now. Please try again in a moment.',
     ITEM_IMAGE_LIMIT_EXCEEDED: 'Each item can have up to 5 photos.',
     ITEM_IMAGE_NOT_FOUND: 'Photo not found.',
     AI_NOT_CONFIGURED: 'The AI feature is not set up yet. Please fill in the details yourself.',
