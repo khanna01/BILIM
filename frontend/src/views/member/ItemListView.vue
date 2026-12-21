@@ -375,7 +375,7 @@ li:hover h2 {
     flex-flow: row nowrap;
     gap: 8px;
     margin-inline: -16px;
-    padding: 2px 44px 2px 16px;
+    padding: 4px 44px 4px 16px;
     overflow-x: auto;
     mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
     scrollbar-width: none;

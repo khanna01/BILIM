@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import ItemPicture from './ItemPicture.vue'
 
 // 물품 상세의 사진. 여러 장이면 휴대폰은 옆으로 밀고, 컴퓨터는 화살표를 눌러 넘긴다.
@@ -12,15 +12,25 @@ const photos = computed(() => (props.item.images?.length ? props.item.images.map
 const total = computed(() => photos.value.length)
 
 const track = useTemplateRef('track')
-const current = ref(0)
+const current = ref(0) // 지금 보이는 사진
+let target = 0 // 화살표로 가려는 사진. 넘어가는 도중에 또 눌러도 거기서부터 센다
+let settleTimer = null
 
 function onScroll() {
-  current.value = Math.round(track.value.scrollLeft / track.value.clientWidth)
+  const { scrollLeft, clientWidth } = track.value
+  if (!clientWidth) return
+  // 아이폰은 끝에서 더 밀면 범위를 잠깐 벗어난다
+  current.value = Math.min(Math.max(Math.round(scrollLeft / clientWidth), 0), total.value - 1)
+  clearTimeout(settleTimer)
+  settleTimer = setTimeout(() => {
+    target = current.value
+  }, 150)
 }
+onBeforeUnmount(() => clearTimeout(settleTimer))
 
 function move(step) {
-  const next = (current.value + step + total.value) % total.value // 마지막 다음은 첫 장
-  track.value.scrollTo({ left: next * track.value.clientWidth })
+  target = (target + step + total.value) % total.value // 마지막 다음은 첫 장
+  track.value.scrollTo({ left: target * track.value.clientWidth })
 }
 </script>
 
@@ -53,7 +63,7 @@ function move(step) {
       >
         ›
       </button>
-      <span class="count" aria-hidden="true">{{ current + 1 }} / {{ total }}</span>
+      <span class="count" aria-live="polite">{{ current + 1 }} / {{ total }}</span>
     </template>
   </div>
 </template>
@@ -88,6 +98,7 @@ button {
   border: 0;
   border-radius: 50%;
   background: rgb(255 255 255 / 90%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
   color: #201b25;
   font-size: 22px;
   line-height: 1;
@@ -125,7 +136,10 @@ button {
     min-height: 0;
     aspect-ratio: 4 / 3;
   }
+}
 
+/* 손가락으로 미는 기기에는 화살표가 필요 없다 */
+@media (hover: none) and (pointer: coarse) {
   button {
     display: none;
   }
