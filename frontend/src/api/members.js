@@ -11,6 +11,13 @@ export async function fetchMe() {
   return data
 }
 
+// 방금 받아 아직 저장하지 않은 토큰의 회원 이메일
+export async function fetchEmail(accessToken) {
+  const headers = { Authorization: `Bearer ${accessToken}` }
+  const { data } = await publicHttp.get('/members/me', { headers })
+  return data.email
+}
+
 // 이름만 바꿀 수 있다. 응답은 fetchMe와 같다.
 export async function updateMyName(name) {
   const { data } = await http.patch('/members/me', { name })

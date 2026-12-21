@@ -66,6 +66,9 @@
 |---|---|---|
 | 400 | `INVALID_INPUT` | 필수값 누락, 길이나 형식 오류 |
 | 400 | `PASSWORD_MISMATCH` | 현재 비밀번호 불일치. 로그인은 유지되므로 토큰을 지우거나 갱신하지 않습니다. |
+| 400 | `GOOGLE_ACCOUNT_MISMATCH` | 가입할 때 쓴 구글 계정이 아닙니다. 탈퇴 창에서 다시 고르게 합니다. |
+| 401 | `INVALID_GOOGLE_TOKEN` | 구글 토큰이 틀렸거나 만료됐습니다. 빌림의 로그인은 유지되므로 토큰을 지우거나 갱신하지 않습니다. |
+| 502·503 | `GOOGLE_UNAVAILABLE`·`GOOGLE_NOT_CONFIGURED` | 구글에 연결하지 못했거나 서버에 앱 ID가 없습니다. |
 | 401 | [인증 오류](AUTH.md#7-오류-처리) | 토큰 누락·만료, 폐기된 세션, 탈퇴 회원 |
 | 403 | `FORBIDDEN` | 관리자 계정의 탈퇴 |
 | 409 | `UNRETURNED_RENTAL_EXISTS` | 반납이 끝나지 않은 대여가 있음 |

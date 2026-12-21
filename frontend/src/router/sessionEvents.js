@@ -23,8 +23,7 @@ export function connectSessionEvents(router) {
     const tokens = loadTokens()
     if (!tokens && auth.isLoggedIn) {
       goToLogin()
-    } else if (tokens?.email && auth.isLoggedIn && tokens.email !== auth.user.email) {
-      // 구글 로그인은 내 정보를 받은 뒤 이메일을 채우므로 그 전에는 비어 있다.
+    } else if (tokens && auth.isLoggedIn && tokens.email !== auth.user.email) {
       window.location.reload()
     }
   })

@@ -9,8 +9,9 @@ export function loadGoogleIdentity() {
     const script = document.createElement('script')
     script.src = SCRIPT_URL
     script.async = true
-    script.onload = () => resolve(window.google.accounts.id)
-    script.onerror = () => {
+    script.onload = () => (window.google?.accounts?.id ? resolve(window.google.accounts.id) : fail())
+    script.onerror = fail
+    function fail() {
       script.remove()
       loading = null // 다음에 다시 시도할 수 있게 한다
       reject(new Error('구글 스크립트를 불러오지 못함'))
