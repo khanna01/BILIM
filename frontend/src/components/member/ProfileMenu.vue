@@ -21,9 +21,9 @@ function close() {
   button.value.focus()
 }
 
-// 메뉴 밖을 누르거나 Tab으로 벗어나면 닫는다.
+// 메뉴 밖을 누르거나 Tab으로 벗어나면 닫는다. 로그아웃 직후에는 root가 없을 수 있다.
 function closeIfOutside(target) {
-  if (target && !root.value.contains(target)) open.value = false
+  if (target && !root.value?.contains(target)) open.value = false
 }
 const onPointerDown = (event) => closeIfOutside(event.target)
 
