@@ -11,7 +11,20 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
 
   async function login({ email, password }) {
-    const tokens = await authApi.login({ email, password })
+    await signIn(await authApi.login({ email, password }), email)
+  }
+
+  async function loginWithGoogle(credential) {
+    // 가입한 이메일은 내 정보를 받아야 알 수 있어 그 뒤에 채운다.
+    await signIn(await authApi.loginWithGoogle(credential), '')
+    const tokens = loadTokens()
+    if (tokens && user.value) {
+      saveTokens({ ...tokens, email: user.value.email })
+    }
+  }
+
+  // 받은 토큰을 저장하고 내 정보를 조회한다. 조회하지 못하면 로그인하지 않은 것으로 되돌린다.
+  async function signIn(tokens, email) {
     saveTokens({ ...tokens, email })
     try {
       await loadUser()
@@ -56,5 +69,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, isLoggedIn, isAdmin, login, restore, loadUser, logout, clear }
+  return { user, isLoggedIn, isAdmin, login, loginWithGoogle, restore, loadUser, logout, clear }
 })

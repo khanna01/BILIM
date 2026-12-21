@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/errors'
+import GoogleButton from '@/components/auth/GoogleButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
@@ -18,11 +19,16 @@ const form = reactive({ email: '', password: '' })
 const errorMessage = ref('')
 const submitting = ref(false)
 
-async function submit() {
+function submit() {
+  return signIn(() => auth.login({ email: form.email.trim().toLowerCase(), password: form.password }))
+}
+
+async function signIn(login) {
+  if (submitting.value) return
   errorMessage.value = ''
   submitting.value = true
   try {
-    await auth.login({ email: form.email.trim().toLowerCase(), password: form.password })
+    await login()
     router.replace(safeRedirect(route.query.redirect) ?? homeOf(auth))
   } catch (error) {
     errorMessage.value = toApiError(error).message
@@ -76,6 +82,7 @@ async function submit() {
           {{ $t('login.submit') }}
         </BaseButton>
         <BaseButton :to="{ name: 'signup' }" block>{{ $t('login.toSignup') }}</BaseButton>
+        <GoogleButton @credential="(credential) => signIn(() => auth.loginWithGoogle(credential))" />
       </div>
     </form>
   </AuthLayout>

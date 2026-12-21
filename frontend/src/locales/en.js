@@ -244,6 +244,7 @@ export default {
     role: 'Role',
     roleAdmin: 'Admin',
     roleMember: 'Member',
+    loginMethod: 'Login method',
     suspended:
       'Your account is suspended, so you cannot borrow items. You can still browse items and request returns.',
     overdue:
@@ -274,6 +275,7 @@ export default {
     irreversible: 'This cannot be undone, and you cannot sign up again with the same email.',
     historyKept: 'Your loan and return history will be kept.',
     rentalBlocks: 'You cannot close your account until an admin has confirmed all your returns.',
+    confirmWithGoogle: 'Choose the Google account you signed up with. Your account is closed right away.',
     submit: 'Close account',
     adminForbidden: 'Admin accounts cannot be closed.',
     noResponse:
@@ -586,6 +588,12 @@ export default {
     INVALID_RESET_TOKEN: 'This link has expired or was already used. Please request a new one.',
     PASSWORD_RESET_CLOSED: 'Reset emails cannot be sent right now. Please try again later.',
     MAIL_NOT_CONFIGURED: 'Password reset is not available yet. Please contact an admin.',
+    INVALID_GOOGLE_TOKEN: 'We could not verify your Google account. Please try again.',
+    EMAIL_ALREADY_REGISTERED: 'An account with this email already exists. Log in with your email and password.',
+    WITHDRAWN_ACCOUNT: 'This account has been closed. You cannot sign up again with the same email.',
+    GOOGLE_ACCOUNT_MISMATCH: 'Choose the Google account you signed up with.',
+    GOOGLE_UNAVAILABLE: 'Cannot reach Google. Please try again in a moment.',
+    GOOGLE_NOT_CONFIGURED: 'Google login is not available yet.',
     INVALID_ITEM_STATUS: 'An item cannot be added with this status.',
     DUPLICATE_MANAGEMENT_CODE: 'This item code is already in use.',
     ITEM_NOT_FOUND: 'Item not found.',
