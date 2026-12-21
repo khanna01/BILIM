@@ -69,6 +69,7 @@ function move(step) {
   inset: 0;
   display: flex;
   overflow-x: auto;
+  overscroll-behavior-x: contain; /* 끝까지 밀어도 이전 페이지로 가지 않게 */
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }

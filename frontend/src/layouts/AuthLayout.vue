@@ -13,7 +13,8 @@ defineProps({
     <section class="intro">
       <p class="brand">{{ $t('app.name') }}</p>
       <p class="slogan">
-        {{ $t('auth.slogan1') }} <br />{{ $t('auth.slogan2') }} <br />{{ $t('auth.slogan3') }}
+        <span>{{ $t('auth.slogan1') }}</span> <span>{{ $t('auth.slogan2') }}</span>
+        <span>{{ $t('auth.slogan3') }}</span>
       </p>
       <p class="description">{{ $t('auth.intro') }}</p>
     </section>
@@ -57,6 +58,10 @@ defineProps({
   font-weight: 700;
   line-height: 1.26;
   letter-spacing: -0.035em;
+}
+
+.slogan span {
+  display: block;
 }
 
 .description {
@@ -110,7 +115,11 @@ h1 {
     line-height: 1.3;
   }
 
-  .slogan br,
+  /* 이어 쓰되 줄은 문구 사이에서만 바꾼다 */
+  .slogan span {
+    display: inline-block;
+  }
+
   .description {
     display: none;
   }

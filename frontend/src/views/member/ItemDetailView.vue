@@ -164,7 +164,7 @@ h1 {
   border-radius: 8px;
 }
 
-.rental :deep(.button.block) {
+.rental :deep(.button.block:not(.apply)) {
   min-height: 54px;
 }
 
