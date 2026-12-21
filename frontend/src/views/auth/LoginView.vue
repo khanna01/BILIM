@@ -69,6 +69,7 @@ async function submit() {
           required
         />
       </FormField>
+      <RouterLink class="forgot" :to="{ name: 'forgot-password' }">{{ $t('login.forgotPassword') }}</RouterLink>
 
       <div class="buttons">
         <BaseButton type="submit" variant="primary" block :loading="submitting">
@@ -83,6 +84,11 @@ async function submit() {
 <style scoped>
 form {
   margin-top: 24px;
+}
+
+.forgot {
+  color: var(--color-primary);
+  font-size: 14px;
 }
 
 .buttons {

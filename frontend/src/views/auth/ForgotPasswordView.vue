@@ -1,0 +1,72 @@
+<script setup>
+import { ref } from 'vue'
+import { requestPasswordReset } from '@/api/auth'
+import { toApiError } from '@/api/errors'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FormField from '@/components/common/FormField.vue'
+import NoticeBox from '@/components/common/NoticeBox.vue'
+import AuthLayout from '@/layouts/AuthLayout.vue'
+
+// 비밀번호 찾기 1단계: 재설정 링크를 받을 이메일을 입력한다.
+const email = ref('')
+const requested = ref(false)
+const errorMessage = ref('')
+const submitting = ref(false)
+
+async function submit() {
+  requested.value = false
+  errorMessage.value = ''
+  submitting.value = true
+  try {
+    await requestPasswordReset(email.value.trim())
+    requested.value = true
+  } catch (error) {
+    errorMessage.value = toApiError(error).message
+  } finally {
+    submitting.value = false
+  }
+}
+</script>
+
+<template>
+  <AuthLayout :title="$t('forgotPassword.title')" :description="$t('forgotPassword.description')">
+    <form class="stack" @submit.prevent="submit">
+      <!-- 서버는 가입 여부를 알려 주지 않으므로 안내도 「가입된 이메일이라면」으로 한다 -->
+      <div role="status">
+        <NoticeBox v-if="requested">{{ $t('forgotPassword.requested') }}</NoticeBox>
+      </div>
+      <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
+
+      <FormField v-slot="field" :label="$t('auth.email')">
+        <input
+          v-model="email"
+          v-bind="field"
+          class="input"
+          type="email"
+          :placeholder="$t('auth.emailPlaceholder')"
+          autocomplete="username"
+          maxlength="254"
+          required
+        />
+      </FormField>
+
+      <div class="buttons">
+        <BaseButton type="submit" variant="primary" block :loading="submitting">
+          {{ $t('forgotPassword.submit') }}
+        </BaseButton>
+        <BaseButton :to="{ name: 'login' }" block>{{ $t('forgotPassword.toLogin') }}</BaseButton>
+      </div>
+    </form>
+  </AuthLayout>
+</template>
+
+<style scoped>
+form {
+  margin-top: 24px;
+}
+
+.buttons {
+  display: grid;
+  gap: 14px;
+}
+</style>

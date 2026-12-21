@@ -34,6 +34,8 @@ export default {
   page: {
     login: '登录',
     signup: '注册',
+    forgotPassword: '找回密码',
+    resetPassword: '设置新密码',
     serverError: '连接错误',
     notFound: '页面不存在',
     items: '物品列表',
@@ -114,6 +116,7 @@ export default {
     description: '请使用用户账号或管理员账号登录。',
     submit: '登录',
     toSignup: '还没有账号？注册',
+    forgotPassword: '忘记密码？',
     expired: '登录已过期，请重新登录。',
     joined: '注册成功，请登录。',
     passwordChanged: '密码已修改，请使用新密码登录。',
@@ -125,6 +128,21 @@ export default {
     description: '注册账号即可借用物品。',
     submit: '注册',
     toLogin: '已有账号？登录',
+  },
+  forgotPassword: {
+    title: '找回密码',
+    description: '输入注册时使用的邮箱，我们会发送用于重设密码的链接。',
+    submit: '发送重设邮件',
+    toLogin: '返回登录',
+    requested: '如果该邮箱已注册，我们已发送重设链接。请在30分钟内打开邮件中的链接。如果没有收到，请检查垃圾邮件，并在1分钟后重试。',
+  },
+  resetPassword: {
+    title: '设置新密码',
+    description: '保存后，所有设备都会退出登录。',
+    submit: '保存新密码',
+    again: '重新获取重设邮件',
+    noToken: '链接无效。请重新打开邮件中的链接，或重新获取重设邮件。',
+    noResponse: '未收到服务器响应。密码可能已经修改，请尝试使用新密码登录。',
   },
 
   category: {
@@ -543,6 +561,9 @@ export default {
     INVALID_SESSION: '登录信息无效，请重新登录。',
     UNAUTHORIZED: '请先登录。',
     FORBIDDEN: '您没有执行此操作的权限。',
+    INVALID_RESET_TOKEN: '链接已过期或已被使用，请重新获取重设邮件。',
+    PASSWORD_RESET_CLOSED: '目前无法发送重设邮件，请稍后重试。',
+    MAIL_NOT_CONFIGURED: '找回密码功能正在准备中，请联系管理员。',
     INVALID_ITEM_STATUS: '不能以该状态登记物品。',
     DUPLICATE_MANAGEMENT_CODE: '该物品编号已被使用。',
     ITEM_NOT_FOUND: '找不到该物品。',

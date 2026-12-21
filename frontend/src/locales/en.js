@@ -34,6 +34,8 @@ export default {
   page: {
     login: 'Log in',
     signup: 'Sign up',
+    forgotPassword: 'Forgot password',
+    resetPassword: 'Set a new password',
     serverError: 'Connection error',
     notFound: 'Page not found',
     items: 'Items',
@@ -114,6 +116,7 @@ export default {
     description: 'Log in with your member or admin account.',
     submit: 'Log in',
     toSignup: 'No account yet? Sign up',
+    forgotPassword: 'Forgot your password?',
     expired: 'Your session has expired. Please log in again.',
     joined: 'Your account is ready. Please log in.',
     passwordChanged: 'Your password was changed. Log in with your new password.',
@@ -125,6 +128,25 @@ export default {
     description: 'Create a member account to borrow items.',
     submit: 'Sign up',
     toLogin: 'Already have an account? Log in',
+  },
+  forgotPassword: {
+    title: 'Forgot your password?',
+    description:
+      'Enter the email you signed up with and we will send you a link to set a new password.',
+    submit: 'Send reset link',
+    toLogin: 'Back to log in',
+    requested:
+      'If this email is registered, we have sent a reset link. Open it within 30 minutes. If it does not arrive, check your spam folder and try again after a minute.',
+  },
+  resetPassword: {
+    title: 'Set a new password',
+    description: 'Saving logs you out on every device.',
+    submit: 'Save new password',
+    again: 'Request a new link',
+    noToken:
+      'This link is not valid. Open the link in the email again or request a new one.',
+    noResponse:
+      'The server did not respond. Your password may already have been changed, so try logging in with the new one.',
   },
 
   category: {
@@ -561,6 +583,9 @@ export default {
     INVALID_SESSION: 'Your session is not valid. Please log in again.',
     UNAUTHORIZED: 'Please log in first.',
     FORBIDDEN: 'You do not have permission to do this.',
+    INVALID_RESET_TOKEN: 'This link has expired or was already used. Please request a new one.',
+    PASSWORD_RESET_CLOSED: 'Reset emails cannot be sent right now. Please try again later.',
+    MAIL_NOT_CONFIGURED: 'Password reset is not available yet. Please contact an admin.',
     INVALID_ITEM_STATUS: 'An item cannot be added with this status.',
     DUPLICATE_MANAGEMENT_CODE: 'This item code is already in use.',
     ITEM_NOT_FOUND: 'Item not found.',

@@ -34,6 +34,8 @@ export default {
   page: {
     login: 'ログイン',
     signup: '会員登録',
+    forgotPassword: 'パスワードの再設定',
+    resetPassword: '新しいパスワードの設定',
     serverError: '接続エラー',
     notFound: 'ページが見つかりません',
     items: '備品一覧',
@@ -114,6 +116,7 @@ export default {
     description: '会員または管理者のアカウントでログインしてください。',
     submit: 'ログイン',
     toSignup: 'アカウントをお持ちでない方は会員登録',
+    forgotPassword: 'パスワードをお忘れですか？',
     expired: 'ログインの有効期限が切れました。もう一度ログインしてください。',
     joined: '会員登録が完了しました。ログインしてください。',
     passwordChanged: 'パスワードを変更しました。新しいパスワードでログインしてください。',
@@ -125,6 +128,22 @@ export default {
     description: '会員アカウントを作成して備品を利用しましょう。',
     submit: '会員登録',
     toLogin: '登録済みの方はログイン',
+  },
+  forgotPassword: {
+    title: 'パスワードをお忘れですか？',
+    description: '登録したメールアドレスを入力すると、パスワードを再設定するリンクをお送りします。',
+    submit: '再設定メールを受け取る',
+    toLogin: 'ログインに戻る',
+    requested:
+      '登録済みのメールアドレスであれば、再設定リンクをお送りしました。30分以内にメールのリンクを開いてください。届かない場合は迷惑メールを確認し、1分後にもう一度お試しください。',
+  },
+  resetPassword: {
+    title: '新しいパスワードの設定',
+    description: '保存すると、すべての端末からログアウトされます。',
+    submit: '新しいパスワードを保存',
+    again: '再設定メールをもう一度受け取る',
+    noToken: 'リンクが正しくありません。メールのリンクをもう一度開くか、再設定メールをもう一度受け取ってください。',
+    noResponse: 'サーバーから応答がありませんでした。すでに変更されている可能性があるため、新しいパスワードでログインしてみてください。',
   },
 
   category: {
@@ -552,6 +571,9 @@ export default {
     INVALID_SESSION: 'ログイン情報が無効です。もう一度ログインしてください。',
     UNAUTHORIZED: 'ログインが必要です。',
     FORBIDDEN: 'この操作を行う権限がありません。',
+    INVALID_RESET_TOKEN: 'リンクの有効期限が切れているか、すでに使用されています。再設定メールをもう一度リクエストしてください。',
+    PASSWORD_RESET_CLOSED: '現在、再設定メールを送信できません。後でもう一度お試しください。',
+    MAIL_NOT_CONFIGURED: 'パスワードの再設定は準備中です。管理者にお問い合わせください。',
     INVALID_ITEM_STATUS: 'この状態では備品を登録できません。',
     DUPLICATE_MANAGEMENT_CODE: 'この管理番号はすでに登録されています。',
     ITEM_NOT_FOUND: '備品が見つかりません。',

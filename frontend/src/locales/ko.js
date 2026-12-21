@@ -38,6 +38,8 @@ export default {
   page: {
     login: '로그인',
     signup: '회원가입',
+    forgotPassword: '비밀번호 찾기',
+    resetPassword: '새 비밀번호 정하기',
     serverError: '연결 오류',
     notFound: '페이지를 찾을 수 없음',
     items: '물품 목록',
@@ -119,6 +121,7 @@ export default {
     description: '회원 또는 관리자 계정으로 로그인하세요.',
     submit: '로그인',
     toSignup: '계정이 없나요? 회원가입',
+    forgotPassword: '비밀번호를 잊으셨나요?',
     expired: '로그인이 만료되었습니다. 다시 로그인해 주세요.',
     joined: '가입이 완료되었습니다. 로그인해 주세요.',
     passwordChanged: '비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.',
@@ -130,6 +133,22 @@ export default {
     description: '회원 계정을 만들어 물품을 이용하세요.',
     submit: '회원가입',
     toLogin: '이미 가입했나요? 로그인',
+  },
+  forgotPassword: {
+    title: '비밀번호 찾기',
+    description: '가입한 이메일을 입력하면 비밀번호를 다시 정하는 링크를 보내 드립니다.',
+    submit: '재설정 메일 받기',
+    toLogin: '로그인으로 돌아가기',
+    requested:
+      '가입된 이메일이라면 재설정 링크를 보냈습니다. 30분 안에 메일의 링크를 눌러 주세요. 메일이 오지 않으면 스팸함을 확인하고, 1분 뒤에 다시 요청해 주세요.',
+  },
+  resetPassword: {
+    title: '새 비밀번호 정하기',
+    description: '저장하면 모든 기기에서 로그아웃됩니다.',
+    submit: '새 비밀번호 저장',
+    again: '재설정 메일 다시 받기',
+    noToken: '링크가 올바르지 않습니다. 메일에 있는 링크를 다시 열거나 재설정 메일을 다시 받아 주세요.',
+    noResponse: '서버의 응답을 받지 못했습니다. 이미 변경됐을 수 있으니 새 비밀번호로 로그인해 보세요.',
   },
 
   // 물품 분류 이름. 서버에 저장하는 값은 한국어이다(src/constants/categories.js).
@@ -559,6 +578,9 @@ export default {
     INVALID_SESSION: '유효하지 않은 로그인 세션입니다.',
     UNAUTHORIZED: '인증이 필요합니다.',
     FORBIDDEN: '접근 권한이 없습니다.',
+    INVALID_RESET_TOKEN: '링크가 만료됐거나 이미 사용됐습니다. 재설정 메일을 다시 요청해 주세요.',
+    PASSWORD_RESET_CLOSED: '지금은 재설정 메일을 보낼 수 없습니다. 나중에 다시 시도해 주세요.',
+    MAIL_NOT_CONFIGURED: '비밀번호 찾기를 준비하고 있습니다. 관리자에게 문의해 주세요.',
     INVALID_ITEM_STATUS: '등록할 수 없는 물품 상태입니다.',
     DUPLICATE_MANAGEMENT_CODE: '이미 등록된 관리번호입니다.',
     ITEM_NOT_FOUND: '물품을 찾을 수 없습니다.',
