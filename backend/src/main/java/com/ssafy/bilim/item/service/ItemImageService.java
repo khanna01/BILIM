@@ -7,7 +7,6 @@ import com.ssafy.bilim.item.dto.ItemImageResponse;
 import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -24,9 +23,6 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 @RequiredArgsConstructor
 public class ItemImageService {
-
-    // 서버가 만드는 파일 이름 형식 (UUID + 확장자)
-    private static final Pattern STORAGE_KEY = Pattern.compile("[0-9a-f-]{36}\\.(jpg|png)");
 
     private final ItemImageProcessor processor;
     private final ItemImageStorage storage;
@@ -91,7 +87,7 @@ public class ItemImageService {
     // 사진 파일 조회 (DB에 등록된 이름일 때만 파일을 엶)
     public ImageContent getContent(String storageKey) {
         // 로그인 없이 열리는 경로라, 형식이 다른 이름은 DB를 조회하지 않고 거절
-        ItemImage image = STORAGE_KEY.matcher(storageKey).matches()
+        ItemImage image = ItemImageStorage.isStorageKey(storageKey)
                 ? itemImageMapper.findByStorageKey(storageKey)
                 : null;
         if (image == null) {

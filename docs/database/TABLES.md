@@ -10,6 +10,7 @@ MySQL 8.4 목표, 모든 DATETIME(6)은 UTC. PK/FK/UNIQUE/CHECK 및 기본값은
 | email | `VARCHAR(254) NOT NULL` | 로그인 이메일; trim 및 소문자 정규화 후 저장 |
 | password_hash | `VARCHAR(255) NULL` | 단방향 비밀번호 해시; 소셜 전용 계정은 NULL |
 | name | `VARCHAR(100) NOT NULL` | 회원 이름 |
+| profile_image_key | `VARCHAR(512) CHARACTER SET ascii COLLATE ascii_bin NULL` | 프로필 사진의 저장소 객체 키; 사진이 없거나 탈퇴하면 NULL |
 | role | `VARCHAR(16) NOT NULL DEFAULT 'MEMBER'` | MEMBER / ADMIN |
 | status | `VARCHAR(16) NOT NULL DEFAULT 'ACTIVE'` | ACTIVE / SUSPENDED / WITHDRAWN |
 | withdrawn_at | `DATETIME(6) NULL` | 탈퇴 처리 시각 |
@@ -21,6 +22,7 @@ MySQL 8.4 목표, 모든 DATETIME(6)은 UTC. PK/FK/UNIQUE/CHECK 및 기본값은
 ```sql
 PRIMARY KEY (id)
 UNIQUE KEY uq_members_email (email)
+UNIQUE KEY uq_members_profile_image (profile_image_key)
 KEY ix_members_name (name)
 CONSTRAINT ck_members_role CHECK (role IN ('MEMBER','ADMIN'))
 CONSTRAINT ck_members_status CHECK (status IN ('ACTIVE','SUSPENDED','WITHDRAWN'))

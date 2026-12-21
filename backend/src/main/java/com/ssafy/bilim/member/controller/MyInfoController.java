@@ -8,21 +8,26 @@ import com.ssafy.bilim.member.dto.MyInfoResponse;
 import com.ssafy.bilim.member.dto.UpdateMyInfoRequest;
 import com.ssafy.bilim.member.dto.WithdrawRequest;
 import com.ssafy.bilim.member.service.MyInfoService;
+import com.ssafy.bilim.member.service.ProfileImageService;
 import com.ssafy.bilim.member.service.WithdrawalService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 // 대상 회원은 항상 액세스 토큰에서 가져온다. 요청으로 회원 ID를 받지 않는다.
 @RestController
@@ -31,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MyInfoController {
 
     private final MyInfoService myInfoService;
+    private final ProfileImageService profileImageService;
     private final WithdrawalService withdrawalService;
     private final GoogleTokenVerifier googleTokenVerifier;
 
@@ -47,6 +53,23 @@ public class MyInfoController {
             @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
             @Valid @RequestBody UpdateMyInfoRequest request) {
         return myInfoService.updateMyInfo(member.memberId(), request);
+    }
+
+    @Operation(summary = "프로필 사진 올리기·바꾸기", description = "5MB 이하의 JPG·PNG 한 장. 이미 있으면 새 사진으로 바뀝니다.")
+    @PutMapping(value = "/profile-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public MyInfoResponse saveProfileImage(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
+            @RequestPart("file") MultipartFile file) {
+        profileImageService.save(member.memberId(), file);
+        return myInfoService.getMyInfo(member.memberId());
+    }
+
+    @Operation(summary = "프로필 사진 지우기", description = "사진이 없어도 성공합니다.")
+    @DeleteMapping("/profile-image")
+    public MyInfoResponse deleteProfileImage(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member) {
+        profileImageService.delete(member.memberId());
+        return myInfoService.getMyInfo(member.memberId());
     }
 
     @Operation(summary = "비밀번호 변경", description = "성공하면 모든 기기의 로그인이 풀립니다. 새 비밀번호로 다시 로그인합니다.")

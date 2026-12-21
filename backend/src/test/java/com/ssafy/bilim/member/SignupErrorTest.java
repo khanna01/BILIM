@@ -54,6 +54,16 @@ class SignupErrorTest {
         }
 
         @Override
+        public int updateProfileImageKey(Long id, String profileImageKey) {
+            throw new AssertionError("회원가입 중 프로필 사진 변경이 호출되었습니다.");
+        }
+
+        @Override
+        public boolean existsByProfileImageKey(String profileImageKey) {
+            throw new AssertionError("회원가입 중 프로필 사진 조회가 호출되었습니다.");
+        }
+
+        @Override
         public Member findProfileById(Long id) {
             throw new AssertionError("회원가입 중 내 정보 조회가 호출되었습니다.");
         }

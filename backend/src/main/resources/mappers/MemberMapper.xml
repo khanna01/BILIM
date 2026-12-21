@@ -7,6 +7,7 @@
         <id column="id" property="id"/>
 
         <result column="password_hash" property="passwordHash"/>
+        <result column="profile_image_key" property="profileImageKey"/>
         <result column="withdrawn_at" property="withdrawnAt"/>
         <result column="created_at" property="createdAt"/>
         <result column="updated_at" property="updatedAt"/>
@@ -54,7 +55,7 @@
 
     <!-- 회원 잠금 조회-->
     <select id="findByIdForUpdate" resultMap="memberMap">
-        SELECT id, status, role
+        SELECT id, profile_image_key, status, role
         FROM members
         WHERE id = #{id}
         FOR UPDATE
@@ -62,7 +63,7 @@
 
     <!-- 내 정보 조회. 비밀번호 해시는 읽지 않는다 -->
     <select id="findProfileById" resultMap="memberMap">
-        SELECT id, email, name, role, status, created_at
+        SELECT id, email, name, profile_image_key, role, status, created_at
         FROM members
         WHERE id = #{id}
     </select>
@@ -89,6 +90,21 @@
         SET name = #{name}
         WHERE id = #{id}
     </update>
+
+    <!-- 프로필 사진 변경. 지울 때는 NULL -->
+    <update id="updateProfileImageKey">
+        UPDATE members
+        SET profile_image_key = #{profileImageKey}
+        WHERE id = #{id}
+    </update>
+
+    <select id="existsByProfileImageKey" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM members
+            WHERE profile_image_key = #{profileImageKey}
+        )
+    </select>
 
     <!-- 비밀번호 변경 -->
     <update id="updatePasswordHash">
