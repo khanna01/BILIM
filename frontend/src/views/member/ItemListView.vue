@@ -10,7 +10,6 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SearchBar from '@/components/common/SearchBar.vue'
 import ItemPicture from '@/components/item/ItemPicture.vue'
 import ItemStatusText from '@/components/item/ItemStatusText.vue'
-import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalSummary from '@/components/rental/RentalSummary.vue'
 import { useAsync } from '@/composables/useAsync'
 import { CATEGORIES, categoryLabel } from '@/constants/categories'
@@ -83,7 +82,6 @@ const emptyText = computed(() => {
       :title="$t('itemList.title')"
       :description="$t('itemList.description')"
     />
-    <ExampleDataNotice />
 
     <!-- 넓은 화면은 왼쪽 기둥과 물품, 좁은 화면은 위에서부터 차례로 놓는다 -->
     <div class="browse">

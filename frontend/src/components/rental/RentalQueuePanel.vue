@@ -1,6 +1,5 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { USES_EXAMPLE_RENTALS } from '@/api/rentals'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
@@ -113,9 +112,8 @@ const closed = computed(() => {
         </option>
       </select>
     </FormField>
-    <!-- 대여 상세가 아직 예시 데이터이면 다른 물품이 보이므로 연결된 뒤에만 보여 준다(#24) -->
     <BaseButton
-      v-if="phase === 'success' && !USES_EXAMPLE_RENTALS"
+      v-if="phase === 'success' && entry?.rentalId"
       block
       :to="{ name: 'rental-detail', params: { id: entry.rentalId } }"
     >

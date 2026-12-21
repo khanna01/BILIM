@@ -7,7 +7,6 @@ import InfoList from '@/components/common/InfoList.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import ItemGallery from '@/components/item/ItemGallery.vue'
 import ItemStatusText from '@/components/item/ItemStatusText.vue'
-import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalForm from '@/components/rental/RentalForm.vue'
 import RentalQueuePanel from '@/components/rental/RentalQueuePanel.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -33,8 +32,6 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
       {{ $t('common.backToList') }}
     </button>
     <RouterLink v-else class="back" :to="{ name: 'items' }">{{ $t('common.backToList') }}</RouterLink>
-    <!-- 시각 오픈 물품(availableFrom)의 신청은 실제 서버에 연결돼 있다 -->
-    <ExampleDataNotice v-if="item && !item.availableFrom" />
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <div v-if="item" class="overview" :class="{ timed: item.availableFrom }">

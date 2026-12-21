@@ -1,5 +1,6 @@
 import { syncServerClock } from '@/utils/serverClock'
 import { http } from './http'
+import { fetchRental } from './rentals'
 
 // 시각 오픈 물품의 선착순 신청(docs/api/RENTAL_QUEUE.md). 두 함수 모두 접수 하나를 돌려준다.
 //   { queueId, itemId, status: WAITING | SUCCEEDED | FAILED, resultCode, rentalId, waitingAhead,
@@ -35,8 +36,7 @@ export async function fetchMyQueueEntry(itemId) {
 }
 
 // 접수로 만들어진 대여가 이미 반납됐는지. 반납한 뒤에도 접수는 SUCCEEDED로 남아 대여 상세를 봐야 안다.
-// rentals.js의 fetchRental은 아직 예시 데이터라 여기서 직접 부른다(#24).
 export async function isRentalReturned(rentalId) {
-  const { data } = await http.get(`/rentals/${rentalId}`)
+  const data = await fetchRental(rentalId)
   return Boolean(data.returnedAt)
 }

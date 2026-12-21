@@ -148,22 +148,19 @@ npm run dev
 - `--color-primary`나 `--color-navy`를 배경으로 쓰면 글자는 `--color-on-accent`로 씁니다. 다크에서는 배경이 밝아져 흰 글자가 보이지 않습니다.
 - 고른 값은 `localStorage`의 `bilim.theme`에 저장합니다. `index.html`의 스크립트가 화면을 그리기 전에 읽어 `<html data-theme>`에 적습니다.
 
-## 대여 API 연결하기
+## 회원 대여 API
 
-대여·내 대여·대여 상세·반납 신청 화면은 **예시 데이터**로 움직입니다. 화면 위에 「예시 데이터」 안내가 보이는 동안은 서버에 아무것도 저장되지 않습니다. 배포한 화면(`npm run build`)에서는 「준비 중」 안내가 나오고 대여와 반납 신청 버튼이 눌리지 않습니다. 기록 없이 물품을 가져가는 일을 막기 위해서입니다.
+개발·배포 화면 모두 `src/api/rentals.js`에서 실제 API를 호출합니다. 테스트할 때는 로컬 개발 DB에 연결된 서버를 사용하세요.
 
-1. `src/api/rentals.js`에서 함수마다 `return example…` 줄을 바로 위 「연결」 주석의 코드로 바꿉니다. **다섯 함수를 한 PR에서 함께 바꿉니다.** 일부만 바꾸면 실제로 대여했는데 내 대여에는 예시 목록이 나옵니다.
-2. 같은 파일의 `USES_EXAMPLE_RENTALS`를 `false`로 하고 `src/examples/`를 지웁니다. 안내가 사라지고 배포한 화면에서도 버튼이 풀립니다.
-
-| 함수 | API | 상태 |
+| 함수 | API (/api/v1 기준) | 동작 |
 |---|---|---|
-| `createRental` | `POST /rentals` | 있음 |
-| `fetchRental` | `GET /rentals/{id}` | 있음 |
-| `requestReturn` | `POST /rentals/{id}/return-requests` | 있음 |
-| `fetchMyRentals` | 내 대여 목록 | 아직 없음(4.4). 필드 이름은 관리자 대여 목록과 같게 둠 |
-| `fetchMyRentalSummary` | 내 대여 건수 | 아직 없음(4.4) |
+| `createRental` | `POST /rentals` | 응답의 rentalId로 대여 상세 이동 |
+| `fetchMyRentals` | `GET /rentals` | progress, page, size로 현재 대여와 반납 완료 목록 조회 |
+| `fetchMyRentalSummary` | `GET /rentals/summary` | 미반납·신청 대기·현재 연체 건수 조회 |
+| `fetchRental` | `GET /rentals/{id}` | 서버의 대여 상태와 반납 이력 표시 |
+| `requestReturn` | `POST /rentals/{id}/return-requests` | 신청 후 현재 상세 또는 목록과 건수 다시 조회 |
 
-없는 API의 경로와 이름은 제안입니다. 응답 모양이 달라지면 화면 대신 `rentals.js`의 함수에서 맞춰 돌려주면 됩니다.
+반납 신청 후에는 관리자 확인 전까지 미반납 상태로 남습니다. 대기 중인 신청이 있으면 반납 신청 버튼을 숨깁니다.
 
 ## 지킬 것
 

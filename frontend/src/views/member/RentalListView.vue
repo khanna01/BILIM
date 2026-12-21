@@ -1,13 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { CAN_REQUEST_RENTAL, fetchMyRentals } from '@/api/rentals'
+import { fetchMyRentals } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import FilterChips from '@/components/common/FilterChips.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalBadges from '@/components/rental/RentalBadges.vue'
 import RentalSummary from '@/components/rental/RentalSummary.vue'
 import ReturnRequestModal from '@/components/rental/ReturnRequestModal.vue'
@@ -44,7 +43,6 @@ function onRequested() {
 <template>
   <div class="stack">
     <PageHeader :title="$t('page.rentals')" :description="$t('rental.description')" />
-    <ExampleDataNotice />
     <RentalSummary :key="summaryKey" />
 
     <FilterChips
@@ -90,7 +88,6 @@ function onRequested() {
             <BaseButton
               v-if="!rental.returnedAt && !rental.returnPending"
               variant="primary"
-              :disabled="!CAN_REQUEST_RENTAL"
               :aria-label="$t('rental.requestReturnOf', { name: rental.itemName })"
               @click="returning = rental"
             >

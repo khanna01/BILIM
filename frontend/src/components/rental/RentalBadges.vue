@@ -3,7 +3,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import { rentalBadges } from '@/utils/rental'
 
 defineProps({
-  rental: { type: Object, required: true }, // { returnedAt, returnPending, overdue }
+  rental: { type: Object, required: true }, // { returnedAt, returnPending, overdue, returnedLate }
 })
 </script>
 
