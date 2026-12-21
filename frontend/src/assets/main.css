@@ -21,10 +21,12 @@
   --color-surface: light-dark(#ffffff, #292433);
   --color-surface-soft: light-dark(#f5f0f8, #3d364a);
   --color-surface-raised: light-dark(#ffffff, #383145); /* 화면 위에 뜨는 모달과 메뉴 */
+  --color-raised-soft: light-dark(#f5f0f8, #4d445e); /* 모달과 메뉴 안의 옅은 바탕 */
   --color-raised-border: light-dark(#e3dee7, #958ba6);
   --color-panel-line: light-dark(transparent, #453d4f); /* 어두운 바탕에서 상자의 가장자리 */
   --color-table-head: light-dark(#f7f4f9, #332d3f);
   --color-chip: light-dark(#f5f0f8, #3d364a);
+  --color-sidebar: light-dark(#f5f0f8, #292433);
   --color-nav-active: light-dark(#f5f0f8, #3d2d4f);
   --color-backdrop: light-dark(rgb(32 27 37 / 55%), rgb(0 0 0 / 65%));
   --color-danger: light-dark(#b42318, #ff9a9e);
@@ -165,6 +167,13 @@ select.input {
     right 14px top 50%;
   background-repeat: no-repeat;
   background-size: 5px 5px;
+}
+
+/* 고대비 모드는 배경 그림을 지우므로 기기의 화살표를 쓴다 */
+@media (forced-colors: active) {
+  select.input {
+    appearance: auto;
+  }
 }
 
 textarea.input {

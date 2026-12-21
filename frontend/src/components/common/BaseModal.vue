@@ -68,6 +68,8 @@ function onClosed() {
 
 <style scoped>
 dialog {
+  --color-info-soft: var(--color-raised-soft);
+
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0;

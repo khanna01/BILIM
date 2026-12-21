@@ -106,7 +106,7 @@ nav {
   gap: 8px;
   padding: 24px 12px;
   border-right: 1px solid var(--color-border);
-  background: light-dark(var(--color-surface-soft), var(--color-surface));
+  background: var(--color-sidebar);
 }
 
 nav p {
