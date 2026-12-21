@@ -179,6 +179,8 @@ export default {
     managementCodeRequired: '请输入物品编号。',
     managementCodeCharacters: '物品编号只能包含英文字母、数字和符号，且不能有空格。',
     nameRequired: '请输入物品名称。',
+    descriptionUnchecked:
+      '请核对带有[확인]（待确认）的内容，如有误请修改，然后删除标记。',
     photoAlt: '{name}的照片',
     emptyPage: '本页没有物品。',
     emptyFiltered: '没有符合条件的物品。',
@@ -386,7 +388,7 @@ export default {
     photoHint: '第一张照片为主图。选择照片后，AI 可以生成名称、分类和说明的草稿。',
     draft: '用 AI 生成草稿',
     drafting: '正在查看第一张照片，可能需要30秒以上。',
-    draftFilled: 'AI 已在空白栏中填入草稿。内容可能有误，请确认并修改。',
+    draftFilled: 'AI 已在空白栏中填入草稿。内容可能有误，请确认并修改。如有[확인]（待确认）标记，请核对后删除。',
     draftNothing: '没有可填入的新内容，已保留您输入的内容。',
     draftFailed: '{error}您输入的内容仍然保留，可以手动填写后登记。',
     noResponse: '{error}物品可能已经登记，请先查看物品列表。',

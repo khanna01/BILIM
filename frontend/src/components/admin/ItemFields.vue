@@ -73,11 +73,17 @@ const categories = computed(() =>
         </option>
       </select>
     </FormField>
-    <FormField v-slot="field" class="wide" :label="$t('item.description')">
+    <FormField
+      v-slot="field"
+      class="wide"
+      :label="$t('item.description')"
+      :error="errors.description"
+    >
       <textarea
         v-model.trim="form.description"
         v-bind="field"
         class="input"
+        rows="8"
         maxlength="2000"
         :placeholder="$t('adminItem.descriptionPlaceholder')"
       ></textarea>

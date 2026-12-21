@@ -58,7 +58,8 @@ class ItemDraftTest {
         answer = """
                 ```json
                 {"name":" 소니 A7M4 ","categoryName":"촬영 장비",
-                 "condition":"눈에 보이는 흠집 없음","parts":"본체, 렌즈","appearance":"검은색 미러리스 카메라",
+                 "notes":"사진에서 보이는 하자 없음","parts":"본체 1, 렌즈 1","size":"약 131×96×80mm, 658g",
+                 "specs":"3300만 화소 / E마운트","model":"Sony A7 IV",
                  "managementCode":"HACK-1","status":"DISPOSED"}
                 ```
                 """;
@@ -67,7 +68,8 @@ class ItemDraftTest {
                 .andExpect(jsonPath("$.name").value("소니 A7M4"))
                 .andExpect(jsonPath("$.categoryName").value("촬영 장비"))
                 .andExpect(jsonPath("$.description").value(
-                        "색·모양: 검은색 미러리스 카메라\n구성품: 본체, 렌즈\n겉 상태: 눈에 보이는 흠집 없음"))
+                        "모델: Sony A7 IV\n사양: 3300만 화소 / E마운트 [확인]\n크기·무게: 약 131×96×80mm, 658g [확인]\n"
+                                + "구성품: 본체 1, 렌즈 1\n특이사항: 사진에서 보이는 하자 없음"))
                 .andExpect(jsonPath("$.managementCode").doesNotExist())
                 .andExpect(jsonPath("$.status").doesNotExist());
     }
@@ -87,7 +89,7 @@ class ItemDraftTest {
 
     @Test
     void unknownCategoryAndMissingValuesBecomeNull() throws Exception {
-        answer = "{\"name\":\"우산\",\"categoryName\":\"생활용품\",\"appearance\":null}";
+        answer = "{\"name\":\"우산\",\"categoryName\":\"생활용품\",\"model\":null}";
         draft(TestImages.jpeg())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("우산"))
@@ -96,47 +98,55 @@ class ItemDraftTest {
     }
 
     @Test
-    void unknownOrMalformedPartsAreLeftOut() throws Exception {
-        // 모르는 항목(null·빈 글자·빠짐)과 글자가 아닌 값은 줄째로 뺌
-        for (String others : new String[]{"\"parts\":null,\"condition\":\"  \"", "\"parts\":[\"본체\"],\"condition\":3",
-                "\"description\":\"약속하지 않은 자유 문장\""}) {
-            answer = "{\"name\":\"우산\",\"appearance\":\"남색 장우산\"," + others + "}";
+    void withoutModelSizeIsLeftOutAndSpecsNeedNoCheck() throws Exception {
+        // 모델을 모르면 사양은 사진에서 본 것이라 표시가 없고, 크기·무게는 어림짐작이라 버림
+        for (String model : new String[]{"\"model\":null,", "\"model\":\" \",", "\"model\":\"모델:\",", "\"model\":7,", ""}) {
+            answer = "{" + model + "\"specs\":\"HDMI A타입\",\"size\":\"약 2m, 100g\",\"notes\":\"피복 긁힘\"}";
             draft(TestImages.jpeg())
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.description").value("색·모양: 남색 장우산"));
+                    .andExpect(jsonPath("$.name").value(nullValue()))
+                    .andExpect(jsonPath("$.description").value("사양: HDMI A타입\n특이사항: 피복 긁힘"));
         }
+    }
 
-        // 가운데 항목만 빠져도 순서는 그대로
-        answer = "{\"condition\":\"손잡이에 긁힘\",\"appearance\":\"남색 장우산\"}";
+    @Test
+    void onlyRememberedPartsAreMarked() throws Exception {
+        answer = "{\"model\":\"모델: Sony A7 IV\",\"size\":\"크기·무게: 약 658g\",\"parts\":\"본체 1, 렌즈 1\"}";
         draft(TestImages.jpeg())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value(nullValue()))
-                .andExpect(jsonPath("$.description").value("색·모양: 남색 장우산\n겉 상태: 손잡이에 긁힘"));
+                .andExpect(jsonPath("$.description").value("모델: Sony A7 IV\n크기·무게: 약 658g [확인]\n구성품: 본체 1, 렌즈 1"));
+    }
 
-        // 첫 항목이 빠져도 빈 줄로 시작하지 않음
-        answer = "{\"parts\":\"우산, 커버\",\"condition\":\"손잡이에 긁힘\"}";
-        draft(TestImages.jpeg())
-                .andExpect(jsonPath("$.description").value("구성품: 우산, 커버\n겉 상태: 손잡이에 긁힘"));
+    @Test
+    void unknownOrMalformedPartsAreLeftOut() throws Exception {
+        // 모르는 항목(null·빈 글자·빠짐)과 글자가 아닌 값은 줄째로 뺌
+        for (String others : new String[]{"\"parts\":null,\"notes\":\"  \"", "\"parts\":[\"본체\"],\"notes\":3",
+                "\"description\":\"약속하지 않은 자유 문장\""}) {
+            answer = "{\"name\":\"우산\",\"specs\":\"장우산 / 자동 펼침\"," + others + "}";
+            draft(TestImages.jpeg())
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.description").value("사양: 장우산 / 자동 펼침"));
+        }
     }
 
     @Test
     void eachPartStaysOnOneLineWithOneLabel() throws Exception {
         // 항목 안의 줄바꿈은 빈칸으로 바꾸고, AI가 항목 이름까지 적으면 한 번만 남김
         answer = json.writeValueAsString(Map.of(
-                "appearance", "색·모양: 검은색\n\n 접이식 삼각대", "parts", "구성품 : 삼각대, 가방", "condition", "겉 상태:"));
+                "specs", "사양: 접이식\n\n / 4단", "parts", "구성품 : 삼각대 1, 가방 1", "notes", "특이사항:"));
         draft(TestImages.jpeg())
-                .andExpect(jsonPath("$.description").value("색·모양: 검은색 접이식 삼각대\n구성품: 삼각대, 가방"));
+                .andExpect(jsonPath("$.description").value("사양: 접이식 / 4단\n구성품: 삼각대 1, 가방 1"));
     }
 
     @Test
     void longValuesAreCut() throws Exception {
-        answer = json.writeValueAsString(Map.of("name", "가".repeat(300),
-                "appearance", "나".repeat(3000), "parts", "다".repeat(3000), "condition", "라".repeat(3000)));
-        // 앞 항목이 길어도 뒤 항목이 사라지지 않음
+        answer = json.writeValueAsString(Map.of("name", "가".repeat(300), "model", "나".repeat(3000),
+                "specs", "다".repeat(3000), "size", "라".repeat(3000), "parts", "마".repeat(3000), "notes", "바".repeat(3000)));
+        // 앞 항목이 길어도 뒤 항목과 확인 표시가 사라지지 않음
         draft(TestImages.jpeg())
                 .andExpect(jsonPath("$.name").value("가".repeat(200)))
-                .andExpect(jsonPath("$.description").value("색·모양: " + "나".repeat(200)
-                        + "\n구성품: " + "다".repeat(200) + "\n겉 상태: " + "라".repeat(200)));
+                .andExpect(jsonPath("$.description").value("모델: " + "나".repeat(200)
+                        + "\n사양: " + "다".repeat(200) + " [확인]\n크기·무게: " + "라".repeat(200) + " [확인]"
+                        + "\n구성품: " + "마".repeat(200) + "\n특이사항: " + "바".repeat(200)));
     }
 
     @Test
@@ -170,7 +180,7 @@ class ItemDraftTest {
     void unreadableAnswerReturns502() throws Exception {
         for (String wrong : new String[]{"사진을 알아볼 수 없습니다.", "{name: 우산", "{\"name\": }", "{}",
                 "{\"name\":\"  \",\"categoryName\":\"촬영 장비\"}", "{\"name\":123}",
-                "{\"description\":\"약속하지 않은 자유 문장\"}", "{\"condition\":\"겉 상태:\"}"}) {
+                "{\"description\":\"약속하지 않은 자유 문장\"}", "{\"notes\":\"특이사항:\"}", "{\"size\":\"약 10cm\"}"}) {
             answer = wrong;
             draft(TestImages.jpeg())
                     .andExpect(status().isBadGateway())
