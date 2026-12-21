@@ -2,6 +2,7 @@
 import { ref, useTemplateRef } from 'vue'
 import { toApiError } from '@/api/errors'
 import { withdraw } from '@/api/members'
+import GoogleButton from '@/components/auth/GoogleButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import FormField from '@/components/common/FormField.vue'
@@ -10,6 +11,10 @@ import { t } from '@/i18n'
 import { focusFirstInvalid } from '@/utils/focus'
 
 // 회원 탈퇴 확인 창. 되돌릴 수 없으므로 결과를 먼저 알리고 비밀번호를 받는다.
+// 비밀번호가 없는 회원은 가입할 때 쓴 구글 계정으로 다시 확인한다.
+defineProps({
+  hasPassword: { type: Boolean, required: true },
+})
 const emit = defineEmits(['close', 'withdrawn'])
 
 const form = useTemplateRef('form')
@@ -66,7 +71,13 @@ async function submit() {
           <li>{{ $t('withdraw.rentalBlocks') }}</li>
         </ul>
       </NoticeBox>
-      <FormField v-slot="field" :label="$t('changePassword.current')" :error="passwordError">
+      <template v-if="!hasPassword">
+        <p>{{ $t('withdraw.confirmWithGoogle') }}</p>
+        <GoogleButton action="withdraw" :label="$t('withdraw.googleButton')">
+          <NoticeBox tone="danger">{{ $t('error.GOOGLE_UNAVAILABLE') }}</NoticeBox>
+        </GoogleButton>
+      </template>
+      <FormField v-else v-slot="field" :label="$t('changePassword.current')" :error="passwordError">
         <input
           v-model="password"
           v-bind="field"
@@ -80,7 +91,7 @@ async function submit() {
     </form>
     <template #footer>
       <BaseButton :disabled="submitting" @click="emit('close')">{{ $t('common.cancel') }}</BaseButton>
-      <BaseButton type="submit" form="withdraw" variant="danger" :loading="submitting">
+      <BaseButton v-if="hasPassword" type="submit" form="withdraw" variant="danger" :loading="submitting">
         {{ $t('withdraw.submit') }}
       </BaseButton>
     </template>

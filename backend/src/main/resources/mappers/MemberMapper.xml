@@ -67,6 +67,12 @@
         WHERE id = #{id}
     </select>
 
+    <select id="hasPassword" resultType="boolean">
+        SELECT password_hash IS NOT NULL
+        FROM members
+        WHERE id = #{id}
+    </select>
+
     <!-- 비밀번호 재확인용 해시 잠금 조회. 격리 수준과 관계없이 최신 커밋 값을 읽는다.
          탈퇴 회원을 빼서, 탈퇴와 겹친 로그인이 대조를 통과했더라도 세션을 만들지 못하게 한다 -->
     <select id="findPasswordHashByIdForUpdate" resultType="string">

@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as authApi from '@/api/auth'
-import { fetchMe } from '@/api/members'
+import { fetchEmail, fetchMe } from '@/api/members'
 import { clearTokens, loadTokens, saveTokens } from '@/api/tokenStorage'
 
 // 로그인한 사람이 누구인지 보관한다. 토큰 자체는 api 폴더가 다룬다.
@@ -11,7 +11,17 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => user.value?.role === 'ADMIN')
 
   async function login({ email, password }) {
-    const tokens = await authApi.login({ email, password })
+    await signIn(await authApi.login({ email, password }), email)
+  }
+
+  async function loginWithGoogle(credential) {
+    const tokens = await authApi.loginWithGoogle(credential)
+    // 토큰과 함께 저장할 이메일은 서버만 안다. 구글의 이메일은 가입한 뒤 바뀌었을 수 있다.
+    await signIn(tokens, await fetchEmail(tokens.accessToken))
+  }
+
+  // 받은 토큰을 저장하고 내 정보를 조회한다. 조회하지 못하면 로그인하지 않은 것으로 되돌린다.
+  async function signIn(tokens, email) {
     saveTokens({ ...tokens, email })
     try {
       await loadUser()
@@ -56,5 +66,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, isLoggedIn, isAdmin, login, restore, loadUser, logout, clear }
+  return { user, isLoggedIn, isAdmin, login, loginWithGoogle, restore, loadUser, logout, clear }
 })

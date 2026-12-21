@@ -55,6 +55,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/password-reset/request",
+                        "/api/v1/auth/password-reset/confirm").permitAll()
+
+                // 구글 로그인: GET은 버튼에 쓰는 앱 ID, POST는 로그인
+                .requestMatchers(HttpMethod.GET, "/api/v1/auth/google").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/google").permitAll()
 
                 // 물품 사진 파일: <img src>는 토큰을 보낼 수 없어 공개 (주소는 추측할 수 없는 UUID)
                 .requestMatchers(HttpMethod.GET, "/api/v1/item-images/*").permitAll()

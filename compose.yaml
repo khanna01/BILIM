@@ -57,12 +57,24 @@ services:
       SERVER_FORWARD_HEADERS_STRATEGY: native
       # 화면과 API가 같은 주소라 평소에는 비워 둔다.
       CORS_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-}
+      # 비밀번호 찾기 메일(Resend). 키가 비어 있으면 비밀번호 찾기만 503이고 나머지는 동작한다.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-bilim@tyup.io}
+      # 메일에 넣는 링크의 앞 주소. 공개 주소가 없으면 비밀번호 찾기도 503이다.
+      WEB_BASE_URL: ${PUBLIC_ORIGIN:-}
+      # 구글 로그인의 앱 ID. 비어 있으면 로그인 화면에 구글 버튼이 나오지 않는다.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       UPLOAD_DIR: /app/uploads
       # AI 물품 초안. 키가 비어 있으면 AI API만 503이고 나머지는 동작한다.
       GMS_API_KEY: ${GMS_API_KEY:-}
       # 값을 안 쓴 두 줄은 .env에 있을 때만 전달된다(없으면 앱의 기본값).
       GMS_MODEL:
       GMS_BASE_URL:
+      # 챗봇이 Claude에서 답을 받지 못하면 한 번 더 묻는 Gemini. 키가 비어 있으면 쓰지 않는다.
+      # 나머지 둘은 .env에서 비워 두어도 되도록 application.properties와 같은 기본값을 넣는다.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-helium}
+      GEMINI_REASONING_EFFORT: ${GEMINI_REASONING_EFFORT:-low}
       # 연체·반납 임박 집계. .env에서 비워 두어도 서버가 뜨도록 application.properties와 같은 기본값을 넣는다.
       RENTAL_ATTENTION_ENABLED: ${RENTAL_ATTENTION_ENABLED:-false}
       RENTAL_ATTENTION_CRON: ${RENTAL_ATTENTION_CRON:-0 0 9 * * *}

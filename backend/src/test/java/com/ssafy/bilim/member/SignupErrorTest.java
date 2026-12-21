@@ -59,6 +59,11 @@ class SignupErrorTest {
         }
 
         @Override
+        public boolean hasPassword(Long id) {
+            throw new AssertionError("회원가입 중 비밀번호 여부 조회가 호출되었습니다.");
+        }
+
+        @Override
         public String findPasswordHashByIdForUpdate(Long id) {
             throw new AssertionError("회원가입 중 비밀번호 해시 조회가 호출되었습니다.");
         }

@@ -10,20 +10,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.JsonNode;
 
-// SSAFY GMS(여러 AI 회사의 API를 대신 호출해 주는 서버)로 요청
-// OpenAI의 chat/completions 형식을 사용
+// AI 서버 한 곳에 요청. OpenAI의 chat/completions 형식을 받는 곳이면 주소, 키, 모델만 바꿔 씀
+// (SSAFY GMS, Claude API, Gemini API). 어디에 연결할지는 AiConfig에서 정함
 @Slf4j
-@Component
 public class GmsAiClient implements AiClient {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
@@ -31,11 +28,14 @@ public class GmsAiClient implements AiClient {
     private final RestClient restClient;
     private final String apiKey;
     private final String model;
+    private final String reasoningEffort;
 
-    public GmsAiClient(@Value("${bilim.ai.base-url}") String baseUrl,
-                       @Value("${bilim.ai.api-key}") String apiKey,
-                       @Value("${bilim.ai.model}") String model,
-                       @Value("${bilim.ai.read-timeout}") Duration readTimeout) {
+    public GmsAiClient(String baseUrl, String apiKey, String model, Duration readTimeout) {
+        this(baseUrl, apiKey, model, readTimeout, null);
+    }
+
+    // reasoningEffort: 답을 쓰기 전에 생각하는 양(low, medium, high). null이면 보내지 않아 모델의 기본값을 따름
+    public GmsAiClient(String baseUrl, String apiKey, String model, Duration readTimeout, String reasoningEffort) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(CONNECT_TIMEOUT)
@@ -50,12 +50,17 @@ public class GmsAiClient implements AiClient {
                 .build();
         this.apiKey = apiKey.strip();
         this.model = model;
+        this.reasoningEffort = reasoningEffort;
+    }
+
+    boolean hasKey() {
+        return !apiKey.isBlank();
     }
 
     @Override
     public String generate(AiRequest request) {
         // 키가 없어도 서버는 켜지고, AI 기능만 쓸 수 없음
-        if (apiKey.isBlank()) {
+        if (!hasKey()) {
             throw new BusinessException(ErrorCode.AI_NOT_CONFIGURED);
         }
 
@@ -72,17 +77,18 @@ public class GmsAiClient implements AiClient {
             logUsage(response);
         } catch (RestClientResponseException e) {
             // 오류 본문에 키 일부가 섞여 올 수 있어 상태 코드만 기록
-            log.warn("AI 호출 실패: HTTP {}", e.getStatusCode().value());
+            log.warn("AI 호출 실패: HTTP {}, 모델 {}", e.getStatusCode().value(), model);
             throw new BusinessException(ErrorCode.AI_REQUEST_FAILED);
         } catch (RuntimeException e) {
             // 연결 실패·시간 초과·해석할 수 없는 응답·잘못된 글자가 든 키
             // 예외 메시지에 키가 들어 있을 수 있어 예외 종류만 기록
-            log.warn("AI 호출 실패: {}", NestedExceptionUtils.getMostSpecificCause(e).getClass().getSimpleName());
+            log.warn("AI 호출 실패: {}, 모델 {}",
+                    NestedExceptionUtils.getMostSpecificCause(e).getClass().getSimpleName(), model);
             throw new BusinessException(ErrorCode.AI_REQUEST_FAILED);
         }
 
         if (answer.isBlank()) {
-            log.warn("AI 호출 실패: 빈 응답");
+            log.warn("AI 호출 실패: 빈 응답, 모델 {}", model);
             throw new BusinessException(ErrorCode.AI_REQUEST_FAILED);
         }
         return answer;
@@ -106,6 +112,9 @@ public class GmsAiClient implements AiClient {
         if (request.maxOutputTokens() != null) {
             body.put("max_completion_tokens", request.maxOutputTokens());
         }
+        if (reasoningEffort != null) {
+            body.put("reasoning_effort", reasoningEffort);
+        }
         return body;
     }
 
@@ -121,10 +130,12 @@ public class GmsAiClient implements AiClient {
     // finish_reason이 length면 길이 제한에 걸려 답이 잘린 것
     private void logUsage(JsonNode response) {
         if (response != null) {
-            log.info("AI 사용량: 입력 {}토큰, 출력 {}토큰, 종료 {}",
-                    response.at("/usage/prompt_tokens").asInt(0),
-                    response.at("/usage/completion_tokens").asInt(0),
-                    response.at("/choices/0/finish_reason").asString("없음"));
+            int input = response.at("/usage/prompt_tokens").asInt(0);
+            // Gemini는 completion_tokens에 생각한 양을 빼고 알려 주지만 요금은 붙으므로 전체에서 입력을 뺀 값을 씀
+            int output = Math.max(response.at("/usage/completion_tokens").asInt(0),
+                    response.at("/usage/total_tokens").asInt(0) - input);
+            log.info("AI 사용량: 입력 {}토큰, 출력 {}토큰, 종료 {}, 모델 {}", input, output,
+                    response.at("/choices/0/finish_reason").asString("없음"), model);
         }
     }
 }

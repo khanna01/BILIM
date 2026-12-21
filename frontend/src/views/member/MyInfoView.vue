@@ -34,6 +34,8 @@ const infoItems = computed(() => [
     label: t('myInfo.role'),
     value: auth.isAdmin ? t('myInfo.roleAdmin') : t('myInfo.roleMember'),
   },
+  // 구글로 가입한 회원은 비밀번호가 없어 변경 버튼도 없다.
+  ...(auth.user.hasPassword ? [] : [{ label: t('myInfo.loginMethod'), value: 'Google' }]),
 ])
 
 // 새로 대여할 수 없는 이유. 정지와 연체는 함께 있을 수 있다.
@@ -83,7 +85,7 @@ async function logout() {
         <h2>{{ auth.user.name }} <StatusBadge kind="member" :value="auth.user.status" /></h2>
         <InfoList :items="infoItems" />
         <div class="actions">
-          <BaseButton @click="open('password')">{{ $t('changePassword.title') }}</BaseButton>
+          <BaseButton v-if="auth.user.hasPassword" @click="open('password')">{{ $t('changePassword.title') }}</BaseButton>
           <BaseButton variant="primary" @click="open('edit')">{{ $t('myInfo.edit') }}</BaseButton>
         </div>
       </section>
@@ -112,6 +114,7 @@ async function logout() {
     />
     <WithdrawModal
       v-if="openModal === 'withdraw'"
+      :has-password="auth.user.hasPassword"
       @close="openModal = ''"
       @withdrawn="leave({ withdrawn: '1' })"
     />
