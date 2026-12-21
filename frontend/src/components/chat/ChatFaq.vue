@@ -1,4 +1,5 @@
 <script setup>
+import SendIcon from './SendIcon.vue'
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { t, tm } from '@/i18n'
 
@@ -8,7 +9,7 @@ const topic = defineModel('topic', { type: String, required: true }) // 고른 �
 defineProps({
   asking: Boolean, // AI가 답하는 중이면 예시 질문을 누를 수 없다
 })
-const emit = defineEmits(['ask'])
+const emit = defineEmits(['ask', 'navigate'])
 
 const examples = computed(() => [t('chat.exampleDue'), t('chat.exampleRecommend')])
 const topics = computed(() => tm('faq')) // { 주제: { title, items: { 질문: { q, a } } } }
@@ -47,7 +48,11 @@ async function closeTopic() {
         <p class="muted">{{ $t('chat.savedAnswer') }}</p>
         <details v-for="(item, key) in topics[topic].items" :key="key">
           <summary>{{ item.q }}</summary>
-          <p>{{ item.a }}</p>
+          <p>{{ item.a }}
+            <RouterLink v-if="topic === 'find' || topic === 'rental'" :to="{ name: 'items' }" @click="emit('navigate')">
+              {{ $t('page.items') }} ↗
+            </RouterLink>
+          </p>
         </details>
       </template>
 
@@ -64,10 +69,11 @@ async function closeTopic() {
           v-for="example in examples"
           :key="example"
           type="button"
+          class="example-btn"
           :disabled="asking"
           @click="emit('ask', example)"
         >
-          {{ example }}
+          {{ example }} <SendIcon />
         </button>
         <p class="muted">{{ $t('chat.memory') }}</p>
       </template>
@@ -113,8 +119,7 @@ h3 {
   gap: 8px;
 }
 
-button,
-summary {
+button {
   width: 100%;
   min-height: 44px;
   padding: 9px 13px;
@@ -123,11 +128,10 @@ summary {
   background: var(--color-surface);
   text-align: left;
   cursor: pointer;
-}
-
-button:hover:not(:disabled),
-summary:hover {
-  background: var(--color-surface-soft);
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
 }
 
 button:disabled {
@@ -136,20 +140,145 @@ button:disabled {
 }
 
 .topics button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   height: 100%;
+  font-weight: 500;
 }
 
-.head button {
+.topics button::after {
+  content: '›' / '';
   flex: none;
+  color: var(--color-muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: color var(--ease);
+}
+
+.topics button:hover:not(:disabled) {
+  background: var(--color-surface-soft);
+  border-color: var(--color-field);
+}
+
+.topics button:hover:not(:disabled)::after {
+  color: var(--color-text);
+}
+
+.example-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-color: color-mix(in oklab, var(--color-primary) 24%, transparent);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+
+
+
+.example-btn:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--color-primary) 42%, transparent);
+  background: color-mix(in oklab, var(--color-primary-soft) 88%, var(--color-primary) 12%);
+}
+
+
+
+.head button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
   width: auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.head button:hover:not(:disabled) {
+  background: var(--color-surface-soft);
+  color: var(--color-text);
+}
+
+details {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  transition:
+    border-color var(--ease),
+    background-color var(--ease);
+}
+
+details[open] {
+  border-color: var(--color-primary);
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 13px;
+  border-radius: calc(var(--radius) - 1px);
+  list-style: none;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--color-muted);
+  border-bottom: 1.5px solid var(--color-muted);
+  rotate: -45deg;
+  transition: border-color var(--ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  summary::before {
+    transition:
+      rotate var(--ease),
+      border-color var(--ease);
+  }
+}
+
+summary:hover {
+  background: var(--color-surface-soft);
 }
 
 details[open] summary {
-  border-color: var(--color-primary);
+  border-bottom: 1px solid var(--color-border);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
   font-weight: 700;
 }
 
-details p {
-  padding: 10px 13px 6px;
+details[open] summary::before {
+  border-color: var(--color-primary);
+  rotate: 45deg;
 }
+
+details p {
+  padding: 10px 13px 12px;
+  line-height: 1.6;
+}
+
+.topics li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.body { padding-bottom: 24px; }
+.example-btn svg { flex-shrink: 0; }
+details a { display: block; margin-top: 8px; color: var(--color-primary); }
 </style>

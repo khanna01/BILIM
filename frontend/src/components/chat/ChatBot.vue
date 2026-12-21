@@ -1,6 +1,11 @@
 <script setup>
+import SendIcon from './SendIcon.vue'
 import { nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
+import AppLogo from '@/components/common/AppLogo.vue'
+import ItemPicture from '@/components/item/ItemPicture.vue'
+import ItemStatusText from '@/components/item/ItemStatusText.vue'
+import { fetchItem } from '@/api/items'
 import { askChat } from '@/api/chat'
 import { toApiError } from '@/api/errors'
 import ChatFaq from '@/components/chat/ChatFaq.vue'
@@ -20,7 +25,7 @@ const RETRYABLE = [
   'UNKNOWN_ERROR', // 서버가 다시 켜지는 동안의 502처럼 code가 없는 오류
 ]
 
-const open = ref(false)
+const open = defineModel('open', { type: Boolean, default: false })
 const showFaq = ref(true) // 창 안의 두 화면: 자주 묻는 질문(처음 화면)과 대화
 const faqTopic = ref('') // 창을 닫았다 열어도 보던 주제가 나온다
 const question = ref('')
@@ -44,6 +49,7 @@ onBeforeUnmount(() => leaving.abort())
 async function openPanel() {
   open.value = true
   await scrollToEnd()
+  resizeInput()
   // 좁은 화면에서는 휴대폰 글자판이 예시 질문을 가리지 않게 창에만 초점을 준다.
   const target = isNarrow() ? panel : input
   target.value.focus()
@@ -70,11 +76,60 @@ async function scrollToEnd() {
   if (log.value) log.value.scrollTop = log.value.scrollHeight
 }
 
+function resizeInput() {
+  const field = input.value
+  if (!field) return
+  field.style.height = 'auto'
+  field.style.height = field.scrollHeight + 2 + 'px'
+}
+
+// 응답은 HTML로 해석하지 않고 서버가 돌려준 물품명만 강조한다.
+function answerParts(answer, items) {
+  const names = [...new Set(items.map(item => item.name).filter(Boolean))].sort((a, b) => b.length - a.length)
+  const parts = []
+  let rest = answer
+  while (rest) {
+    let at = -1
+    let match = ''
+    for (const name of names) {
+      const index = rest.indexOf(name)
+      if (index >= 0 && (at < 0 || index < at)) {
+        at = index
+        match = name
+      }
+    }
+    if (at < 0) {
+      parts.push({ text: rest })
+      break
+    }
+    if (at) parts.push({ text: rest.slice(0, at) })
+    // 다음 물품 설명이 새 문장으로 시작할 때만 문단을 구분한다.
+    if (parts.some(part => part.bold) && /[.!?。！？] +$/.test(parts.at(-1).text)) {
+      parts.push({ text: '\n\n' })
+    }
+    parts.push({ text: match, bold: true })
+    rest = rest.slice(at + match.length)
+  }
+  return parts
+}
+
+async function loadCard(item) {
+  try {
+    const detail = await fetchItem(item.id)
+    item.images = detail.images
+    item.status = detail.status
+  } catch (cause) {
+    // 일시적인 조회 실패 때는 물품 상세로 이동할 수 있도록 둔다.
+    item.unavailable = [403, 404, 410].includes(cause.response?.status)
+  }
+}
+
 function send(text) {
   const message = text.trim()
   if (!message || sending.value) return
   messages.value.push({ mine: true, text: message })
   question.value = ''
+  nextTick(resizeInput)
   showFaq.value = false
   ask(message)
 }
@@ -93,7 +148,14 @@ async function ask(message) {
   scrollToEnd()
   try {
     const data = await askChat(message, leaving.signal)
-    messages.value.push({ mine: false, text: data.answer, items: data.items, itemsExcluded: data.itemsExcluded })
+    const items = data.items ?? []
+    messages.value.push({
+      mine: false, parts: answerParts(data.answer, items),
+      items, itemsExcluded: data.itemsExcluded,
+      rentalLink: /반납|내 대여|빌린|연체|due|return|my (rentals|loans)|borrowed|返却|貸出中|借りて|归还|借用中|到期/i
+        .test(message + ' ' + data.answer),
+    })
+    messages.value.at(-1).items.forEach(loadCard)
     remaining.value = data.remainingToday
   } catch (error) {
     if (leaving.signal.aborted) return
@@ -160,26 +222,36 @@ function onEnter(event) {
       <button type="button" class="close" :aria-label="$t('common.close')" @click="closePanel">✕</button>
     </header>
 
-    <ChatFaq v-if="showFaq" v-model:topic="faqTopic" :asking="sending" @ask="send" />
+    <ChatFaq v-if="showFaq" v-model:topic="faqTopic" :asking="sending" @ask="send" @navigate="onItemClick" />
 
     <div v-else ref="log" class="log" role="log" tabindex="0" :aria-labelledby="titleId">
       <!-- AI의 답도 v-html 없이 글자로만 출력한다 -->
       <div v-for="(message, index) in messages" :key="index" class="message" :class="{ mine: message.mine }">
-        <p class="speaker muted">{{ message.mine ? $t('chat.me') : $t('chat.bot') }}</p>
-        <p class="text">{{ message.text }}</p>
+        <AppLogo v-if="!message.mine" class="speaker" />
+        <p v-if="message.mine" class="text">{{ message.text }}</p>
+        <p v-else class="text"><template v-for="(part, i) in message.parts" :key="i"><strong v-if="part.bold">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template></p>
         <ul v-if="message.items?.length" class="items">
           <li v-for="item in message.items" :key="item.id">
-            <RouterLink :to="{ name: 'item-detail', params: { id: item.id } }" @click="onItemClick">
-              <b>{{ item.name }}</b>
-              <span class="muted">{{ categoryLabel(item.categoryName) }} · {{ $t('itemList.detail') }}</span>
+            <span v-if="item.unavailable">{{ item.name }} · {{ $t('rental.unavailable') }}</span>
+            <RouterLink v-else :to="{ name: 'item-detail', params: { id: item.id } }" @click="onItemClick">
+              <ItemPicture class="thumb" :item="item" :url="item.images?.[0]?.url" alt="" />
+              <div>
+                <b>{{ item.name }}</b>
+                <span class="muted">{{ categoryLabel(item.categoryName) }}</span>
+                <ItemStatusText v-if="item.status" :value="item.status" />
+              </div>
+              <b aria-hidden="true">›</b>
             </RouterLink>
           </li>
         </ul>
+        <RouterLink v-if="message.rentalLink" class="jump" :to="{ name: 'rentals' }" @click="onItemClick">
+          {{ $t('ui.rentals') }} ↗
+        </RouterLink>
         <p v-if="message.itemsExcluded" class="excluded">{{ $t('chat.excluded') }}</p>
       </div>
 
       <p v-if="sending" class="waiting muted">
-        <span class="spinner" aria-hidden="true"></span>{{ $t('chat.waiting') }}
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ $t('chat.waiting') }}
       </p>
       <NoticeBox v-if="failure" tone="danger">
         <p>{{ failure.message }}</p>
@@ -194,19 +266,20 @@ function onEnter(event) {
         ref="input"
         v-model="question"
         class="input"
-        rows="2"
+        rows="1"
+        @input="resizeInput"
         :maxlength="MAX_LENGTH"
         :aria-label="$t('chat.question')"
         :placeholder="$t('chat.placeholder')"
         @keydown.enter="onEnter"
       ></textarea>
-      <BaseButton type="submit" variant="primary" :disabled="sending || !question.trim()">
-        {{ $t('chat.send') }}
+      <BaseButton type="submit" :aria-label="$t('chat.send')" variant="primary" :disabled="sending || !question.trim()">
+        <SendIcon />
       </BaseButton>
     </form>
     <p class="notice muted">
       {{ $t('chat.notice') }}
-      <template v-if="remaining !== null">{{ $t('chat.remaining', remaining) }}</template>
+      <strong v-if="remaining !== null" class="remaining">{{ $t('chat.remaining', remaining) }}</strong>
     </p>
   </section>
 </template>
@@ -218,7 +291,7 @@ function onEnter(event) {
   right: 20px;
   bottom: 20px;
   z-index: 20;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+  box-shadow: var(--shadow-md);
 }
 
 .toggle {
@@ -231,10 +304,27 @@ function onEnter(event) {
   background: var(--color-primary);
   color: var(--color-on-accent);
   cursor: pointer;
+  transition: background-color var(--ease);
 }
 
 .toggle:hover {
   background: var(--color-primary-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toggle {
+    transition:
+      background-color var(--ease),
+      transform var(--ease);
+  }
+
+  .toggle:hover {
+    transform: scale(1.04);
+  }
+
+  .toggle:active {
+    transform: scale(0.96);
+  }
 }
 
 svg {
@@ -263,6 +353,8 @@ header {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 h2 {
@@ -271,13 +363,27 @@ h2 {
 }
 
 .close {
-  width: 40px;
-  height: 40px;
-  margin: -8px -8px -8px 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: -6px -6px -6px 0;
   border: 0;
-  background: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-muted);
   font-size: 16px;
+  line-height: 1;
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+}
+
+.close:hover {
+  background: var(--color-raised-soft);
+  color: var(--color-text);
 }
 
 .log {
@@ -291,6 +397,7 @@ h2 {
 }
 
 .items a:hover {
+  border-color: var(--color-field);
   background: var(--color-surface-soft);
 }
 
@@ -304,11 +411,15 @@ h2 {
 }
 
 .speaker {
+  width: 50px;
+  height: auto;
   margin-bottom: 2px;
   font-size: 12px;
 }
 
 .mine .speaker {
+  width: 50px;
+  height: auto;
   text-align: right;
 }
 
@@ -332,12 +443,18 @@ h2 {
 }
 
 .items a {
-  display: block;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
   padding: 9px 13px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   font-size: 14px;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease);
 }
 
 .items span {
@@ -358,21 +475,18 @@ h2 {
   font-size: 14px;
 }
 
-.spinner {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--color-primary-soft);
-  border-top-color: var(--color-primary);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+.thumb :deep(svg) { width: 70%; height: auto; }
+.thumb { height: 48px; border-radius: 8px; overflow: hidden; }
+.jump, .remaining { display: block; color: var(--color-primary); margin-top: 6px; }
+.text strong { font-weight: 700; }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { background: var(--color-primary); width: 6px; height: 6px; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .dots i { animation: pulse 1s infinite alternate; }
+  .dots i:nth-child(2) { animation-delay: 150ms; }
+  .dots i:nth-child(3) { animation-delay: 300ms; }
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
+@keyframes pulse { from { opacity: .3; } to { transform: translateY(-3px); } }
 
 .retry {
   margin-top: 10px;
@@ -382,10 +496,12 @@ form {
   display: flex;
   align-items: flex-end;
   gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
 }
 
 textarea.input {
-  min-height: 62px;
+  min-height: 44px;
   max-height: 140px;
   resize: none;
 }
