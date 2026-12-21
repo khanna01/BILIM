@@ -50,7 +50,12 @@ const cards = [
 }
 
 .cards > * {
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
+}
+
+/* 숫자 카드의 흰 바탕을 비워 아래의 빨강·주황 바탕이 보이게 한다 */
+.cards .stat {
+  background: none;
 }
 
 .late {
