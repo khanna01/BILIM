@@ -25,6 +25,7 @@ export const STATUS = {
   rental: {
     RENTED: status('rental.RENTED', 'blue'),
     RETURN_PENDING: status('rental.RETURN_PENDING', 'orange'),
+    DUE_SOON: status('rental.DUE_SOON', 'orange'),
     OVERDUE: status('rental.OVERDUE', 'red'),
     RETURNED: status('rental.RETURNED', 'green'),
     RETURNED_LATE: status('rental.RETURNED_LATE', 'orange'),

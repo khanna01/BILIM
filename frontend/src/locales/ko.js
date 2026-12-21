@@ -80,6 +80,7 @@ export default {
     rental: {
       RENTED: '대여 중',
       RETURN_PENDING: '반납 대기',
+      DUE_SOON: '반납 임박',
       OVERDUE: '연체',
       RETURNED: '반납 완료',
       RETURNED_LATE: '지연 반납',
@@ -525,6 +526,18 @@ export default {
     done: '{name} 반납을 완료했습니다.',
   },
 
+  attention: {
+    tab: '정기 집계',
+    title: '연체·반납 임박 정기 집계',
+    viewAll: '정기 집계 전체 보기',
+    overdue: '집계 시 연체',
+    asOf: '{time} (KST) 기준 · 반납 임박은 집계 시각부터 {hours}시간 이내입니다.',
+    notice: '집계 이후 반납된 대여도 포함됩니다. 현재 상태는 대여 상세에서 확인하세요.',
+    notRun: '아직 집계된 데이터가 없습니다.',
+    type: '집계 구분',
+    empty: '해당 조건에 맞는 대여가 없습니다.',
+    changed: '집계 기준시각이 변경되었습니다. 다시 시도해 주세요.',
+  },
   adminOverdue: {
     description: '미반납 대여 중 반납 기한을 초과한 내역입니다.',
     pendingOverdue: '신청 대기 중 연체',
