@@ -39,6 +39,7 @@ function validate() {
 }
 
 async function submit() {
+  if (submitting.value) return
   errorMessage.value = ''
   errors.value = validate()
   if (Object.keys(errors.value).length > 0) {

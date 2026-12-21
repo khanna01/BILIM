@@ -6,7 +6,9 @@ import com.ssafy.bilim.global.mail.Mail;
 import com.ssafy.bilim.global.mail.MailSender;
 import com.ssafy.bilim.global.security.JwtTokenProvider;
 import com.ssafy.bilim.member.domain.Member;
+import com.ssafy.bilim.member.dto.ChangePasswordRequest;
 import com.ssafy.bilim.member.mapper.MemberMapper;
+import com.ssafy.bilim.member.service.MyInfoService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,6 +96,7 @@ class PasswordResetIntegrationTest {
     @Autowired @Qualifier("applicationTaskExecutor") ThreadPoolTaskExecutor executor;
     @Autowired MemberMapper members;
     @Autowired LoginSessionService sessions;
+    @Autowired MyInfoService myInfo;
     @Autowired RefreshTokenGenerator tokens;
     @Autowired PasswordEncoder encoder;
     @Autowired JwtTokenProvider jwt;
@@ -247,6 +250,14 @@ class PasswordResetIntegrationTest {
         request(member.getEmail()).andExpect(status().isAccepted()).andExpect(content().string(""));
         assertEquals(1, mail.sent.size());
         assertEquals(1, tokenCount());
+    }
+
+    @Test
+    void changingPasswordAfterLoginEndsEarlierLinks() throws Exception {
+        String token = requestToken();
+        myInfo.changePassword(member.getId(), new ChangePasswordRequest(PASSWORD, NEW_PASSWORD));
+        assertInvalid(confirm(token, PASSWORD));
+        login(NEW_PASSWORD).andExpect(status().isOk());
     }
 
     @Test

@@ -9,8 +9,8 @@
 | 로그인 | `POST /api/v1/auth/login` | 생략 | 200, 토큰 두 개 |
 | 토큰 갱신 | `POST /api/v1/auth/refresh` | **제외** | 200, 토큰 두 개 |
 | 현재 세션 로그아웃 | `POST /api/v1/auth/logout` | Bearer 필수 | 204, 본문 없음 |
-| 비밀번호 재설정 메일 요청 | `POST /api/v1/auth/password-reset/request` | 생략 | 202, 본문 없음 |
-| 비밀번호 재설정 | `POST /api/v1/auth/password-reset/confirm` | 생략 | 204, 본문 없음 |
+| 비밀번호 재설정 메일 요청 | `POST /api/v1/auth/password-reset/request` | **제외** | 202, 본문 없음 |
+| 비밀번호 재설정 | `POST /api/v1/auth/password-reset/confirm` | **제외** | 204, 본문 없음 |
 
 로그인과 갱신은 JSON 본문으로 요청하고 응답합니다. 인증 쿠키는 사용하지 않습니다. 아래 예시의 꺾쇠괄호 안에는 실제 요청에 사용할 값을 넣습니다.
 
@@ -112,13 +112,13 @@ Content-Type: application/json
 
 - 새 비밀번호 규칙은 회원가입과 같습니다. 규칙에 맞지 않으면 토큰을 쓰지 않은 채 `INVALID_INPUT`을 줍니다.
 - 토큰은 30분 동안 한 번만 쓸 수 있습니다. DB에는 SHA-256 해시만 저장합니다. 같은 토큰을 동시에 보내도 한 건만 성공합니다.
-- 성공하면 비밀번호 저장, 토큰 사용, 남은 토큰 무효화, 모든 로그인 세션 폐기를 한 트랜잭션으로 처리합니다.
+- 성공하면 비밀번호 저장, 토큰 사용, 남은 토큰 무효화, 모든 로그인 세션 폐기를 한 트랜잭션으로 처리합니다. 로그인한 회원이 비밀번호를 바꿔도 받아 둔 재설정 링크는 무효가 됩니다.
 
 | 서버 환경변수 | 뜻 | 비어 있으면 |
 |---|---|---|
 | `RESEND_API_KEY` | 메일 발송 서비스 Resend의 키 | 비밀번호 찾기만 503 |
-| `MAIL_FROM` | 보내는 주소. 기본값 `bilim@tyup.io` | 비밀번호 찾기만 503 |
-| `WEB_BASE_URL` | 링크의 앞 주소. 배포에서는 `compose.yaml`이 `PUBLIC_ORIGIN`을 넘깁니다. | 비밀번호 찾기만 503 |
+| `MAIL_FROM` | 보내는 주소 | 기본값 `bilim@tyup.io` |
+| `WEB_BASE_URL` | 링크의 앞 주소. 배포에서는 `compose.yaml`이 `PUBLIC_ORIGIN`을 넘깁니다. | 배포에서는 비밀번호 찾기만 503. 직접 실행할 때 줄이 없으면 `http://localhost:5173` |
 
 ## 6. 오류 처리
 
