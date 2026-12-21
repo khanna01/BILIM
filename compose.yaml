@@ -57,6 +57,11 @@ services:
       SERVER_FORWARD_HEADERS_STRATEGY: native
       # 화면과 API가 같은 주소라 평소에는 비워 둔다.
       CORS_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-}
+      # 비밀번호 찾기 메일(Resend). 키가 비어 있으면 비밀번호 찾기만 503이고 나머지는 동작한다.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-bilim@tyup.io}
+      # 메일에 넣는 링크의 앞 주소. 공개 주소가 없으면 비밀번호 찾기도 503이다.
+      WEB_BASE_URL: ${PUBLIC_ORIGIN:-}
       UPLOAD_DIR: /app/uploads
       # AI 물품 초안. 키가 비어 있으면 AI API만 503이고 나머지는 동작한다.
       GMS_API_KEY: ${GMS_API_KEY:-}

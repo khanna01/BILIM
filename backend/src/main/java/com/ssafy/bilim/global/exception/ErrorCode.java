@@ -24,6 +24,9 @@ public enum ErrorCode {
     INVALID_SESSION(HttpStatus.UNAUTHORIZED, "유효하지 않은 로그인 세션입니다."),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
+    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "링크가 만료됐거나 이미 사용됐습니다. 재설정 메일을 다시 요청해 주세요."),
+    PASSWORD_RESET_CLOSED(HttpStatus.TOO_MANY_REQUESTS, "지금은 재설정 메일을 보낼 수 없습니다. 나중에 다시 시도해 주세요."),
+    MAIL_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "비밀번호 찾기를 준비하고 있습니다. 관리자에게 문의해 주세요."),
 
     // 물품
     INVALID_ITEM_STATUS(HttpStatus.BAD_REQUEST, "등록할 수 없는 물품 상태입니다."),
