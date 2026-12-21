@@ -1,15 +1,14 @@
 <script setup>
+import LogoutButton from '@/components/common/LogoutButton.vue'
 import { onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import ProfileAvatar from './ProfileAvatar.vue'
 
 // 회원 화면 오른쪽 위의 프로필 사진과 메뉴. 여닫는 방식은 DisplaySettings와 같다.
 const auth = useAuthStore()
-const router = useRouter()
 
 const open = ref(false)
-const loggingOut = ref(false)
 const root = useTemplateRef('root')
 const button = useTemplateRef('button')
 const panelId = useId()
@@ -30,11 +29,6 @@ const onPointerDown = (event) => closeIfOutside(event.target)
 onMounted(() => document.addEventListener('pointerdown', onPointerDown))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown))
 
-async function logout() {
-  loggingOut.value = true
-  await auth.logout()
-  router.push({ name: 'login' })
-}
 </script>
 
 <template>
@@ -63,7 +57,7 @@ async function logout() {
       <RouterLink :to="{ name: 'me', query: { edit: '1' } }" @click="close">
         {{ $t('myInfo.edit') }}
       </RouterLink>
-      <button type="button" :disabled="loggingOut" @click="logout">{{ $t('nav.logout') }}</button>
+      <LogoutButton menu @open="close" />
     </div>
   </div>
 </template>
@@ -80,6 +74,12 @@ async function logout() {
   border-radius: 50%;
   background: none;
   cursor: pointer;
+  transition: box-shadow var(--ease);
+}
+
+.toggle:hover,
+.toggle[aria-expanded='true'] {
+  box-shadow: 0 0 0 2px var(--color-border);
 }
 
 .panel {
@@ -95,7 +95,7 @@ async function logout() {
   border: 1px solid var(--color-raised-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-raised);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+  box-shadow: var(--shadow-md);
 }
 
 .panel > * {
@@ -107,9 +107,19 @@ async function logout() {
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
 }
 
 .panel > :hover {
   background: var(--color-surface-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle,
+  .panel > * {
+    transition: none;
+  }
 }
 </style>

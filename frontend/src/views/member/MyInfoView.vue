@@ -1,4 +1,6 @@
 <script setup>
+import MemberSkeleton from '@/components/common/MemberSkeleton.vue'
+import LogoutButton from '@/components/common/LogoutButton.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ResultNotice from '@/components/admin/ResultNotice.vue'
@@ -9,6 +11,7 @@ import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import ChangePasswordModal from '@/components/member/ChangePasswordModal.vue'
+import ProfileAvatar from '@/components/member/ProfileAvatar.vue'
 import EditMyInfoModal from '@/components/member/EditMyInfoModal.vue'
 import WithdrawModal from '@/components/member/WithdrawModal.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -22,7 +25,6 @@ const router = useRouter()
 
 const openModal = ref('') // edit | password | withdraw
 const message = ref('')
-const loggingOut = ref(false)
 
 // 로그인한 뒤에 연체되거나 이용이 정지됐을 수 있어 화면을 열 때마다 새로 조회한다.
 const { loading, error, run: load } = useAsync(auth.loadUser)
@@ -84,22 +86,18 @@ function leave(query) {
   router.replace({ name: 'login', query })
 }
 
-async function logout() {
-  loggingOut.value = true
-  await auth.logout()
-  router.push({ name: 'login' })
-}
 </script>
 
 <template>
   <!-- 로그아웃하는 순간 user가 비므로 확인한 뒤 그린다 -->
-  <div v-if="auth.user" class="stack">
-    <PageHeader :title="$t('page.myInfo')" :description="$t('myInfo.description')" />
+  <div v-if="auth.user" class="stack profile">
+    <PageHeader :title="$t('page.myInfo')" />
     <ResultNotice :message="message" />
 
     <AsyncState :loading="loading" :error="error" @retry="load">
+      <template #loading><MemberSkeleton type="profile" /></template>
       <section class="card stack">
-        <h2>{{ auth.user.name }} <StatusBadge kind="member" :value="auth.user.status" /></h2>
+        <h2><ProfileAvatar :name="auth.user.name" :url="auth.user.profileImageUrl" />{{ auth.user.name }} <StatusBadge kind="member" :value="auth.user.status" /></h2>
         <InfoList :items="infoItems" />
         <div class="actions">
           <BaseButton v-if="auth.user.hasPassword" @click="open('password')">{{ $t('changePassword.title') }}</BaseButton>
@@ -107,15 +105,13 @@ async function logout() {
         </div>
       </section>
       <NoticeBox v-for="text in restrictions" :key="text" tone="warning">{{ text }}</NoticeBox>
-      <NoticeBox v-if="restrictions.length === 0">{{ $t('myInfo.active') }}</NoticeBox>
     </AsyncState>
 
-    <div class="actions">
-      <BaseButton v-if="!loading && !error" class="withdraw" variant="danger" @click="open('withdraw')">
+    <div class="account-actions">
+      <LogoutButton />
+      <button v-if="!loading && !error" class="withdraw" type="button" @click="open('withdraw')">
         {{ $t('withdraw.title') }}
-      </BaseButton>
-      <BaseButton :to="{ name: 'rentals' }">{{ $t('myInfo.toRentals') }}</BaseButton>
-      <BaseButton :loading="loggingOut" @click="logout">{{ $t('nav.logout') }}</BaseButton>
+      </button>
     </div>
 
     <EditMyInfoModal
@@ -140,6 +136,11 @@ async function logout() {
 </template>
 
 <style scoped>
+.profile {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
 h2 {
   display: flex;
   flex-wrap: wrap;
@@ -148,8 +149,10 @@ h2 {
   font-size: 19px;
 }
 
-/* 자주 쓰는 버튼과 떨어뜨려 잘못 누르지 않게 한다 */
+.actions :deep(.button) { flex: 1; white-space: normal; }
+.account-actions { display: grid; justify-items: center; gap: 10px; }
 .withdraw {
-  margin-right: auto;
+  border: 0; padding: 12px; font-size: 13px; background: transparent; color: var(--color-muted);
+  text-decoration: underline; cursor: pointer;
 }
 </style>
