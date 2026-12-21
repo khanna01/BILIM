@@ -25,7 +25,7 @@
   --color-panel-line: light-dark(transparent, #453d4f); /* 어두운 바탕에서 상자의 가장자리 */
   --color-table-head: light-dark(#f7f4f9, #332d3f);
   --color-chip: light-dark(#f5f0f8, #3d364a);
-  --color-nav-active: light-dark(#f5f0f8, #54406b);
+  --color-nav-active: light-dark(#f5f0f8, #3d2d4f);
   --color-backdrop: light-dark(rgb(32 27 37 / 55%), rgb(0 0 0 / 65%));
   --color-danger: light-dark(#b42318, #ff9a9e);
 
