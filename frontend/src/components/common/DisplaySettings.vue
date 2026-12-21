@@ -108,7 +108,7 @@ svg {
   width: max-content;
   max-width: min(320px, calc(100vw - 48px));
   padding: 16px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-raised-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-raised);
   box-shadow: 0 8px 24px rgb(0 0 0 / 16%);

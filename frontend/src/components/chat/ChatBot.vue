@@ -252,7 +252,7 @@ svg {
   width: 380px;
   height: min(600px, calc(100dvh - 40px));
   padding: 16px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-raised-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-raised);
 }
@@ -394,8 +394,10 @@ textarea.input {
 
 @media (max-width: 720px) {
   .toggle {
-    right: 16px;
-    bottom: 16px;
+    right: 14px;
+    bottom: 14px;
+    width: 48px;
+    height: 48px;
   }
 
   .panel {

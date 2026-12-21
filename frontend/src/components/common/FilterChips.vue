@@ -62,11 +62,13 @@ button.selected {
     border: 0;
     border-radius: 99px;
     background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-panel-line);
     font-weight: 600;
   }
 
   button.selected {
     background: var(--color-ink);
+    box-shadow: none;
     color: var(--color-on-ink);
   }
 }
