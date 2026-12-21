@@ -250,6 +250,7 @@ export default {
     rejected: 'Return request rejected',
     cancelled: 'Return request cancelled',
     lostReason: 'The item you borrowed was marked as lost, so your return request was rejected. If you find it, tell an admin first and then request a return again.',
+    returnTitle: 'Request return',
     returnGuide: 'Bring back the item with all its parts before you request a return.',
     message: 'Message',
     messagePlaceholder: 'If something is wrong with the item, describe it here.',

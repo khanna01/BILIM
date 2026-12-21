@@ -34,7 +34,7 @@ async function submit() {
 <template>
   <BaseModal
     :model-value="true"
-    :title="$t('rental.requestReturn')"
+    :title="$t('rental.returnTitle')"
     :busy="submitting"
     @update:model-value="emit('close')"
   >

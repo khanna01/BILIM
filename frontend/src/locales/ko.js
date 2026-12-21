@@ -251,6 +251,7 @@ export default {
     cancelled: '반납 신청 취소',
     // 서버가 넣는 문구(ItemService의 LOST_PUBLIC_REASON)와 같아야 다른 언어에서 번역되어 보인다
     lostReason: '대여 중인 물품이 분실로 처리되어 반납 신청이 반려되었습니다. 물품을 찾으면 관리자에게 알린 뒤 다시 신청해 주세요.',
+    returnTitle: '반납 신청',
     returnGuide: '물품과 구성품을 모두 챙겨 가져온 뒤 신청해 주세요.',
     message: '전달 사항',
     messagePlaceholder: '이상이 있다면 내용을 입력해 주세요.',

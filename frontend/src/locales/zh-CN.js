@@ -243,6 +243,7 @@ export default {
     rejected: '归还申请被驳回',
     cancelled: '归还申请已取消',
     lostReason: '您借用的物品已按丢失处理，归还申请被驳回。如果找到物品，请先告知管理员，然后重新申请。',
+    returnTitle: '申请归还',
     returnGuide: '请带齐物品和全部配件后再提交申请。',
     message: '留言',
     messagePlaceholder: '如果物品有异常，请填写说明。',

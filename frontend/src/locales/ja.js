@@ -245,6 +245,7 @@ export default {
     rejected: '返却申請の却下',
     cancelled: '返却申請の取り消し',
     lostReason: '借りている備品が紛失として処理されたため、返却申請は却下されました。備品が見つかったら、管理者に知らせてからもう一度申請してください。',
+    returnTitle: '返却申請',
     returnGuide: '備品と付属品をすべて持ってきてから申請してください。',
     message: '連絡事項',
     messagePlaceholder: '備品に異常がある場合は入力してください。',
