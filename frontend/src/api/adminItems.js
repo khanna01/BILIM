@@ -1,8 +1,9 @@
 import { http } from './http'
 import { toPage } from './page'
 
-// 사진은 최대 26MB를 올릴 수 있고 AI 답은 서버가 35초까지 기다리므로 기본 제한(10초)보다 길게 둔다.
-const FILE_TIMEOUT = 60000
+// 사진은 한 번에 90MB까지 올리고 AI 답은 서버가 35초까지 기다리므로 기본 제한(10초)보다 길게 둔다.
+// 3분이면 업로드가 느린 곳(초당 5Mb)에서도 90MB를 보낼 수 있다.
+const FILE_TIMEOUT = 180000
 
 // 전체 상태의 물품 목록을 이름·관리번호로 찾는다(ADM-02).
 export async function fetchAdminItems({ keyword, status, page = 1, size = 20 }) {

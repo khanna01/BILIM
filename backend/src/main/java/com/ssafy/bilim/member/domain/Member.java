@@ -14,6 +14,8 @@ public class Member {
     private String email;
     private String passwordHash;
     private String name;
+    // 프로필 사진 파일의 저장 이름. 사진이 없으면 null
+    private String profileImageKey;
     // ADMIN / MEMBER
     private MemberRole role;
     // ACTIVE / SUSPENDED / WITHDRAWN

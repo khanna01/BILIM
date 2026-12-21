@@ -21,5 +21,7 @@ COPY --from=build --chown=10001:10001 /uploads ./uploads
 
 # root가 아닌 사용자로 실행한다.
 USER 10001:10001
+# 큰 사진을 펼칠 때 Java 힙 밖에서 쓴 메모리가 스레드마다 남아 쌓이지 않게 한다. 없으면 768MB를 넘어 꺼질 수 있다.
+ENV MALLOC_ARENA_MAX=2
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

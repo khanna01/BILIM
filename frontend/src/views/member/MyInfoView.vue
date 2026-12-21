@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import ResultNotice from '@/components/admin/ResultNotice.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -17,6 +17,7 @@ import { useAuthStore } from '@/stores/auth'
 import { formatDate } from '@/utils/datetime'
 
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 
 const openModal = ref('') // edit | password | withdraw
@@ -55,8 +56,24 @@ function open(name) {
   openModal.value = name
 }
 
+// 위 메뉴의 「내 정보 수정」(/me?edit=1)으로 들어오면 수정 창을 바로 연다.
+// 새로고침하거나 뒤로 왔을 때 또 열리지 않게 주소에서는 지운다.
+watch(
+  () => route.query.edit,
+  (edit) => {
+    if (!edit) return
+    open('edit')
+    router.replace({ name: 'me' })
+  },
+  { immediate: true },
+)
+
+function onUpdated(me) {
+  auth.user = me // 상단 메뉴의 이름과 사진도 함께 바뀐다
+}
+
 function onSaved(me) {
-  auth.user = me // 상단 메뉴의 이름도 함께 바뀐다
+  onUpdated(me)
   openModal.value = ''
   message.value = t('myInfo.saved')
 }
@@ -102,9 +119,10 @@ async function logout() {
     </div>
 
     <EditMyInfoModal
-      v-if="openModal === 'edit'"
+      v-if="openModal === 'edit' && !loading && !error"
       :user="auth.user"
       @close="openModal = ''"
+      @updated="onUpdated"
       @saved="onSaved"
     />
     <ChangePasswordModal

@@ -41,6 +41,7 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -132,11 +133,17 @@ class PasswordResetIntegrationTest {
         return created;
     }
 
+    // 뒤에서 하는 메일 발송이 모두 끝날 때까지 기다린다. 맡긴 일이 없으면 바로 돌아온다.
+    // 스레드 수만큼 표시용 작업을 맡겨 서로 만나게 한다. 맡긴 순서대로 시작하므로, 모두 만났으면 앞의 일은 다 끝난 것이다.
+    // 일하는 스레드 수(getActiveCount)로 보면 스레드가 일을 막 꺼낸 순간에는 0이라, 메일을 보내기 전에 지나칠 수 있다.
     private void awaitBackground() throws Exception {
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (executor.getActiveCount() > 0 || !executor.getThreadPoolExecutor().getQueue().isEmpty()) {
-            assertTrue(System.nanoTime() < deadline, "뒤에서 하는 메일 발송이 끝나지 않음");
-            Thread.sleep(10);
+        var everyThreadIsFree = new CyclicBarrier(executor.getCorePoolSize());
+        List<Future<?>> markers = new ArrayList<>();
+        for (int i = 0; i < executor.getCorePoolSize(); i++) {
+            markers.add(executor.submit(() -> everyThreadIsFree.await(10, TimeUnit.SECONDS)));
+        }
+        for (Future<?> marker : markers) {
+            marker.get(10, TimeUnit.SECONDS);
         }
     }
 
@@ -372,10 +379,11 @@ class PasswordResetIntegrationTest {
     @Test
     void rejectsEveryoneWhenTooManyRequestsAreWaiting() throws Exception {
         var release = new CountDownLatch(1);
+        List<Future<?>> waiting = new ArrayList<>();
         try {
             // 메일을 보내는 자리 2개와 기다리는 자리 100개를 모두 채운다.
             for (int i = 0; i < 102; i++) {
-                executor.execute(() -> assertDoesNotThrow(() -> release.await()));
+                waiting.add(executor.submit(() -> assertDoesNotThrow(() -> release.await())));
             }
             mvc.perform(post("/api/v1/auth/password-reset/request").contentType("application/json")
                             .content(json.writeValueAsBytes(Map.of("email", member.getEmail()))))
@@ -383,6 +391,10 @@ class PasswordResetIntegrationTest {
                     .andExpect(jsonPath("$.code").value("PASSWORD_RESET_CLOSED"));
         } finally {
             release.countDown();
+            // 자리가 비어야 다음에 맡기는 일이 거절되지 않는다.
+            for (Future<?> task : waiting) {
+                task.get(10, TimeUnit.SECONDS);
+            }
         }
     }
 

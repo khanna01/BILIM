@@ -30,5 +30,10 @@ public interface MemberMapper {
 
     int updateName(@Param("id") Long id, @Param("name") String name);
 
+    // profileImageKey가 null이면 사진을 지움
+    int updateProfileImageKey(@Param("id") Long id, @Param("profileImageKey") String profileImageKey);
+
+    boolean existsByProfileImageKey(@Param("profileImageKey") String profileImageKey);
+
     int updatePasswordHash(@Param("id") Long id, @Param("passwordHash") String passwordHash);
 }

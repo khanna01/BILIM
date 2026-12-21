@@ -1,11 +1,14 @@
 import { http, publicHttp } from './http'
 
+// 사진을 올리는 데 시간이 걸릴 수 있어 기본 제한(10초)보다 길게 둔다.
+const FILE_TIMEOUT = 60000
+
 export async function signup({ name, email, password }) {
   const { data } = await publicHttp.post('/members', { name, email, password })
   return data // { id, name, email }
 }
 
-// 로그인한 사람의 정보 { id, email, name, role, status, overdue, hasPassword, createdAt }
+// 로그인한 사람의 정보 { id, email, name, role, status, overdue, hasPassword, profileImageUrl, createdAt }
 export async function fetchMe() {
   const { data } = await http.get('/members/me')
   return data
@@ -18,9 +21,22 @@ export async function fetchEmail(accessToken) {
   return data.email
 }
 
-// 이름만 바꿀 수 있다. 응답은 fetchMe와 같다.
+// 이름을 바꾼다. 응답은 fetchMe와 같다.
 export async function updateMyName(name) {
   const { data } = await http.patch('/members/me', { name })
+  return data
+}
+
+// 프로필 사진을 올리거나 바꾼다. 응답은 fetchMe와 같다.
+export async function saveMyPhoto(file) {
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await http.put('/members/me/profile-image', form, { timeout: FILE_TIMEOUT })
+  return data
+}
+
+export async function deleteMyPhoto() {
+  const { data } = await http.delete('/members/me/profile-image')
   return data
 }
 

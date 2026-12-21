@@ -114,9 +114,10 @@ class MyInfoIntegrationTest {
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.overdue").value(false))
                 .andExpect(jsonPath("$.hasPassword").value(true))
+                .andExpect(jsonPath("$.profileImageUrl").isEmpty())
                 .andExpect(jsonPath("$.createdAt").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();
-        assertEquals(8, json.readTree(body).size());
+        assertEquals(9, json.readTree(body).size());
         assertFalse(body.contains(storedHash()));
     }
 

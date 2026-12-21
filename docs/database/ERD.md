@@ -9,6 +9,7 @@ erDiagram
     VARCHAR email
     VARCHAR password_hash
     VARCHAR name
+    VARCHAR profile_image_key
     VARCHAR role
     VARCHAR status
     DATETIME withdrawn_at
