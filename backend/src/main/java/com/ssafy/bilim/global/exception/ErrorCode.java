@@ -43,8 +43,10 @@ public enum ErrorCode {
     ITEM_NOT_DISPOSABLE(HttpStatus.CONFLICT, "폐기할 수 없는 물품 상태입니다."),
     ITEM_IN_USE(HttpStatus.CONFLICT, "진행 중인 대여나 대기 요청이 있어 폐기할 수 없습니다."),
     ITEM_STATUS_NOT_CHANGEABLE(HttpStatus.CONFLICT, "현재 상태에서 변경할 수 없는 물품 상태입니다."),
-    INVALID_ITEM_IMAGE(HttpStatus.BAD_REQUEST, "2,500만 화소 이하의 JPG 또는 PNG 사진만 올릴 수 있습니다."),
-    ITEM_IMAGE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "사진은 한 장에 5MB, 한 번에 5장까지 올릴 수 있습니다."),
+    INVALID_ITEM_IMAGE(HttpStatus.BAD_REQUEST, "5,000만 화소 이하의 JPG 또는 PNG 사진만 올릴 수 있습니다."),
+    ITEM_IMAGE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "사진은 한 장에 20MB, 한 번에 모두 합쳐 90MB까지 올릴 수 있습니다."),
+    ITEM_IMAGE_NOT_STORABLE(HttpStatus.CONTENT_TOO_LARGE, "저장하기에 너무 큰 사진입니다. JPG로 바꾸거나 가로·세로를 2,000화소 이하로 줄여 올려 주세요."),
+    ITEM_IMAGE_BUSY(HttpStatus.SERVICE_UNAVAILABLE, "지금 사진을 올리는 사람이 많습니다. 잠시 후 다시 올려 주세요."),
     ITEM_IMAGE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "사진은 물품마다 5장까지 등록할 수 있습니다."),
     ITEM_IMAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "사진을 찾을 수 없습니다."),
 

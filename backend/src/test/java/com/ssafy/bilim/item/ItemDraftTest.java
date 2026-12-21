@@ -18,6 +18,7 @@ import com.ssafy.bilim.item.service.ItemDraftService;
 import com.ssafy.bilim.item.service.ItemImageProcessor;
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -153,6 +154,20 @@ class ItemDraftTest {
         assertEquals(1500, sent.getHeight());
         assertFalse(sent.getColorModel().hasAlpha());
         assertEquals(0xFFFFFFFF, sent.getRGB(0, 0)); // 투명했던 곳은 흰색
+    }
+
+    @Test
+    void phonePhotoOver5MbIsSentAsSmallJpeg() throws Exception {
+        answer = "{\"name\":\"우산\"}";
+        // 세로로 찍은 5,000만 화소 사진. 끝에 빈 바이트를 붙여 19MB로 만듦
+        byte[] jpeg = TestImages.write(new BufferedImage(8160, 6120, BufferedImage.TYPE_BYTE_GRAY), "jpg");
+        byte[] photo = Arrays.copyOf(TestImages.withExif(jpeg, 6), 19 * 1024 * 1024);
+        draft(photo).andExpect(status().isOk());
+
+        BufferedImage sent = TestImages.read(received.jpegImage());
+        assertEquals(1500, sent.getWidth());
+        assertEquals(2000, sent.getHeight());
+        assertTrue(received.jpegImage().length < 1024 * 1024);
     }
 
     @Test

@@ -44,7 +44,7 @@ public class ItemImageService {
         }
 
         // 1. 전부 검사하고 저장용으로 다시 만든 뒤에 저장 시작
-        List<ItemImageFile> files = uploads.stream().map(processor::process).toList();
+        List<ItemImageFile> files = processor.processAll(uploads);
 
         List<String> storageKeys = new ArrayList<>();
         try {
