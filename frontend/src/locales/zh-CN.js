@@ -72,6 +72,7 @@ export default {
     rental: {
       RENTED: '借用中',
       RETURN_PENDING: '待确认归还',
+      DUE_SOON: '即将到期',
       OVERDUE: '已逾期',
       RETURNED: '已归还',
       RETURNED_LATE: '逾期归还',
@@ -433,6 +434,18 @@ export default {
     done: '{name}已完成归还。',
   },
 
+  attention: {
+    tab: '定期统计',
+    title: '逾期与即将到期的定期统计',
+    viewAll: '查看全部定期统计',
+    overdue: '统计时已逾期',
+    asOf: '截至 {time}（韩国时间）· 即将到期指统计时起 {hours} 小时内到期。',
+    notice: '包含统计后已归还的借用记录。请在借用详情中查看当前状态。',
+    notRun: '暂无统计数据。',
+    type: '统计类别',
+    empty: '没有符合条件的借用记录。',
+    changed: '统计时间已更新，请重试。',
+  },
   adminOverdue: {
     description: '超过归还期限仍未归还的借用。',
     pendingOverdue: '待确认的逾期',

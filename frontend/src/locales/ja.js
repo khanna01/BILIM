@@ -72,6 +72,7 @@ export default {
     rental: {
       RENTED: '貸出中',
       RETURN_PENDING: '返却確認待ち',
+      DUE_SOON: '返却期限間近',
       OVERDUE: '延滞',
       RETURNED: '返却済み',
       RETURNED_LATE: '延滞返却',
@@ -442,6 +443,18 @@ export default {
     done: '{name}の返却を完了しました。',
   },
 
+  attention: {
+    tab: '定期集計',
+    title: '延滞・返却期限間近の定期集計',
+    viewAll: '定期集計をすべて見る',
+    overdue: '集計時の延滞',
+    asOf: '{time}（韓国時間）時点 · 集計から{hours}時間以内に期限を迎える貸出が返却期限間近の対象です。',
+    notice: '集計後に返却された貸出も含まれます。現在の状態は貸出詳細で確認してください。',
+    notRun: 'まだ集計されていません。',
+    type: '集計区分',
+    empty: '該当する貸出はありません。',
+    changed: '集計時刻が変わりました。再度お試しください。',
+  },
   adminOverdue: {
     description: '返却期限を過ぎても返却されていない貸出です。',
     pendingOverdue: '確認待ちの延滞',
