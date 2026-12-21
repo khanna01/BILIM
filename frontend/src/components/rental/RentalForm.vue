@@ -5,9 +5,10 @@ import { toApiError } from '@/api/errors'
 import { createRental } from '@/api/rentals'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
-import FormField from '@/components/common/FormField.vue'
+import RentalPeriod from './RentalPeriod.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
+import { serverNow } from '@/utils/serverClock'
 import { formatDateTime } from '@/utils/datetime'
 
 // 물품 상세의 대여 기간 선택과 대여 확인 창(S04, S04-M1)
@@ -16,7 +17,6 @@ const props = defineProps({
 })
 const router = useRouter()
 
-const MAX_RENTAL_DAYS = 7 // 모든 물품 공통(CreateRentalRequest)
 const DAY = 24 * 60 * 60 * 1000
 
 const rentalDays = ref(1)
@@ -29,7 +29,7 @@ const available = computed(() => props.item.status === 'AVAILABLE')
 
 function openConfirm() {
   errorMessage.value = ''
-  expectedDueAt.value = new Date(Date.now() + rentalDays.value * DAY)
+  expectedDueAt.value = new Date(serverNow() + rentalDays.value * DAY)
   confirmOpen.value = true
 }
 
@@ -52,11 +52,7 @@ async function submit() {
 <template>
   <div class="rental-form">
     <template v-if="available">
-      <FormField v-slot="field" :label="$t('rental.days')" :hint="$t('rental.daysHint')">
-        <select v-model="rentalDays" v-bind="field" class="input">
-          <option v-for="days in MAX_RENTAL_DAYS" :key="days" :value="days">{{ $t('unit.days', days) }}</option>
-        </select>
-      </FormField>
+      <RentalPeriod v-model="rentalDays" />
       <BaseButton variant="primary" block @click="openConfirm">{{ $t('rental.borrow') }}</BaseButton>
     </template>
     <BaseButton v-else block disabled>{{ $t('rental.unavailable') }}</BaseButton>
@@ -68,9 +64,9 @@ async function submit() {
       <InfoList
         :items="[
           { label: $t('rental.days'), value: $t('unit.days', rentalDays) },
-          { label: $t('rental.expectedDueAt'), value: formatDateTime(expectedDueAt) },
         ]"
       />
+      <p>{{ $t('rental.expectedDueAt') }} <strong>{{ formatDateTime(expectedDueAt) }}</strong></p>
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
       <NoticeBox v-else>{{ $t('rental.confirmNotice') }}</NoticeBox>
       <template #footer>

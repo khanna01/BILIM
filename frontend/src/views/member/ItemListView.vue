@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import MemberSkeleton from '@/components/common/MemberSkeleton.vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { fetchItems } from '@/api/items'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -74,10 +75,27 @@ const emptyText = computed(() => {
   if (data.value?.total > 0) return t('item.emptyPage') // 마지막 쪽을 넘은 주소
   return hasFilter.value ? t('item.emptyFiltered') : t('item.emptyAll')
 })
+
+const chips = ref(null)
+const moreLeft = ref(false)
+const moreRight = ref(false)
+function updateEdges() {
+  const row = chips.value?.$el
+  if (!row) return
+  moreLeft.value = row.scrollLeft > 1
+  moreRight.value = row.scrollWidth - row.clientWidth - row.scrollLeft > 1
+}
+let observer
+onMounted(() => {
+  observer = new ResizeObserver(updateEdges)
+  observer.observe(chips.value.$el)
+  for (const chip of chips.value.$el.children) observer.observe(chip)
+})
+onUnmounted(() => observer?.disconnect())
 </script>
 
 <template>
-  <div class="stack">
+  <div class="stack catalog">
     <PageHeader
       :title="$t('itemList.title')"
       :description="$t('itemList.description')"
@@ -86,7 +104,20 @@ const emptyText = computed(() => {
     <!-- 넓은 화면은 왼쪽 기둥과 물품, 좁은 화면은 위에서부터 차례로 놓는다 -->
     <div class="browse">
       <div class="side">
+        <FilterChips
+          ref="chips"
+          class="categories"
+          :class="{ moreLeft, moreRight }"
+          @scroll.passive="updateEdges"
+          :label="$t('item.category')"
+          :model-value="category"
+          :options="categoryOptions"
+          @update:model-value="changeFilter({ category: $event })"
+        />
         <RentalSummary class="summary" plain />
+      </div>
+
+      <div class="results">
         <SearchBar
           v-model="keywordInput"
           class="search"
@@ -106,16 +137,17 @@ const emptyText = computed(() => {
             </option>
           </select>
         </SearchBar>
-        <FilterChips
-          class="categories"
-          :label="$t('item.category')"
-          :model-value="category"
-          :options="categoryOptions"
-          @update:model-value="changeFilter({ category: $event })"
-        />
-      </div>
 
-      <div class="stack results">
+        <div v-if="(data && !loading && !error) || hasFilter" class="toolbar">
+          <p v-if="data && !loading && !error" class="total-count">
+            {{ $t('itemList.totalCount', data.total) }}
+          </p>
+          <span v-else />
+          <BaseButton v-if="hasFilter" variant="ghost" size="sm" :to="{ name: 'items' }">
+            {{ $t('itemList.clearFilter') }}
+          </BaseButton>
+        </div>
+
         <AsyncState
           :loading="loading"
           :error="error"
@@ -123,6 +155,21 @@ const emptyText = computed(() => {
           :empty-text="emptyText"
           @retry="load"
         >
+          <template #loading>
+            <MemberSkeleton type="items">
+              <span class="sr-only" role="status">{{ $t('common.loading') }}</span>
+              <ul class="items skeleton-grid" aria-busy="true" aria-hidden="true" inert>
+                <li v-for="n in 6" :key="n" class="skeleton-card">
+                  <div class="picture skeleton-block" />
+                  <div class="body">
+                    <div class="skeleton-line skeleton-title" />
+                    <div class="skeleton-line skeleton-meta" />
+                    <div class="skeleton-line skeleton-status" />
+                  </div>
+                </li>
+              </ul>
+            </MemberSkeleton>
+          </template>
           <template v-if="hasFilter" #empty-action>
             <BaseButton size="sm" :to="{ name: 'items' }">{{ $t('itemList.clearFilter') }}</BaseButton>
           </template>
@@ -133,9 +180,7 @@ const emptyText = computed(() => {
               :class="{ unavailable: item.status !== 'AVAILABLE' }"
             >
               <!-- 첫 번째 사진이 대표 사진이다 -->
-              <ItemPicture class="picture" :item="item" :url="item.images?.[0]?.url">
-                <span class="code-label">{{ item.managementCode }}</span>
-              </ItemPicture>
+              <ItemPicture class="picture" :item="item" :url="item.images?.[0]?.url" />
               <div class="body">
                 <!-- 링크를 카드 전체로 넓혀 어디를 눌러도 상세로 간다 -->
                 <h2>
@@ -147,7 +192,9 @@ const emptyText = computed(() => {
                   </RouterLink>
                 </h2>
                 <p class="category">
-                  {{ categoryLabel(item.categoryName) }}<span class="code"> · {{ item.managementCode }}</span>
+                  <span>{{ categoryLabel(item.categoryName) }}</span>
+                  <span class="sep" aria-hidden="true">·</span>
+                  <span class="code">{{ item.managementCode }}</span>
                 </p>
                 <ItemStatusText class="status" :value="item.status" />
                 <p v-if="isUpcoming(item)" class="open-at">
@@ -171,64 +218,110 @@ const emptyText = computed(() => {
 </template>
 
 <style scoped>
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 721px) {
+  .catalog {
+    container: catalog / inline-size;
+  }
+}
+
 .browse {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: 212px minmax(0, 1fr);
   align-items: start;
-  gap: 32px 52px;
-  margin-top: 12px;
+  gap: 28px 40px;
+  margin-top: 8px;
 }
 
 .side {
   position: sticky;
-  top: 24px;
+  top: 84px;
   display: grid;
   gap: 24px;
 }
 
-.search {
-  flex-wrap: wrap;
-}
-
-.search > :deep(input) {
-  flex: 1 0 100%;
-}
-
-.search > select {
-  flex: 1;
-}
-
 .categories {
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
+  border-bottom: 0;
 }
 
 .categories :deep(button) {
   min-height: 36px;
-  padding: 2px 0 2px 14px;
+  margin-bottom: 0;
+  padding: 6px 12px 6px 14px;
   border-bottom: 0;
-  border-left: 2px solid var(--color-border);
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   text-align: left;
+  transition:
+    color var(--ease),
+    background-color var(--ease),
+    border-color var(--ease);
+}
+
+.categories :deep(button:hover) {
+  background: var(--color-surface-soft);
+  color: var(--color-text);
 }
 
 .categories :deep(button.selected) {
   border-left-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+  font-weight: 600;
+}
+
+.categories :deep(button.selected:hover) {
+  background: var(--color-primary-soft);
 }
 
 /* 내 대여 건수는 찾는 일보다 덜 급해 기둥 맨 아래에 둔다 */
 .summary {
-  order: 1;
   grid-template-columns: 1fr;
   gap: 6px;
   padding-top: 16px;
   border-top: 1px solid var(--color-border);
 }
 
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  margin-top: -4px;
+}
+
+.total-count {
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .items {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 34px 22px;
+  grid-template-columns: repeat(var(--catalog-columns, 3), minmax(0, 1fr));
+  gap: 28px 20px;
 }
 
 li {
@@ -237,48 +330,48 @@ li {
 
 .picture {
   aspect-ratio: 4 / 3;
-  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-picture);
+  transition: border-color var(--ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picture :deep(:is(img, svg)) {
+    transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  li:not(.skeleton-card):hover .picture :deep(:is(img, svg)) {
+    transform: scale(1.02);
+  }
+}
+
+li:not(.skeleton-card):hover .picture {
+  border-color: var(--color-field);
 }
 
 .unavailable .picture :deep(:is(img, svg)) {
   opacity: 0.45;
 }
 
-/* 실제 물품에 붙은 관리번호 스티커처럼 보인다 */
-.code-label {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  padding: 1px 7px;
-  border: 1.5px solid light-dark(#201b25, #62586f);
-  border-radius: 3px;
-  background: light-dark(#ffffff, rgb(18 16 22 / 86%));
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-.code {
-  display: none;
-}
-
 .body {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   padding-top: 10px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 h2 {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
+  transition: color var(--ease);
 }
 
 h2 a::after {
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: var(--radius-lg);
 }
 
 h2 a:focus-visible {
@@ -287,115 +380,220 @@ h2 a:focus-visible {
 
 h2 a:focus-visible::after {
   outline: 2px solid var(--color-primary);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
-li:hover h2 {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+li:not(.skeleton-card):hover h2 {
+  color: var(--color-primary);
 }
 
 .category {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
   color: var(--color-muted);
+  font-size: 13px;
+}
+
+.sep {
+  opacity: 0.6;
+}
+
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  margin-top: 2px;
+  font-size: 14px;
 }
 
 .open-at {
   color: var(--color-primary);
+  font-size: 13px;
   font-weight: 600;
 }
 
-@media (max-width: 1000px) {
+/* Lightweight skeleton placeholders matching the item grid */
+.skeleton-grid {
+  --skeleton-tone: color-mix(in oklab, var(--color-text) 8%, var(--color-surface));
+  --skeleton-highlight: color-mix(in oklab, var(--color-text) 3%, var(--color-surface));
+}
+
+.skeleton-block,
+.skeleton-line {
+  background-color: var(--skeleton-tone);
+}
+
+.skeleton-block {
+  border-color: var(--color-border);
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-title {
+  width: 78%;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.skeleton-meta {
+  width: 58%;
+  margin-top: 4px;
+}
+
+.skeleton-status {
+  width: 34%;
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-block,
+  .skeleton-line {
+    background-image: linear-gradient(
+      110deg,
+      transparent 25%,
+      var(--skeleton-highlight) 50%,
+      transparent 75%
+    );
+    background-size: 200% 100%;
+    background-attachment: fixed;
+    animation: skeleton-shimmer 1.6s linear infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .skeleton-grid {
+    --skeleton-tone: GrayText;
+    --skeleton-highlight: GrayText;
+  }
+
+  .skeleton-block,
+  .skeleton-line {
+    forced-color-adjust: none;
+  }
+}
+
+@container catalog (max-width: 940px) {
   .items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 720px) {
+@container catalog (max-width: 750px) {
   .browse {
-    display: block;
-    margin-top: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .side {
     position: static;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    margin-bottom: 12px;
+  }
+
+  .categories {
+    flex-direction: row;
+    flex-wrap: wrap;
   }
 
   .summary {
-    order: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .browse {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 0;
+  }
+
+  .side {
+    display: contents;
+  }
+
+  .summary {
+    order: -3;
     grid-template-columns: repeat(3, 1fr);
     padding: 14px 12px;
-    border: 0;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
-    box-shadow: 0 0 0 1px var(--color-panel-line);
+    box-shadow: var(--shadow-sm);
   }
 
-  /* 입력칸·상태·버튼을 알약 하나로 묶는다 */
-  .search {
-    flex-wrap: nowrap;
-    gap: 0;
-    padding: 5px;
-    border-radius: 99px;
-    background: var(--color-surface);
-    box-shadow: 0 0 0 1px var(--color-panel-line);
-  }
-
-  .search > :deep(.input) {
-    min-height: 44px;
-    border: 0;
-    background-color: transparent;
-  }
-
-  .search > :deep(input) {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-inline: 14px 4px;
-    border-radius: 99px;
-  }
-
-  .search > select.input {
-    flex: none;
-    width: 120px;
-    padding-inline: 12px 26px;
-    border-left: 1px solid var(--color-border);
-    border-radius: 0;
-  }
-
-  .search > :deep(.button) {
-    min-height: 44px;
-    border-radius: 99px;
-  }
-
-  /* 한 줄로 두고 옆으로 민다. 오른쪽 끝을 흐리게 해 더 있다는 것을 알린다 */
+  /* Horizontal scrollable category chips matching desktop tokens */
   .categories {
     flex-flow: row nowrap;
-    gap: 8px;
+    gap: 6px;
     margin-inline: -16px;
-    padding: 4px 44px 4px 16px;
+    padding: 4px 32px 4px 16px;
     overflow-x: auto;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
+    order: -1;
+    mask-image: linear-gradient(90deg, var(--start, #000), #000 28px, #000 calc(100% - 28px), var(--end, #000));
     scrollbar-width: none;
   }
 
   .categories :deep(button) {
     flex: none;
-    padding: 6px 16px;
-    border: 0;
+    padding: 6px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-muted);
+    font-size: 14px;
   }
 
   .categories :deep(button.selected) {
-    color: var(--color-on-ink);
+    border-color: color-mix(in oklab, var(--color-primary) 40%, var(--color-border));
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
   }
+
+  .categories.moreLeft { --start: transparent; }
+  .categories.moreRight { --end: transparent; }
+  .results { display: contents; }
+  .search {
+    order: -2;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px;
+    border: 1px solid var(--color-field);
+    border-radius: 99px;
+    background: var(--color-surface);
+    padding: 4px;
+  }
+  .search :deep(.input) { background: transparent; border: 0; min-width: 0; padding: 6px 9px; }
+  .search :deep(input.input) { flex: 1 1 0; border-radius: 99px; }
+  .search select.input { flex: 0 1 auto; max-width: 39%; font-size: 14px; }
+  .search :deep(.button) { flex: none; padding: 8px 13px; }
+  .toolbar { min-height: 24px; }
+  .categories :deep(button) { border-radius: 99px; }
+
 
   .items {
     display: block;
     padding: 4px 16px;
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
-    box-shadow: 0 0 0 1px var(--color-panel-line);
+    box-shadow: var(--shadow-sm);
   }
 
   li {
@@ -411,42 +609,38 @@ li:hover h2 {
   .picture {
     flex: none;
     align-self: flex-start;
-    width: 104px;
+    width: 96px;
     aspect-ratio: 1;
-    border-radius: 12px;
+    border-radius: var(--radius);
   }
 
   .picture :deep(svg) {
-    max-width: 60%;
+    max-width: 56%;
     height: auto;
   }
 
-  .code-label {
-    display: none;
-  }
-
-  .code {
-    display: inline;
-    white-space: nowrap;
-  }
-
   .body {
+    flex: 1;
+    min-width: 0;
     align-content: start;
-    padding-top: 4px;
+    padding-top: 2px;
   }
 
-  h2 {
-    font-size: 16px;
-    font-weight: 400;
+  h2 a::after {
+    inset: 0;
+    border-radius: var(--radius-sm);
   }
 
-  .category {
-    font-size: 13px;
+  .skeleton-title {
+    width: 72%;
   }
 
-  .status {
-    margin-top: 4px;
-    font-size: 16px;
+  .skeleton-meta {
+    width: 60%;
+  }
+
+  .skeleton-status {
+    width: 36%;
   }
 }
 </style>

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import FormField from '@/components/common/FormField.vue'
+import RentalPeriod from './RentalPeriod.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { useRentalQueue } from '@/composables/useRentalQueue'
 import { t, te } from '@/i18n'
@@ -10,10 +10,14 @@ import { formatMinutes } from '@/utils/duration'
 
 // 시각 오픈 물품의 선착순 신청(RNT-09). 물품 상세에서 일반 대여(RentalForm) 자리에 들어간다.
 const item = defineModel('item', { type: Object, required: true })
-const { entry, phase, failedCode, secondsLeft, submitting, offline, submit } = useRentalQueue(item)
+const { member, eligibilityError, dueAt, blocked, eligibleChecked, entry, phase, failedCode, secondsLeft, submitting, offline, submit } = useRentalQueue(item)
 
-const MAX_RENTAL_DAYS = 7 // 모든 물품 공통(CreateRentalRequest)
 const rentalDays = ref(1)
+const restriction = computed(() => {
+  if (member.value?.status === 'SUSPENDED') return t('myInfo.suspended')
+  if (member.value?.overdue) return t('myInfo.overdue')
+  return ''
+})
 
 // 하루 넘게 남으면 '2일 3시간', 그 안이면 '03:12:45', 한 시간 안이면 '12:45'
 const countdown = computed(() => {
@@ -33,9 +37,13 @@ function reasonText(code) {
 }
 
 // 신청 버튼 위에 보이는 안내. 물품이 반납돼 다시 열렸으면 지난번 마감은 말하지 않는다.
-const notice = computed(() =>
-  failedCode.value && !ITEM_REASONS.includes(failedCode.value) ? reasonText(failedCode.value) : '',
-)
+const notice = computed(() => {
+  const code = failedCode.value
+  if (!code || ITEM_REASONS.includes(code)) return ''
+  if (code === 'QUEUED_RENTAL_EXISTS' && blocked.value) return ''
+  if (restriction.value && MEMBER_REASONS.includes(code)) return ''
+  return reasonText(code)
+})
 
 const closed = computed(() => {
   if (MEMBER_REASONS.includes(failedCode.value)) {
@@ -57,18 +65,26 @@ const closed = computed(() => {
           <span>{{ $t('queue.timeLeft') }}</span>
           <strong role="timer">{{ countdown }}</strong>
         </template>
-        <b v-else>{{ $t('queue.openNow') }}</b>
+        <b v-else class="open-badge">{{ $t('ui.open') }}</b>
       </div>
+      <RentalPeriod v-model="rentalDays" :available-from="item.availableFrom" :disabled="submitting" />
+      <p class="small">{{ $t('ui.limit') }}</p>
       <BaseButton
         class="apply"
         variant="primary"
         block
-        :disabled="phase === 'before'"
+        :disabled="phase === 'before' || !!restriction || blocked || !eligibleChecked || offline"
         :loading="submitting"
         @click="submit(rentalDays)"
       >
-        {{ phase === 'before' ? $t('queue.notOpen') : $t('queue.apply') }}
+        {{ phase === 'before' ? $t('queue.notOpen') : $t('ui.apply', { period: $t('unit.days', rentalDays) }) }}
       </BaseButton>
+      <NoticeBox v-if="restriction" tone="warning">{{ restriction }}</NoticeBox>
+      <NoticeBox v-if="eligibilityError" tone="warning">{{ $t('ui.checkError') }}</NoticeBox>
+      <template v-if="blocked">
+        <NoticeBox tone="warning">{{ $t('ui.blocked') }}</NoticeBox>
+        <BaseButton :to="{ name: 'rentals' }" block>{{ $t('myInfo.toRentals') }}</BaseButton>
+      </template>
     </template>
 
     <!-- 안쪽 내용이 바뀌면 스크린리더가 읽는다 -->
@@ -87,7 +103,8 @@ const closed = computed(() => {
       <div v-else-if="phase === 'success'" class="result success">
         <span class="mark" aria-hidden="true">✓</span>
         <strong>{{ $t('queue.successTitle') }}</strong>
-        <p>{{ $t('queue.successText', { date: formatDateTime(entry.processedAt) }) }}</p>
+        <p v-if="dueAt">{{ $t('rental.dueAt') }} <b>{{ formatDateTime(dueAt) }}</b></p>
+        <p v-else>{{ $t('queue.successText', { date: formatDateTime(entry.processedAt) }) }}</p>
       </div>
 
       <div v-else-if="phase === 'closed'" class="result closed">
@@ -100,20 +117,9 @@ const closed = computed(() => {
 
     <NoticeBox v-if="offline" tone="danger">{{ $t('queue.offline') }}</NoticeBox>
 
-    <FormField
-      v-if="phase === 'before' || phase === 'ready'"
-      v-slot="field"
-      :label="$t('queue.days')"
-      :hint="$t('queue.daysHint')"
-    >
-      <select v-model="rentalDays" v-bind="field" class="input" :disabled="submitting">
-        <option v-for="days in MAX_RENTAL_DAYS" :key="days" :value="days">
-          {{ $t('unit.days', days) }}
-        </option>
-      </select>
-    </FormField>
     <BaseButton
       v-if="phase === 'success' && entry?.rentalId"
+      variant="primary"
       block
       :to="{ name: 'rental-detail', params: { id: entry.rentalId } }"
     >
@@ -155,6 +161,7 @@ const closed = computed(() => {
   min-height: 60px;
   font-size: 18px;
   font-weight: 700;
+  border-radius: 99px;
   touch-action: manipulation; /* 연달아 눌러도 화면이 확대되지 않게 */
 }
 
@@ -184,8 +191,8 @@ const closed = computed(() => {
 }
 
 .success {
-  background: var(--color-primary);
-  color: var(--color-on-accent);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
 }
 
 .closed {
@@ -194,6 +201,7 @@ const closed = computed(() => {
 }
 
 .mark {
+  color: var(--color-green);
   font-size: 34px;
   font-weight: 700;
   line-height: 1;
@@ -218,4 +226,22 @@ const closed = computed(() => {
     transform: rotate(360deg);
   }
 }
+
+@container detail (max-width: 656px) {
+  .queue {
+    gap: 10px;
+  }
+
+  .countdown {
+    min-height: 48px;
+    padding: 6px 12px;
+  }
+
+  .countdown strong {
+    font-size: 22px;
+  }
+}
+
+.open-badge { padding: 6px 12px; color: var(--color-green); background: var(--color-green-soft); border-radius: 99px; }
+
 </style>

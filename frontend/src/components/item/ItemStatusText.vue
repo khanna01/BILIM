@@ -1,7 +1,7 @@
 <script setup>
 import { STATUS } from '@/constants/status'
 
-// 물품 상태를 배지 없이 글자로만 보여 준다. 크기는 쓰는 화면이 정한다.
+// 회원 목록과 상세의 상태 배지
 defineProps({
   value: { type: String, required: true }, // AVAILABLE, RENTED, REPAIR …
 })
@@ -13,21 +13,15 @@ defineProps({
 
 <style scoped>
 .item-status {
-  color: var(--color-gray);
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 99px;
+  font-size: 13px;
   font-weight: 600;
+  color: var(--color-gray);
+  background: var(--color-gray-soft);
 }
-
-.green {
-  color: var(--color-green);
-  font-weight: 700;
-}
-
-.orange {
-  color: var(--color-orange);
-  font-weight: 700;
-}
-
-.red {
-  color: var(--color-danger);
-}
+.green { color: var(--color-green); background: var(--color-green-soft); }
+.orange { color: var(--color-orange); background: var(--color-orange-soft); }
+.red { color: var(--color-danger); background: var(--color-danger-soft); }
 </style>

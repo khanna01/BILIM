@@ -1,6 +1,6 @@
 import { syncServerClock } from '@/utils/serverClock'
 import { http } from './http'
-import { fetchRental } from './rentals'
+import { fetchMyRentals } from './rentals'
 
 // 시각 오픈 물품의 선착순 신청(docs/api/RENTAL_QUEUE.md). 두 함수 모두 접수 하나를 돌려준다.
 //   { queueId, itemId, status: WAITING | SUCCEEDED | FAILED, resultCode, rentalId, waitingAhead,
@@ -35,8 +35,28 @@ export async function fetchMyQueueEntry(itemId) {
   }
 }
 
-// 접수로 만들어진 대여가 이미 반납됐는지. 반납한 뒤에도 접수는 SUCCEEDED로 남아 대여 상세를 봐야 안다.
-export async function isRentalReturned(rentalId) {
-  const data = await fetchRental(rentalId)
-  return Boolean(data.returnedAt)
+// 미반납 일반 대여도 있으므로 현재 회원의 성공 접수와 대여 번호가 같은지 확인한다.
+// 한 번에 최대 세 물품만 확인하고, 반납 신청 후 실제 확인 전까지도 제한을 유지한다.
+export async function hasQueuedRental(currentItemId, rentalTypes, stale) {
+  let lastPage = 1
+  for (let page = 1; page <= lastPage && !stale(); page++) {
+    const { items, total, size } = await fetchMyRentals({ progress: 'UNRETURNED', page })
+    if (stale()) return false
+    const candidates = items.filter(row => !row.returnedAt && row.itemId !== currentItemId)
+    for (let i = 0; i < candidates.length; i += 3) {
+      if (stale()) return false
+      const matches = await Promise.all(candidates.slice(i, i + 3).map(async row => {
+        // 같은 대여 번호는 생성 경로가 바뀌지 않는다. 다음 주기에는 목록만 갱신한다.
+        if (!rentalTypes.has(row.rentalId)) {
+          const entry = await fetchMyQueueEntry(row.itemId)
+          rentalTypes.set(row.rentalId, entry?.status === 'SUCCEEDED' && entry.rentalId === row.rentalId)
+        }
+        return rentalTypes.get(row.rentalId)
+      }))
+      if (matches.some(Boolean)) return true
+    }
+    if (!items.length || !size) break
+    if (page === 1) lastPage = Math.ceil(total / size)
+  }
+  return false
 }

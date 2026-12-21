@@ -1,7 +1,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { toApiError } from '@/api/errors'
+import { fetchMe } from '@/api/members'
 import { fetchItem } from '@/api/items'
-import { applyToQueue, fetchMyQueueEntry, isRentalReturned } from '@/api/rentalQueue'
+import { applyToQueue, fetchMyQueueEntry, hasQueuedRental } from '@/api/rentalQueue'
+import { fetchRental } from '@/api/rentals'
 import { parseUtc } from '@/utils/datetime'
 import { serverNow } from '@/utils/serverClock'
 
@@ -12,6 +14,12 @@ const IDLE_DELAY = 30000 // 신청 전. 관리자가 오픈 시각을 바꾸면 
 // 시각 오픈 물품 하나의 신청 상태. item은 물품 상세의 ref이고, 다시 조회한 물품으로 바꿔 넣는다.
 export function useRentalQueue(item) {
   const entry = ref(null) // 서버에 있는 내 가장 최근 접수. 빌렸다가 반납까지 끝났으면 null
+  const dueAt = ref(null)
+  const eligibilityError = ref(false)
+  const member = ref(null)
+  const rentalTypes = new Map()
+  const blocked = ref(false)
+  const eligibleChecked = ref(false)
   const loaded = ref(false) // 내 접수를 한 번이라도 확인했다
   const submitting = ref(false)
   const offline = ref(false)
@@ -54,13 +62,37 @@ export function useRentalQueue(item) {
     try {
       latest = await fetchMyQueueEntry(item.value.id)
       if (latest?.status !== 'WAITING') {
-        const [updated, returned] = await Promise.all([
+        const [updated, rental] = await Promise.all([
           fetchItem(item.value.id),
-          latest?.status === 'SUCCEEDED' && isRentalReturned(latest.rentalId),
+          latest?.status === 'SUCCEEDED' && fetchRental(latest.rentalId).catch(() => null),
         ])
         if (call !== latestCall) return
+        // 과거의 성공 접수일 수 있어 반납 여부를 모르면 확정을 표시하지 않는다.
+        if (latest?.status === 'SUCCEEDED' && !rental && updated.status === 'AVAILABLE') {
+          loaded.value = false
+          offline.value = true
+          return
+        }
         item.value = updated
-        if (returned) latest = null
+        if (rental?.returnedAt) latest = null
+        dueAt.value = latest?.status === 'SUCCEEDED' ? rental?.dueAt : null
+        eligibilityError.value = false
+        if (updated.status === 'AVAILABLE' && latest?.status !== 'SUCCEEDED') {
+          try {
+            const [exists, profile] = await Promise.all([
+              hasQueuedRental(updated.id, rentalTypes, () => call !== latestCall),
+              fetchMe(),
+            ])
+            if (call !== latestCall) return
+            member.value = profile
+            blocked.value = exists
+            eligibleChecked.value = true
+          } catch {
+            if (call !== latestCall) return
+            eligibleChecked.value = false
+            eligibilityError.value = true
+          }
+        }
       }
       if (call !== latestCall) return
       entry.value = latest
@@ -94,6 +126,8 @@ export function useRentalQueue(item) {
     let delay = 0
     if (offline.value) delay = RETRY_DELAY
     else if (phase.value === 'waiting') delay = WAITING_DELAY
+    else if (eligibilityError.value) delay = 5000
+    else if (phase.value === 'success' && !dueAt.value) delay = IDLE_DELAY
     else if (['before', 'ready'].includes(phase.value)) delay = IDLE_DELAY
     if (delay) timer = setTimeout(check, delay)
   }
@@ -108,17 +142,21 @@ export function useRentalQueue(item) {
   }
 
   async function submit(rentalDays) {
-    if (submitting.value) return
+    if (submitting.value || blocked.value || !eligibleChecked.value || phase.value !== 'ready' || offline.value) return
     clearTimeout(timer)
     const call = ++latestCall
     let tooEarly = false
     submitting.value = true
     rejectedCode.value = ''
     try {
-      entry.value = await applyToQueue({ itemId: item.value.id, rentalDays })
+      const result = await applyToQueue({ itemId: item.value.id, rentalDays })
+      if (call !== latestCall) return
+      entry.value = result
       offline.value = false
+      if (result.status === 'SUCCEEDED') await load(call)
     } catch (cause) {
       const { status, code } = toApiError(cause)
+      if (code === 'QUEUED_RENTAL_EXISTS') blocked.value = true
       rejectedCode.value = isUncertain(status) ? 'NO_RESPONSE' : code
       tooEarly = code === 'ITEM_NOT_OPEN_YET'
       // 이미 빌렸거나, 마감됐거나, 응답만 못 받았을 수 있으니 내 접수와 물품을 다시 확인한다.
@@ -147,7 +185,7 @@ export function useRentalQueue(item) {
     window.removeEventListener('online', check)
   })
 
-  return { entry, phase, failedCode, secondsLeft, submitting, offline, submit }
+  return { member, eligibilityError, dueAt, blocked, eligibleChecked, entry, phase, failedCode, secondsLeft, submitting, offline, submit }
 }
 
 // 응답이 없거나 서버 오류면 요청이 처리됐는지 알 수 없다.

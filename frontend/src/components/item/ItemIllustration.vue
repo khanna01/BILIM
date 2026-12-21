@@ -6,64 +6,79 @@ defineProps({
 </script>
 
 <template>
-  <svg v-if="category === '촬영 장비'" viewBox="0 0 92 66" width="92" height="66" aria-hidden="true">
-    <path d="M26 0h34l8 11H18z" class="camera-top" />
-    <rect y="10" width="92" height="55" rx="8" class="camera" />
-    <circle cx="49" cy="38" r="21" fill="#7aa89a" />
-    <circle cx="49" cy="38" r="14" fill="#173441" />
-    <circle cx="44" cy="33" r="4" fill="#d9ece5" />
-    <rect x="72" y="20" width="11" height="6" rx="1.5" fill="#d9ece5" />
+  <svg
+    v-if="category === '촬영 장비'"
+    viewBox="0 0 64 64"
+    width="64"
+    height="64"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M9 21a4 4 0 0 1 4-4h7l3.5-5h17L44 17h7a4 4 0 0 1 4 4v26a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4Z" />
+    <circle cx="32" cy="34" r="10" fill="currentColor" fill-opacity="0.06" />
+    <circle cx="32" cy="34" r="5" />
+    <circle cx="47.5" cy="24.5" r="1" fill="currentColor" stroke="none" />
   </svg>
   <svg
     v-else-if="category === '컴퓨터'"
-    viewBox="0 0 110 70"
-    width="110"
-    height="70"
+    viewBox="0 0 64 64"
+    width="64"
+    height="64"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
     aria-hidden="true"
   >
-    <rect x="14" width="82" height="57" rx="5" class="laptop" />
-    <rect x="19" y="5" width="72" height="46" fill="#a8b8d6" />
-    <path d="M19 51 51 13l40 38z" fill="#83a0bf" />
-    <path d="M14 58h82l14 11H0z" fill="#657c96" />
+    <rect x="12" y="14" width="40" height="28" rx="3" fill="currentColor" fill-opacity="0.06" />
+    <path d="M6 48h52l-3-6H9Z" />
+    <path d="M28 45h8" />
   </svg>
   <svg
     v-else-if="category === '음향·발표'"
-    viewBox="0 0 52 76"
-    width="52"
-    height="76"
+    viewBox="0 0 64 64"
+    width="64"
+    height="64"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
     aria-hidden="true"
   >
-    <rect x="11" width="30" height="49" rx="15" class="mic" />
-    <path d="M2 29v7a24 24 0 0 0 48 0v-7M26 60v13M9 73h34" fill="none" stroke="#7697a0" stroke-width="4" />
+    <rect x="24" y="10" width="16" height="26" rx="8" fill="currentColor" fill-opacity="0.06" />
+    <path d="M28 19h8M28 24h8" />
+    <path d="M18 30v4a14 14 0 0 0 28 0v-4" />
+    <path d="M32 48v6M23 54h18" />
   </svg>
-  <svg v-else viewBox="0 0 96 50" width="96" height="50" aria-hidden="true">
-    <rect width="96" height="50" rx="9" fill="#9fb0ba" />
-    <path d="M12 16h27M12 25h27M12 34h27" stroke="#60747f" stroke-width="3.5" />
-    <circle cx="69" cy="25" r="18" fill="#294752" />
-    <circle cx="69" cy="25" r="10" fill="#8fc7bf" />
+  <svg
+    v-else
+    viewBox="0 0 64 64"
+    width="64"
+    height="64"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="8" y="21" width="48" height="24" rx="4" fill="currentColor" fill-opacity="0.06" />
+    <circle cx="42" cy="33" r="6.5" />
+    <circle cx="42" cy="33" r="2.2" />
+    <path d="M15 29h12M15 33h12M15 37h9" />
+    <path d="M16 45v3M48 45v3" />
   </svg>
 </template>
 
 <style scoped>
-/* 사진 대신 놓는 자리라 눈에 띄지 않게 회색으로 그린다 */
 svg {
-  filter: grayscale(1);
-}
-
-/* 다크에서는 뒤판이 어두워 그대로 두면 묻히는 부분만 밝게 바꾼다. 나머지 색은 두 테마가 같다. */
-.camera {
-  fill: light-dark(#294752, #567b8a);
-}
-
-.camera-top {
-  fill: light-dark(#47636d, #86a7b2);
-}
-
-.laptop {
-  fill: light-dark(#34485f, #6b82a3);
-}
-
-.mic {
-  fill: light-dark(#3a5a64, #a5c4cc);
+  color: var(--color-muted);
+  opacity: 0.55;
 }
 </style>
