@@ -24,6 +24,17 @@ public enum ErrorCode {
     INVALID_SESSION(HttpStatus.UNAUTHORIZED, "유효하지 않은 로그인 세션입니다."),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
+    INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "링크가 만료됐거나 이미 사용됐습니다. 재설정 메일을 다시 요청해 주세요."),
+    PASSWORD_RESET_CLOSED(HttpStatus.TOO_MANY_REQUESTS, "지금은 재설정 메일을 보낼 수 없습니다. 나중에 다시 시도해 주세요."),
+    MAIL_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "비밀번호 찾기를 준비하고 있습니다. 관리자에게 문의해 주세요."),
+
+    // 구글 로그인
+    INVALID_GOOGLE_TOKEN(HttpStatus.UNAUTHORIZED, "구글 계정을 확인하지 못했습니다. 다시 시도해 주세요."),
+    EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "같은 이메일로 가입한 계정이 있습니다. 이메일과 비밀번호로 로그인해 주세요."),
+    WITHDRAWN_ACCOUNT(HttpStatus.CONFLICT, "탈퇴한 계정입니다. 같은 이메일로 다시 가입할 수 없습니다."),
+    GOOGLE_ACCOUNT_MISMATCH(HttpStatus.BAD_REQUEST, "가입할 때 쓴 구글 계정을 골라 주세요."),
+    GOOGLE_UNAVAILABLE(HttpStatus.BAD_GATEWAY, "구글에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+    GOOGLE_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "구글 로그인을 아직 쓸 수 없습니다."),
 
     // 물품
     INVALID_ITEM_STATUS(HttpStatus.BAD_REQUEST, "등록할 수 없는 물품 상태입니다."),

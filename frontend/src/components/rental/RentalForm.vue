@@ -51,30 +51,30 @@ async function submit() {
   <div class="rental-form">
     <BaseButton v-if="available && !CAN_REQUEST_RENTAL" block disabled>대여 준비 중입니다</BaseButton>
     <template v-else-if="available">
-      <FormField v-slot="field" label="대여 기간" hint="대여 확정 시각부터 1일당 24시간으로 계산합니다.">
+      <FormField v-slot="field" :label="$t('rental.days')" :hint="$t('rental.daysHint')">
         <select v-model="rentalDays" v-bind="field" class="input">
-          <option v-for="days in MAX_RENTAL_DAYS" :key="days" :value="days">{{ days }}일</option>
+          <option v-for="days in MAX_RENTAL_DAYS" :key="days" :value="days">{{ $t('unit.days', days) }}</option>
         </select>
       </FormField>
-      <BaseButton variant="primary" block @click="openConfirm">대여하기</BaseButton>
+      <BaseButton variant="primary" block @click="openConfirm">{{ $t('rental.borrow') }}</BaseButton>
     </template>
-    <BaseButton v-else block disabled>지금은 대여할 수 없습니다</BaseButton>
+    <BaseButton v-else block disabled>{{ $t('rental.unavailable') }}</BaseButton>
 
-    <BaseModal v-model="confirmOpen" title="대여 확인" :busy="submitting">
+    <BaseModal v-model="confirmOpen" :title="$t('rental.confirmTitle')" :busy="submitting">
       <p>
         <b>{{ item.name }}</b> · {{ item.managementCode }}
       </p>
       <InfoList
         :items="[
-          { label: '대여 기간', value: `${rentalDays}일` },
-          { label: '예상 반납 기한', value: formatDateTime(expectedDueAt) },
+          { label: $t('rental.days'), value: $t('unit.days', rentalDays) },
+          { label: $t('rental.expectedDueAt'), value: formatDateTime(expectedDueAt) },
         ]"
       />
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
-      <NoticeBox v-else>승인 없이 즉시 대여됩니다. 물품을 수령하는 시점에 확정해 주세요.</NoticeBox>
+      <NoticeBox v-else>{{ $t('rental.confirmNotice') }}</NoticeBox>
       <template #footer>
-        <BaseButton :disabled="submitting" @click="confirmOpen = false">취소</BaseButton>
-        <BaseButton variant="primary" :loading="submitting" @click="submit">대여 확정</BaseButton>
+        <BaseButton :disabled="submitting" @click="confirmOpen = false">{{ $t('common.cancel') }}</BaseButton>
+        <BaseButton variant="primary" :loading="submitting" @click="submit">{{ $t('rental.confirm') }}</BaseButton>
       </template>
     </BaseModal>
   </div>

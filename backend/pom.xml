@@ -117,6 +117,12 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- 구글 ID 토큰 검증 (버전은 Spring Boot가 관리) -->
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-oauth2-jose</artifactId>
+		</dependency>
+
 		<!-- batch -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

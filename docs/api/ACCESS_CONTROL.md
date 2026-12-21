@@ -9,7 +9,7 @@
 
 | 구분 | 현재 규칙 | 비로그인 | MEMBER | ADMIN |
 |---|---|---|---|---|
-| 공개 | POST 회원가입·로그인·갱신, GET 물품 사진 파일(`/api/v1/item-images/*`), Swagger 경로 | 허용 | 허용 | 허용 |
+| 공개 | POST 회원가입·로그인·갱신·구글 로그인(GET 앱 ID 포함)·비밀번호 재설정(요청·처리), GET 물품 사진 파일(`/api/v1/item-images/*`), Swagger 경로 | 허용 | 허용 | 허용 |
 | 관리자 전용 | `/api/v1/admin/**` | 401 | 403 | 허용 |
 | 회원 전용 대여 | `/api/v1/rentals/**` | 401 | 허용 | 403 |
 | 회원 전용 챗봇 | `/api/v1/chat` | 401 | 허용 | 403 |
@@ -29,7 +29,7 @@
 .anyRequest().authenticated()
 ```
 
-- 공개 POST 경로는 `/api/v1/members`, `/api/v1/auth/login`, `/api/v1/auth/refresh`다. 로그아웃에는 인증이 필요하다. 비밀번호 재설정 요청·처리 경로는 담당자와 확정 후 각각 등록한다.
+- 공개 POST 경로는 `/api/v1/members`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/api/v1/auth/google`, `/api/v1/auth/password-reset/request`, `/api/v1/auth/password-reset/confirm`이다. 로그아웃에는 인증이 필요하다.
 - 공개 요청에도 Authorization 헤더가 있으면 필터가 검증한다. 갱신할 때는 헤더를 제거하고 JSON 본문의 Refresh Token으로 검증한다.
 - 프론트와 서버의 Origin이 다르면 backend/.env의 `CORS_ALLOWED_ORIGINS`에 프론트 Origin을 쉼표로 구분해 넣는다. 경로와 마지막 슬래시는 제외한다. 빈 값이면 교차 출처를 허용하지 않는다.
 - 현재 인증 쿠키 없이 Bearer 헤더와 JSON 본문을 사용해 CSRF를 비활성화했다. 쿠키 인증 도입 시 CSRF와 CORS credentials 정책을 함께 재검토한다.
@@ -104,6 +104,6 @@ JWT 필터는 인증 중 발생한 DB 예외를 `HandlerExceptionResolver`를 �
 - [ ] 대여·반납 기록 — 두 회원으로 목록·상세·변경을 검증한다. 타인 ID를 보내도 데이터와 건수가 노출되지 않고 상태가 바뀌지 않아야 한다.
 - [ ] 반납 신청 — 본인 미종료 대여만 허용한다. 정지·연체 회원의 반납은 허용한다. PENDING 중복과 완료·반려·취소 권한 및 상태 전이를 검사한다.
 - [ ] 시각 오픈 대기열 — 오픈 전 우회와 타인 결과 조회를 차단한다. 동일 회원의 중복 WAITING, 순번, 처리 직전 자격·물품 상태 재검사를 검증한다.
-- [ ] [회원 #23](https://github.com/khanna01/BILIM/issues/23) — 내 정보의 신원 조작과 탈퇴 후 접근을 거절한다. 비밀번호 변경·재설정·탈퇴 후 모든 기기의 기존 토큰을 거절한다. 내 정보와 비밀번호 변경은 [MyInfoIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MyInfoIntegrationTest.java)에서, 탈퇴는 [WithdrawalIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/WithdrawalIntegrationTest.java)에서 확인했다. 재설정은 후속 작업이다. 이용 정지·해제의 관리자 전용 접근은 [MemberStatusIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MemberStatusIntegrationTest.java)에서 확인했다.
+- [ ] [회원 #23](https://github.com/khanna01/BILIM/issues/23) — 내 정보의 신원 조작과 탈퇴 후 접근을 거절한다. 비밀번호 변경·재설정·탈퇴 후 모든 기기의 기존 토큰을 거절한다. 내 정보와 비밀번호 변경은 [MyInfoIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MyInfoIntegrationTest.java)에서, 탈퇴는 [WithdrawalIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/WithdrawalIntegrationTest.java)에서 확인했다. 재설정은 [PasswordResetIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/auth/PasswordResetIntegrationTest.java)에서 확인했다. 이용 정지·해제의 관리자 전용 접근은 [MemberStatusIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MemberStatusIntegrationTest.java)에서 확인했다.
 
 대여·반납·대기열·회원 후속 이슈가 생성되면 해당 항목에 번호와 검증 결과 링크를 추가한다.

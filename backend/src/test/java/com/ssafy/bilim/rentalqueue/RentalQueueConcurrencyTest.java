@@ -1,5 +1,6 @@
 package com.ssafy.bilim.rentalqueue;
 
+import com.ssafy.bilim.auth.mapper.OauthIdentityMapper;
 import com.ssafy.bilim.auth.service.LoginSessionService;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
@@ -113,6 +114,7 @@ class RentalQueueConcurrencyTest {
         context.registerBean(RentalMapper.class, () -> session.getMapper(RentalMapper.class));
         context.registerBean(ReturnRequestMapper.class, () -> session.getMapper(ReturnRequestMapper.class));
         context.registerBean(WithdrawalMapper.class, () -> session.getMapper(WithdrawalMapper.class));
+        context.registerBean(OauthIdentityMapper.class, () -> session.getMapper(OauthIdentityMapper.class));
         context.registerBean(RentalQueueMapper.class, () -> queueMapper);
         context.registerBean(PasswordEncoder.class, NoOpPasswordEncoder::getInstance);
         context.registerBean(LoginSessionService.class, () -> mock(LoginSessionService.class));

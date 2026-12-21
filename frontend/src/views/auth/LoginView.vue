@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/errors'
+import GoogleButton from '@/components/auth/GoogleButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
@@ -69,12 +70,14 @@ async function submit() {
           required
         />
       </FormField>
+      <RouterLink class="forgot" :to="{ name: 'forgot-password' }">{{ $t('login.forgotPassword') }}</RouterLink>
 
       <div class="buttons">
         <BaseButton type="submit" variant="primary" block :loading="submitting">
           {{ $t('login.submit') }}
         </BaseButton>
         <BaseButton :to="{ name: 'signup' }" block>{{ $t('login.toSignup') }}</BaseButton>
+        <GoogleButton :label="$t('auth.continueWithGoogle')" :redirect="route.query.redirect" />
       </div>
     </form>
   </AuthLayout>
@@ -83,6 +86,11 @@ async function submit() {
 <style scoped>
 form {
   margin-top: 24px;
+}
+
+.forgot {
+  color: var(--color-primary);
+  font-size: 14px;
 }
 
 .buttons {

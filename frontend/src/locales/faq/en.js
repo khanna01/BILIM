@@ -194,7 +194,7 @@ export default {
       },
       password: {
         q: 'Where do I change my password?',
-        a: 'In “My account”, after entering your current password. This logs you out on all devices, so please log in again with the new password.',
+        a: 'In “My account”, after entering your current password. This logs you out on all devices, so please log in again with the new password. If you forgot your current password, log out and select “Forgot your password?” on the login screen.',
       },
       passwordRule: {
         q: 'What are the password rules?',
@@ -210,7 +210,7 @@ export default {
       },
       withdraw: {
         q: 'How do I close my account?',
-        a: 'In “My account”, enter your current password and close the account. This cannot be undone, and your loan and return history will be kept.',
+        a: 'In “My account”, enter your current password and close the account. If you signed up with Google, choose that Google account instead. This cannot be undone, and your loan and return history will be kept.',
       },
       withdrawBlocked: {
         q: 'Why can I not close my account?',
