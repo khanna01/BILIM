@@ -128,10 +128,14 @@ export default {
   },
 
   category: {
-    camera: '相机',
-    laptop: '笔记本电脑',
     filming: '拍摄器材',
-    audio: '音频设备',
+    computer: '电脑',
+    audio: '音响·演示',
+    power: '充电·线缆',
+    tool: '工具',
+    stationery: '文具',
+    daily: '生活用品',
+    leisure: '休闲',
     etc: '其他',
     none: '未分类',
   },

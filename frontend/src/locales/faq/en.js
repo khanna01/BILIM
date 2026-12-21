@@ -13,7 +13,7 @@ export default {
       },
       categories: {
         q: 'What categories are there?',
-        a: 'Cameras, Laptops, Filming gear, Audio and Other.',
+        a: 'Filming gear, Computers, Audio & presentation, Chargers & cables, Tools, Stationery, Daily items, Leisure and Other.',
       },
       statuses: {
         q: 'What do “Available”, “On loan” and “Under repair” mean?',

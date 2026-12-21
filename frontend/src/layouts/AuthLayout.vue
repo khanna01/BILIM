@@ -20,7 +20,7 @@ defineProps({
       <p class="muted">{{ $t('auth.intro') }}</p>
       <div class="picture">
         <StatusBadge kind="item" value="AVAILABLE" />
-        <ItemIllustration category="카메라" />
+        <ItemIllustration category="촬영 장비" />
       </div>
     </section>
     <main>

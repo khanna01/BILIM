@@ -17,10 +17,9 @@ watch(photoUrl, () => {
 })
 
 const BACKGROUNDS = {
-  카메라: 'var(--color-picture-green)',
-  노트북: 'var(--color-picture-purple)',
   '촬영 장비': 'var(--color-picture-sand)',
-  음향: 'var(--color-picture-green)',
+  컴퓨터: 'var(--color-picture-purple)',
+  '음향·발표': 'var(--color-picture-green)',
 }
 const background = computed(() => BACKGROUNDS[props.item.categoryName] ?? 'var(--color-picture)')
 </script>

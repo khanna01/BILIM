@@ -128,10 +128,14 @@ export default {
   },
 
   category: {
-    camera: 'Cameras',
-    laptop: 'Laptops',
     filming: 'Filming gear',
-    audio: 'Audio',
+    computer: 'Computers',
+    audio: 'Audio & presentation',
+    power: 'Chargers & cables',
+    tool: 'Tools',
+    stationery: 'Stationery',
+    daily: 'Daily items',
+    leisure: 'Leisure',
     etc: 'Other',
     none: 'Uncategorized',
   },

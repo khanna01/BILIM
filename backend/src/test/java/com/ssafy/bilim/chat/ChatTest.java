@@ -53,7 +53,7 @@ import tools.jackson.databind.ObjectMapper;
 // 가짜 AI와 가짜 물품으로 챗봇 API의 응답과 오류를 확인 (진짜 AI는 부르지 않음)
 class ChatTest {
 
-    private static final ChatItem CAMERA = new ChatItem(3L, "소니 카메라", "카메라", "검은색 미러리스");
+    private static final ChatItem CAMERA = new ChatItem(3L, "소니 카메라", "촬영 장비", "검은색 미러리스");
     private static final ChatItem TRIPOD = new ChatItem(7L, "삼각대", "촬영 장비", null);
 
     private static final ChatRentalMapper NO_RENTALS = (memberId, now) -> List.of();
@@ -137,7 +137,7 @@ class ChatTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains(3, 7)))
                 .andExpect(jsonPath("$.items[0].name").value("소니 카메라"))
-                .andExpect(jsonPath("$.items[0].categoryName").value("카메라"))
+                .andExpect(jsonPath("$.items[0].categoryName").value("촬영 장비"))
                 .andExpect(jsonPath("$.role").doesNotExist());
     }
 

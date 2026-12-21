@@ -6,7 +6,7 @@ defineProps({
 </script>
 
 <template>
-  <svg v-if="category === '카메라'" viewBox="0 0 92 66" width="92" height="66" aria-hidden="true">
+  <svg v-if="category === '촬영 장비'" viewBox="0 0 92 66" width="92" height="66" aria-hidden="true">
     <path d="M26 0h34l8 11H18z" class="camera-top" />
     <rect y="10" width="92" height="55" rx="8" class="camera" />
     <circle cx="49" cy="38" r="21" fill="#7aa89a" />
@@ -15,7 +15,7 @@ defineProps({
     <rect x="72" y="20" width="11" height="6" rx="1.5" fill="#d9ece5" />
   </svg>
   <svg
-    v-else-if="category === '노트북'"
+    v-else-if="category === '컴퓨터'"
     viewBox="0 0 110 70"
     width="110"
     height="70"
@@ -27,18 +27,7 @@ defineProps({
     <path d="M14 58h82l14 11H0z" fill="#657c96" />
   </svg>
   <svg
-    v-else-if="category === '촬영 장비'"
-    viewBox="0 0 80 76"
-    width="80"
-    height="76"
-    aria-hidden="true"
-  >
-    <path d="M40 20 4 73M40 20l36 53M40 20v53" class="tripod" fill="none" stroke-width="5.5" />
-    <rect x="28" y="1" width="25" height="20" rx="4" class="tripod-head" />
-    <path d="M40 9h28" stroke="#8ba3a3" stroke-width="4" />
-  </svg>
-  <svg
-    v-else-if="category === '음향'"
+    v-else-if="category === '음향·발표'"
     viewBox="0 0 52 76"
     width="52"
     height="76"
@@ -67,14 +56,6 @@ defineProps({
 
 .laptop {
   fill: light-dark(#34485f, #6b82a3);
-}
-
-.tripod {
-  stroke: light-dark(#56646c, #a9b8bf);
-}
-
-.tripod-head {
-  fill: light-dark(#294049, #7892a0);
 }
 
 .mic {

@@ -128,10 +128,14 @@ export default {
   },
 
   category: {
-    camera: 'カメラ',
-    laptop: 'ノートPC',
     filming: '撮影機材',
-    audio: '音響機器',
+    computer: 'パソコン',
+    audio: '音響・プレゼン',
+    power: '充電・ケーブル',
+    tool: '工具',
+    stationery: '文具',
+    daily: '生活用品',
+    leisure: 'レジャー',
     etc: 'その他',
     none: '未分類',
   },

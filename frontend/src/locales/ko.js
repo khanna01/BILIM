@@ -134,10 +134,14 @@ export default {
 
   // 물품 분류 이름. 서버에 저장하는 값은 한국어이다(src/constants/categories.js).
   category: {
-    camera: '카메라',
-    laptop: '노트북',
     filming: '촬영 장비',
-    audio: '음향',
+    computer: '컴퓨터',
+    audio: '음향·발표',
+    power: '충전·케이블',
+    tool: '공구',
+    stationery: '문구',
+    daily: '생활',
+    leisure: '여가',
     etc: '기타',
     none: '미분류',
   },

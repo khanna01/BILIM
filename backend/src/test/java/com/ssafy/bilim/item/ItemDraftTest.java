@@ -18,6 +18,7 @@ import com.ssafy.bilim.item.service.ItemDraftService;
 import com.ssafy.bilim.item.service.ItemImageProcessor;
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -57,7 +58,7 @@ class ItemDraftTest {
         // 표시(```json)가 붙고, 요청하지 않은 관리번호·상태까지 섞인 답
         answer = """
                 ```json
-                {"name":" 소니 A7M4 ","categoryName":"카메라",
+                {"name":" 소니 A7M4 ","categoryName":"촬영 장비",
                  "condition":"눈에 보이는 흠집 없음","parts":"본체, 렌즈","appearance":"검은색 미러리스 카메라",
                  "managementCode":"HACK-1","status":"DISPOSED"}
                 ```
@@ -65,12 +66,24 @@ class ItemDraftTest {
         draft(TestImages.jpeg())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("소니 A7M4"))
-                .andExpect(jsonPath("$.categoryName").value("카메라"))
+                .andExpect(jsonPath("$.categoryName").value("촬영 장비"))
                 .andExpect(jsonPath("$.description").value(
                         "색·모양: 검은색 미러리스 카메라\n구성품: 본체, 렌즈\n겉 상태: 눈에 보이는 흠집 없음"))
                 .andExpect(jsonPath("$.managementCode").doesNotExist())
                 .andExpect(jsonPath("$.status").doesNotExist());
-        assertTrue(received.instruction().contains("카메라, 노트북, 촬영 장비, 음향, 기타"));
+    }
+
+    @Test
+    void everyCategoryIsInInstructionAndAccepted() throws Exception {
+        assertEquals(List.of("촬영 장비", "컴퓨터", "음향·발표", "충전·케이블", "공구", "문구", "생활", "여가", "기타"),
+                ItemDraftService.CATEGORIES);
+        for (String category : ItemDraftService.CATEGORIES) {
+            answer = json.writeValueAsString(Map.of("name", "물품", "categoryName", category));
+            draft(TestImages.jpeg())
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.categoryName").value(category));
+            assertTrue(received.instruction().contains("\n  - " + category + ": "), category);
+        }
     }
 
     @Test
@@ -157,7 +170,7 @@ class ItemDraftTest {
     @Test
     void unreadableAnswerReturns502() throws Exception {
         for (String wrong : new String[]{"사진을 알아볼 수 없습니다.", "{name: 우산", "{\"name\": }", "{}",
-                "{\"name\":\"  \",\"categoryName\":\"카메라\"}", "{\"name\":123}",
+                "{\"name\":\"  \",\"categoryName\":\"촬영 장비\"}", "{\"name\":123}",
                 "{\"description\":\"약속하지 않은 자유 문장\"}", "{\"condition\":\"겉 상태:\"}"}) {
             answer = wrong;
             draft(TestImages.jpeg())
