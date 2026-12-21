@@ -31,9 +31,12 @@ public class GoogleAccountService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public LoginResponse login(GoogleAccount account) {
         // 1. 이메일이 아니라 구글 계정 번호로 찾는다. 이메일은 바뀔 수 있다.
+        //    같은 이메일의 회원은 연결보다 먼저 조회해야 한다. 회원과 연결은 함께 커밋되므로, 같은 구글 계정의 첫 로그인이
+        //    동시에 와서 방금 생긴 회원이 보였다면 뒤에 읽는 연결도 보인다. 반대로 읽으면 남의 계정으로 잘못 보고 거절한다.
+        Member sameEmail = memberMapper.findByEmail(account.email());
         Long memberId = identityMapper.findMemberId(PROVIDER, account.subject());
         if (memberId == null) {
-            memberId = signup(account);
+            memberId = signup(account, sameEmail);
         }
 
         // 2. 구글 인증에 성공해도 빌림의 회원 상태를 다시 확인한다. 이용 정지 회원은 로그인할 수 있다.
@@ -50,9 +53,8 @@ public class GoogleAccountService {
     }
 
     // 비밀번호가 없는 회원과 구글 계정 연결을 함께 만든다.
-    private Long signup(GoogleAccount account) {
+    private Long signup(GoogleAccount account, Member sameEmail) {
         // 이메일이 같다는 이유로 기존 계정과 합치지 않는다. 가입할 때 이메일을 확인하지 않아 남이 만든 계정일 수 있다.
-        Member sameEmail = memberMapper.findByEmail(account.email());
         if (sameEmail != null) {
             throw new BusinessException(sameEmail.getStatus() == MemberStatus.WITHDRAWN
                     ? ErrorCode.WITHDRAWN_ACCOUNT : ErrorCode.EMAIL_ALREADY_REGISTERED);

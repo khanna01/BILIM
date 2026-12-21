@@ -10,10 +10,17 @@ import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
+import com.ssafy.bilim.auth.dto.GoogleAccount;
+import com.ssafy.bilim.auth.dto.LoginResponse;
+import com.ssafy.bilim.auth.mapper.OauthIdentityMapper;
+import com.ssafy.bilim.auth.service.GoogleAccountService;
+import com.ssafy.bilim.auth.service.GoogleLoginService;
 import com.ssafy.bilim.auth.service.GoogleTokenVerifier;
+import com.ssafy.bilim.auth.service.LoginSessionService;
 import com.ssafy.bilim.auth.service.PasswordResetTokenService;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
+import com.ssafy.bilim.global.security.JwtTokenProvider;
 import com.ssafy.bilim.member.domain.Member;
 import com.ssafy.bilim.member.mapper.MemberMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -21,6 +28,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -34,8 +43,13 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.time.Instant;
@@ -48,6 +62,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -108,6 +123,11 @@ class GoogleLoginIntegrationTest {
 
     @Autowired MockMvc mvc;
     @Autowired GoogleTokenVerifier verifier;
+    @Autowired GoogleLoginService googleLogin;
+    @Autowired OauthIdentityMapper identities;
+    @Autowired LoginSessionService sessions;
+    @Autowired JwtTokenProvider jwt;
+    @Autowired PlatformTransactionManager transactionManager;
     @Autowired PasswordResetTokenService resetTokens;
     @Autowired MemberMapper members;
     @Autowired PasswordEncoder encoder;
@@ -299,6 +319,54 @@ class GoogleLoginIntegrationTest {
         assertEquals(1, count("members"));
         assertEquals(1, count("oauth_identities"));
         assertEquals(requests, count("refresh_sessions"));
+    }
+
+    // 위 테스트는 요청이 겹치는 순간이 그때그때 다르다. 여기서는 한 요청이 회원을 조회한 직후에
+    // 다른 요청이 가입을 마치게 해서, 어느 틈에 끼어들어도 같은 회원으로 로그인하는지 확인한다.
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    void firstLoginSucceedsWhenAnotherOneFinishesInBetween(int lookup) throws Exception {
+        String credential = credential();
+        var lookups = new AtomicInteger();
+        Runnable afterLookup = () -> {
+            if (lookups.incrementAndGet() == lookup) {
+                try (var other = Executors.newSingleThreadExecutor()) {
+                    assertDoesNotThrow(() -> other.submit(() -> googleLogin.login(credential)).get(10, TimeUnit.SECONDS));
+                }
+            }
+        };
+        var readCommitted = new TransactionTemplate(transactionManager);
+        readCommitted.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        var interrupted = new GoogleAccountService(watchLookups(OauthIdentityMapper.class, identities, afterLookup),
+                watchLookups(MemberMapper.class, members, afterLookup), sessions, jwt) {
+            @Override
+            public LoginResponse login(GoogleAccount account) {
+                return readCommitted.execute(status -> super.login(account));
+            }
+        };
+
+        assertNotNull(new GoogleLoginService(verifier, interrupted).login(credential).accessToken());
+
+        assertTrue(lookups.get() >= lookup);
+        assertEquals(1, count("members"));
+        assertEquals(1, count("oauth_identities"));
+        assertEquals(2, count("refresh_sessions"));
+    }
+
+    // mapper의 find 메서드가 결과를 읽은 직후 afterLookup을 실행한다.
+    private <T> T watchLookups(Class<T> type, T mapper, Runnable afterLookup) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
+            Object result;
+            try {
+                result = method.invoke(mapper, args);
+            } catch (InvocationTargetException e) {
+                throw e.getCause();
+            }
+            if (method.getName().startsWith("find")) {
+                afterLookup.run();
+            }
+            return result;
+        }));
     }
 
     @Test
