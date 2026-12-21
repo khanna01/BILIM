@@ -40,11 +40,12 @@ async function submit() {
     @update:model-value="emit('close')"
   >
     <p>
-      <b>{{ rental.itemName }}</b> · {{ rental.managementCode }}
+      <b>{{ rental.itemName }}</b><br />
+      <small class="muted">{{ rental.managementCode }}</small>
     </p>
     <p>{{ $t('rental.returnGuide') }}</p>
     <FormField v-slot="field" :label="$t('rental.message')">
-      <textarea
+      <textarea rows="3"
         v-model="memberMessage"
         v-bind="field"
         class="input"
@@ -56,7 +57,7 @@ async function submit() {
     <NoticeBox v-else>{{ $t('rental.returnNotice') }}</NoticeBox>
     <template #footer>
       <BaseButton :disabled="submitting" @click="emit('close')">{{ $t('common.cancel') }}</BaseButton>
-      <BaseButton variant="primary" :loading="submitting" @click="submit">{{ $t('rental.submitReturn') }}</BaseButton>
+      <BaseButton variant="primary" :loading="submitting" @click="submit">{{ $t('rental.requestReturn') }}</BaseButton>
     </template>
   </BaseModal>
 </template>
