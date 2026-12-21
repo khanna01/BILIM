@@ -7,7 +7,6 @@ import ReturnRequestTable from '@/components/admin/ReturnRequestTable.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import FilterChips from '@/components/common/FilterChips.vue'
-import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
 import { STATUS } from '@/constants/status'
@@ -69,6 +68,7 @@ const emptyText = computed(() =>
       :options="statusOptions"
       @update:model-value="router.push({ query: { status: $event } })"
     />
+    <p class="footnote muted">{{ $t('adminReturn.notice') }}</p>
     <ResultNotice :message="message" />
     <AsyncState
       :loading="loading"
@@ -90,6 +90,12 @@ const emptyText = computed(() =>
       :total="data.total"
       @update:page="router.push({ query: { ...$route.query, page: $event } })"
     />
-    <NoticeBox>{{ $t('adminReturn.notice') }}</NoticeBox>
   </div>
 </template>
+
+<style scoped>
+.footnote {
+  padding-top: 4px;
+  font-size: 13px;
+}
+</style>

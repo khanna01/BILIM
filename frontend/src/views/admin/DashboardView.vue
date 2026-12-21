@@ -8,12 +8,11 @@ import ResultNotice from '@/components/admin/ResultNotice.vue'
 import ReturnRequestTable from '@/components/admin/ReturnRequestTable.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StatCard from '@/components/common/StatCard.vue'
 import { useAsync } from '@/composables/useAsync'
 import { STATUS } from '@/constants/status'
-import { locale, t } from '@/i18n'
+import { locale } from '@/i18n'
 import { useAdminCountsStore } from '@/stores/adminCounts'
 
 const PREVIEW_SIZE = 5
@@ -45,16 +44,22 @@ const today = computed(() =>
   ),
 )
 
-// 물품 상태 이름은 STATUS에서 가져와 다른 화면과 문구를 맞춘다.
-const itemSummary = computed(() =>
-  Object.entries(STATUS.item)
-    .map(([status, { label }]) =>
-      t('dashboard.itemCount', {
-        status: label,
-        count: summary.data.value?.itemCounts[status] ?? 0,
-      }),
-    )
-    .join(' · '),
+// 물품 상태 이름과 색은 STATUS에서 가져와 다른 화면과 문구·색을 맞춘다.
+const itemStatusRows = computed(() =>
+  Object.entries(STATUS.item).map(([status, { label, tone }]) => ({
+    status,
+    label,
+    tone,
+    count: summary.data.value?.itemCounts[status] ?? 0,
+  })),
+)
+const itemTotal = computed(() => itemStatusRows.value.reduce((sum, row) => sum + row.count, 0))
+const itemSegments = computed(() =>
+  itemTotal.value === 0
+    ? []
+    : itemStatusRows.value
+        .filter((row) => row.count > 0)
+        .map((row) => ({ ...row, percent: (row.count / itemTotal.value) * 100 })),
 )
 </script>
 
@@ -70,37 +75,96 @@ const itemSummary = computed(() =>
     <AsyncState :loading="summary.loading.value" :error="summary.error.value" @retry="load">
       <template v-if="summary.data.value">
         <div class="grid-3">
-          <RouterLink :to="{ name: 'admin-returns' }">
+          <RouterLink :to="{ name: 'admin-returns' }" class="stat-link">
             <StatCard
               :label="$t('dashboard.returnPending')"
               :value="summary.data.value.returnPendingCount"
-              tinted
+              interactive
             />
           </RouterLink>
-          <RouterLink :to="{ name: 'admin-overdue' }">
+          <RouterLink :to="{ name: 'admin-overdue' }" class="stat-link">
             <StatCard
               :label="$t('adminTable.overdueRentals')"
               :value="summary.data.value.overdueRentalCount"
-              tinted
+              :alert="summary.data.value.overdueRentalCount > 0"
+              interactive
             />
           </RouterLink>
-          <RouterLink :to="{ name: 'admin-overdue', query: { tab: 'members' } }">
+          <RouterLink :to="{ name: 'admin-overdue', query: { tab: 'members' } }" class="stat-link">
             <StatCard
               :label="$t('adminTable.overdueMembers')"
               :value="summary.data.value.overdueMemberCount"
               :unit="$t('unit.people')"
-              tinted
+              :alert="summary.data.value.overdueMemberCount > 0"
+              interactive
             />
           </RouterLink>
         </div>
-        <NoticeBox>{{ itemSummary }}</NoticeBox>
+
+        <section class="card item-overview" aria-labelledby="item-overview-title">
+          <div class="overview-head">
+            <h2 id="item-overview-title" class="overview-title">{{ $t('adminItem.status') }}</h2>
+            <span class="overview-total muted">{{ itemTotal }}</span>
+          </div>
+          <div
+            class="status-bar"
+            role="img"
+            :aria-label="
+              itemStatusRows
+                .map((row) => $t('dashboard.itemCount', { status: row.label, count: row.count }))
+                .join(', ')
+            "
+          >
+            <span
+              v-for="seg in itemSegments"
+              :key="seg.status"
+              class="status-segment"
+              :class="`tone-${seg.tone}`"
+              :style="{ width: `${seg.percent}%` }"
+            />
+          </div>
+          <ul class="status-legend">
+            <li v-for="row in itemStatusRows" :key="row.status" class="legend-item">
+              <span class="legend-dot" :class="`tone-${row.tone}`" aria-hidden="true" />
+              <span class="legend-label muted">{{ row.label }}</span>
+              <strong class="legend-count">{{ row.count }}</strong>
+            </li>
+          </ul>
+        </section>
       </template>
     </AsyncState>
 
-    <section class="stack" aria-labelledby="attention-title">
+    <section
+      v-if="requests.loading.value || requests.error.value || requests.data.value?.items.length"
+      class="stack"
+      aria-labelledby="pending-title"
+    >
       <div class="section-head">
-        <h2 id="attention-title">{{ $t('attention.title') }}</h2>
+        <h2 id="pending-title">{{ $t('dashboard.pendingTitle') }}</h2>
         <BaseButton
+          variant="ghost"
+          size="sm"
+          :to="{ name: 'admin-returns' }"
+          :aria-label="$t('dashboard.viewAllReturns')"
+        >
+          {{ $t('dashboard.viewAll') }}
+        </BaseButton>
+      </div>
+      <AsyncState
+        :loading="requests.loading.value"
+        :error="requests.error.value"
+        @retry="requests.run"
+      >
+        <ReturnRequestTable :requests="requests.data.value?.items ?? []" @changed="onChanged" />
+      </AsyncState>
+    </section>
+
+    <section class="attention-panel" aria-labelledby="attention-title">
+      <div class="section-head attention-head">
+        <h2 id="attention-title" class="attention-title">{{ $t('attention.title') }}</h2>
+        <BaseButton
+          variant="ghost"
+          size="sm"
           :to="{ name: 'admin-overdue', query: { tab: 'attention' } }"
           :aria-label="$t('attention.viewAll')"
         >
@@ -116,28 +180,15 @@ const itemSummary = computed(() =>
       </AsyncState>
     </section>
 
-    <section class="stack" aria-labelledby="pending-title">
-      <div class="section-head">
-        <h2 id="pending-title">{{ $t('dashboard.pendingTitle') }}</h2>
-        <BaseButton :to="{ name: 'admin-returns' }" :aria-label="$t('dashboard.viewAllReturns')">
-          {{ $t('dashboard.viewAll') }}
-        </BaseButton>
-      </div>
-      <AsyncState
-        :loading="requests.loading.value"
-        :error="requests.error.value"
-        :empty="requests.data.value?.items.length === 0"
-        :empty-text="$t('dashboard.pendingEmpty')"
-        @retry="requests.run"
-      >
-        <ReturnRequestTable :requests="requests.data.value?.items ?? []" @changed="onChanged" />
-      </AsyncState>
-    </section>
-
     <section class="stack" aria-labelledby="overdue-title">
       <div class="section-head">
         <h2 id="overdue-title">{{ $t('dashboard.overdueTitle') }}</h2>
-        <BaseButton :to="{ name: 'admin-overdue' }" :aria-label="$t('dashboard.viewAllOverdue')">
+        <BaseButton
+          variant="ghost"
+          size="sm"
+          :to="{ name: 'admin-overdue' }"
+          :aria-label="$t('dashboard.viewAllOverdue')"
+        >
           {{ $t('dashboard.viewAll') }}
         </BaseButton>
       </div>
@@ -155,6 +206,106 @@ const itemSummary = computed(() =>
 </template>
 
 <style scoped>
+.stat-link {
+  display: block;
+  border-radius: var(--radius-lg);
+}
+
+.item-overview {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.overview-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.overview-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.overview-total {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-surface-soft);
+  gap: 2px;
+}
+
+.status-segment {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  transition: width var(--ease);
+}
+
+.status-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tone-green {
+  background: var(--color-green);
+}
+
+.tone-blue {
+  background: var(--color-blue);
+}
+
+.tone-orange {
+  background: var(--color-orange);
+}
+
+.tone-red {
+  background: var(--color-red);
+}
+
+.tone-gray {
+  background: var(--color-gray);
+}
+
+.attention-panel {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-soft);
+}
+
 .section-head {
   display: flex;
   align-items: center;
@@ -163,7 +314,32 @@ const itemSummary = computed(() =>
   margin-top: 8px;
 }
 
+.attention-head {
+  margin-top: 0;
+}
+
 h2 {
   font-size: 20px;
+}
+
+.attention-title {
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-segment {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .item-overview,
+  .attention-panel {
+    padding: 16px;
+  }
+
+  .status-legend {
+    gap: 8px 14px;
+  }
 }
 </style>

@@ -83,7 +83,7 @@ const categories = computed(() =>
         v-model.trim="form.description"
         v-bind="field"
         class="input"
-        rows="8"
+        rows="5"
         maxlength="2000"
         :placeholder="$t('adminItem.descriptionPlaceholder')"
       ></textarea>

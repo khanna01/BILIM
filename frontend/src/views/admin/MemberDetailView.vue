@@ -89,24 +89,22 @@ const emptyText = computed(() => {
 
 <template>
   <div class="stack">
-    <PageHeader :title="$t('page.adminMemberDetail')" :description="description">
+    <PageHeader :title="$t('page.adminMemberDetail')">
       <BaseButton :to="{ name: 'admin-members' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
     <ResultNotice :message="message" />
 
     <AsyncState :loading="loading" :error="error" @retry="loadMember">
       <template v-if="member">
-        <h2>{{ member.name }} <MemberBadges :member="member" /></h2>
+        <section class="card">
+          <h2>{{ member.name }} <MemberBadges :member="member" /></h2>
+          <p class="muted">{{ description }}</p>
+        </section>
         <div class="grid-3">
           <StatCard :label="$t('adminMember.unreturned')" :value="member.unreturnedRentalCount" />
           <StatCard :label="$t('adminMember.overdueNow')" :value="member.overdueRentalCount" />
           <StatCard :label="$t('status.rental.RETURNED')" :value="returned.data.value?.total" />
         </div>
-        <MemberStatusManager
-          :member="member"
-          @updated="onStatusChanged"
-          @stale="onStatusStale"
-        />
       </template>
     </AsyncState>
 
@@ -132,6 +130,11 @@ const emptyText = computed(() => {
         :size="rentals.data.value.size"
         :total="rentals.data.value.total"
         @update:page="router.push({ query: { ...$route.query, page: $event } })"
+      />
+      <MemberStatusManager
+        :member="member"
+        @updated="onStatusChanged"
+        @stale="onStatusStale"
       />
     </template>
   </div>

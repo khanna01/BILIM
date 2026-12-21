@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { fetchAdminMembers } from '@/api/adminMembers'
 import MemberBadges from '@/components/admin/MemberBadges.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -26,7 +26,7 @@ const columns = computed(() => [
   { key: 'unreturnedRentalCount', label: t('adminTable.unreturned') },
   { key: 'overdueRentalCount', label: t('adminMember.overdue') },
   { key: 'status', label: t('adminMember.status') },
-  { key: 'action', label: t('adminTable.manage') },
+  { key: 'action', label: t('adminTable.manage'), width: '1%' },
 ])
 
 const { data, loading, error, run } = useAsync(fetchAdminMembers)
@@ -78,12 +78,18 @@ const emptyText = computed(() =>
     >
       <BaseTable :columns="columns" :rows="data?.items ?? []">
         <template #cell-name="{ row }">
-          <b>{{ row.name }}</b>
+          <RouterLink
+            :to="{ name: 'admin-member-detail', params: { id: row.id } }"
+            class="row-link"
+          >
+            {{ row.name }}
+          </RouterLink>
           <p class="email muted">{{ row.email }}</p>
         </template>
         <template #cell-status="{ row }"><MemberBadges :member="row" /></template>
         <template #cell-action="{ row }">
           <BaseButton
+            variant="ghost"
             size="sm"
             :to="{ name: 'admin-member-detail', params: { id: row.id } }"
             :aria-label="$t('adminTable.memberDetailOf', { name: row.name })"
@@ -104,7 +110,21 @@ const emptyText = computed(() =>
 </template>
 
 <style scoped>
+.row-link {
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  transition: color var(--ease);
+}
+
+.row-link:hover,
+.row-link:focus-visible {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .email {
+  overflow-wrap: anywhere;
   font-size: 13px;
 }
 </style>

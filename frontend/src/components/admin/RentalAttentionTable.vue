@@ -49,6 +49,8 @@ const columns = computed(() => [
     <RentalAttentionSummary v-if="data" :summary="data.summary" />
     <template v-if="data?.snapshotAt">
       <FilterChips
+        class="result-filter"
+        variant="segmented"
         :label="$t('attention.type')"
         :model-value="type"
         :options="filters"
@@ -86,3 +88,11 @@ const columns = computed(() => [
     </template>
   </AsyncState>
 </template>
+
+<style scoped>
+.result-filter {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+</style>

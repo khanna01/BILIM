@@ -14,6 +14,7 @@ defineProps({
 <style scoped>
 .code {
   display: block;
+  overflow-wrap: anywhere;
   font-size: 13px;
 }
 </style>
