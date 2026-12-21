@@ -15,17 +15,10 @@ const broken = ref(false)
 watch(photoUrl, () => {
   broken.value = false
 })
-
-const BACKGROUNDS = {
-  '촬영 장비': 'var(--color-picture-sand)',
-  컴퓨터: 'var(--color-picture-purple)',
-  '음향·발표': 'var(--color-picture-green)',
-}
-const background = computed(() => BACKGROUNDS[props.item.categoryName] ?? 'var(--color-picture)')
 </script>
 
 <template>
-  <div class="picture" :class="{ large }" :style="{ background }">
+  <div class="picture" :class="{ large }">
     <img
       v-if="photoUrl && !broken"
       :src="photoUrl"
@@ -45,6 +38,7 @@ const background = computed(() => BACKGROUNDS[props.item.categoryName] ?? 'var(-
   place-items: center;
   min-height: 156px;
   overflow: hidden;
+  background: var(--color-picture);
 }
 
 .large {

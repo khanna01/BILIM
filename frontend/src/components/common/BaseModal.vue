@@ -79,7 +79,7 @@ dialog {
 
 dialog::backdrop {
   /* 오래된 브라우저의 ::backdrop은 변수를 물려받지 못해 기본값을 함께 적는다 */
-  background: var(--color-backdrop, rgb(23 45 55 / 55%));
+  background: var(--color-backdrop, rgb(32 27 37 / 55%));
 }
 
 .body {

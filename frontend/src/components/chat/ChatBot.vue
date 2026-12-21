@@ -332,7 +332,7 @@ h2 {
 .items a {
   display: block;
   padding: 9px 13px;
-  border: 1px solid var(--color-mint-border);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
   font-size: 14px;

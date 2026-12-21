@@ -25,13 +25,13 @@ defineProps({
 }
 
 h1 {
-  margin-bottom: 8px;
-  font-size: 26px;
+  margin-bottom: 6px;
+  font-size: 30px;
 }
 
 @media (max-width: 720px) {
   h1 {
-    font-size: 22px;
+    font-size: 24px;
   }
 }
 </style>

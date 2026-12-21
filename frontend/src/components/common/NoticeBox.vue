@@ -19,8 +19,8 @@ defineProps({
 }
 
 .info {
-  background: var(--color-mint);
-  color: var(--color-on-mint);
+  background: var(--color-info-soft);
+  color: var(--color-info);
 }
 
 .warning {

@@ -45,6 +45,11 @@ defineProps({
 </template>
 
 <style scoped>
+/* 사진 대신 놓는 자리라 눈에 띄지 않게 회색으로 그린다 */
+svg {
+  filter: grayscale(1);
+}
+
 /* 다크에서는 뒤판이 어두워 그대로 두면 묻히는 부분만 밝게 바꾼다. 나머지 색은 두 테마가 같다. */
 .camera {
   fill: light-dark(#294752, #567b8a);

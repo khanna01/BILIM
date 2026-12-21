@@ -69,7 +69,7 @@ button:disabled {
 }
 
 .current {
-  background: var(--color-navy);
-  color: var(--color-on-accent);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
 }
 </style>

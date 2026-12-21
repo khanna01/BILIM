@@ -142,8 +142,8 @@ const closed = computed(() => {
   min-height: 60px;
   padding: 10px 17px;
   border-radius: var(--radius);
-  background: var(--color-mint);
-  color: var(--color-on-mint);
+  background: var(--color-info-soft);
+  color: var(--color-info);
 }
 
 .countdown strong {
@@ -181,8 +181,8 @@ const closed = computed(() => {
 }
 
 .waiting {
-  background: var(--color-mint);
-  color: var(--color-on-mint);
+  background: var(--color-info-soft);
+  color: var(--color-info);
 }
 
 .success {
