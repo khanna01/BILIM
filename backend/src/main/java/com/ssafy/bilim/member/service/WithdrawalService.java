@@ -36,6 +36,7 @@ public class WithdrawalService {
     private final OauthIdentityMapper oauthIdentityMapper;
     private final PasswordEncoder passwordEncoder;
     private final LoginSessionService loginSessionService;
+    private final ProfileImageService profileImageService;
 
     // 회원과 대여·반납 이력은 지우지 않고 상태만 바꾼다.
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -76,6 +77,8 @@ public class WithdrawalService {
         // 5. 상태 변경과 이력 기록
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         requireOne(withdrawalMapper.withdraw(memberId, now));
+        // 사진 이름은 위 쿼리가 함께 비운다. 파일은 탈퇴가 확정된 뒤에 지운다.
+        profileImageService.deleteFileAfterCommit(member.getProfileImageKey());
         requireOne(withdrawalMapper.insertHistory(memberId, member.getStatus(), HISTORY_REASON, now));
 
         // 6. 로그인 세션, 비밀번호 재설정 토큰, 대기열 요청 무효화. 없을 수 있어 건수는 확인하지 않는다.

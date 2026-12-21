@@ -3,6 +3,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import ChatBot from '@/components/chat/ChatBot.vue'
 import AppLogo from '@/components/common/AppLogo.vue'
 import DisplaySettings from '@/components/common/DisplaySettings.vue'
+import ProfileMenu from '@/components/member/ProfileMenu.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -31,6 +32,7 @@ const menus = [
     </nav>
     <span v-if="auth.user" class="user muted">{{ $t('nav.userName', { name: auth.user.name }) }}</span>
     <DisplaySettings />
+    <ProfileMenu />
   </header>
   <main class="content">
     <RouterView />
@@ -69,11 +71,13 @@ nav a.active {
   font-weight: 700;
 }
 
+/* 남는 폭만 쓰고 넘치면 줄인다. 긴 이름이 오른쪽 버튼을 다음 줄로 밀지 않게 한다 */
 .user {
+  flex: 1 1 0;
   min-width: 0;
-  margin-left: auto;
   overflow: hidden;
   font-size: 13px;
+  text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

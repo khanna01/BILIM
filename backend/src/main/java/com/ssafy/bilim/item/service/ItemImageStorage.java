@@ -5,16 +5,20 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
-// 사진 파일을 서버의 업로드 폴더에 저장·조회·삭제
+// 사진 파일을 서버의 업로드 폴더에 저장·조회·삭제 (회원 프로필 사진도 함께 씀)
 @Slf4j
 @Component
 public class ItemImageStorage {
+
+    // 서버가 만드는 파일 이름 형식 (UUID + 확장자)
+    private static final Pattern STORAGE_KEY = Pattern.compile("[0-9a-f-]{36}\\.(jpg|png)");
 
     private final Path root;
 
@@ -35,6 +39,10 @@ public class ItemImageStorage {
             delete(storageKey);
             throw new UncheckedIOException("사진 파일 저장에 실패했습니다.", e);
         }
+    }
+
+    public static boolean isStorageKey(String name) {
+        return STORAGE_KEY.matcher(name).matches();
     }
 
     public Resource load(String storageKey) {

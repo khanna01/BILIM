@@ -14,6 +14,7 @@ import com.ssafy.bilim.member.mapper.MemberMapper;
 import com.ssafy.bilim.member.mapper.WithdrawalMapper;
 import com.ssafy.bilim.member.service.AdminMemberQueryService;
 import com.ssafy.bilim.member.service.MemberStatusService;
+import com.ssafy.bilim.member.service.ProfileImageService;
 import com.ssafy.bilim.member.service.WithdrawalService;
 import com.ssafy.bilim.rental.dto.CompleteReturnRequest;
 import com.ssafy.bilim.rental.dto.CreateRentalRequest;
@@ -118,6 +119,7 @@ class RentalQueueConcurrencyTest {
         context.registerBean(RentalQueueMapper.class, () -> queueMapper);
         context.registerBean(PasswordEncoder.class, NoOpPasswordEncoder::getInstance);
         context.registerBean(LoginSessionService.class, () -> mock(LoginSessionService.class));
+        context.registerBean(ProfileImageService.class, () -> mock(ProfileImageService.class));
         context.register(Transactions.class, RentalValidator.class, RentalService.class,
                 ReturnRequestValidator.class, ReturnRequestService.class, WithdrawalService.class,
                 RentalQueueValidator.class, RentalQueueService.class, RentalQueueProcessor.class,

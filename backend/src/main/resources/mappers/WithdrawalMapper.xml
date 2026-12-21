@@ -16,7 +16,8 @@
     <update id="withdraw">
         UPDATE members
         SET status = 'WITHDRAWN',
-            withdrawn_at = #{now}
+            withdrawn_at = #{now},
+            profile_image_key = NULL
         WHERE id = #{memberId}
         AND status &lt;&gt; 'WITHDRAWN'
     </update>
