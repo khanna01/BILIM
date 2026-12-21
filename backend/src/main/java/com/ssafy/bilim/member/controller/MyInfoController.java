@@ -1,5 +1,7 @@
 package com.ssafy.bilim.member.controller;
 
+import com.ssafy.bilim.auth.dto.GoogleCredentialRequest;
+import com.ssafy.bilim.auth.service.GoogleTokenVerifier;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.member.dto.ChangePasswordRequest;
 import com.ssafy.bilim.member.dto.MyInfoResponse;
@@ -30,6 +32,7 @@ public class MyInfoController {
 
     private final MyInfoService myInfoService;
     private final WithdrawalService withdrawalService;
+    private final GoogleTokenVerifier googleTokenVerifier;
 
     @Operation(summary = "내 정보 조회")
     @GetMapping
@@ -62,5 +65,16 @@ public class MyInfoController {
             @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
             @Valid @RequestBody WithdrawRequest request) {
         withdrawalService.withdraw(member.memberId(), request);
+    }
+
+    @Operation(summary = "구글로 확인하고 탈퇴", description = "비밀번호가 없는 회원이 씁니다. 가입할 때 쓴 구글 계정의 ID 토큰을 보냅니다.")
+    @PostMapping("/withdrawal/google")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdrawWithGoogle(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
+            @Valid @RequestBody GoogleCredentialRequest request) {
+        // 구글과 통신할 수 있는 검증은 탈퇴 트랜잭션을 시작하기 전에 끝낸다.
+        String googleSubject = googleTokenVerifier.verify(request.credential()).subject();
+        withdrawalService.withdrawWithGoogle(member.memberId(), googleSubject);
     }
 }

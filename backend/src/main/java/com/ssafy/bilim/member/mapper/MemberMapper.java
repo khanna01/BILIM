@@ -22,6 +22,9 @@ public interface MemberMapper {
     // 내 정보 화면에 보여 줄 회원 정보 (비밀번호 해시 제외)
     Member findProfileById(@Param("id") Long id);
 
+    // 구글로 가입하고 비밀번호를 만들지 않은 회원은 false
+    boolean hasPassword(@Param("id") Long id);
+
     // 본인 확인용 비밀번호 해시 잠금 조회. 소셜 전용 계정과 탈퇴 회원은 null
     String findPasswordHashByIdForUpdate(@Param("id") Long id);
 

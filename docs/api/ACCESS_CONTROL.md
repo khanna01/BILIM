@@ -9,7 +9,7 @@
 
 | 구분 | 현재 규칙 | 비로그인 | MEMBER | ADMIN |
 |---|---|---|---|---|
-| 공개 | POST 회원가입·로그인·갱신·비밀번호 재설정(요청·처리), GET 물품 사진 파일(`/api/v1/item-images/*`), Swagger 경로 | 허용 | 허용 | 허용 |
+| 공개 | POST 회원가입·로그인·갱신·구글 로그인(GET 앱 ID 포함)·비밀번호 재설정(요청·처리), GET 물품 사진 파일(`/api/v1/item-images/*`), Swagger 경로 | 허용 | 허용 | 허용 |
 | 관리자 전용 | `/api/v1/admin/**` | 401 | 403 | 허용 |
 | 회원 전용 대여 | `/api/v1/rentals/**` | 401 | 허용 | 403 |
 | 회원 전용 챗봇 | `/api/v1/chat` | 401 | 허용 | 403 |
@@ -29,7 +29,7 @@
 .anyRequest().authenticated()
 ```
 
-- 공개 POST 경로는 `/api/v1/members`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/api/v1/auth/password-reset/request`, `/api/v1/auth/password-reset/confirm`이다. 로그아웃에는 인증이 필요하다.
+- 공개 POST 경로는 `/api/v1/members`, `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/api/v1/auth/google`, `/api/v1/auth/password-reset/request`, `/api/v1/auth/password-reset/confirm`이다. 로그아웃에는 인증이 필요하다.
 - 공개 요청에도 Authorization 헤더가 있으면 필터가 검증한다. 갱신할 때는 헤더를 제거하고 JSON 본문의 Refresh Token으로 검증한다.
 - 프론트와 서버의 Origin이 다르면 backend/.env의 `CORS_ALLOWED_ORIGINS`에 프론트 Origin을 쉼표로 구분해 넣는다. 경로와 마지막 슬래시는 제외한다. 빈 값이면 교차 출처를 허용하지 않는다.
 - 현재 인증 쿠키 없이 Bearer 헤더와 JSON 본문을 사용해 CSRF를 비활성화했다. 쿠키 인증 도입 시 CSRF와 CORS credentials 정책을 함께 재검토한다.

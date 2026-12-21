@@ -1,5 +1,7 @@
 package com.ssafy.bilim.auth.controller;
 
+import com.ssafy.bilim.auth.dto.GoogleClientIdResponse;
+import com.ssafy.bilim.auth.dto.GoogleCredentialRequest;
 import com.ssafy.bilim.auth.dto.LoginRequest;
 import com.ssafy.bilim.auth.dto.LoginResponse;
 import com.ssafy.bilim.auth.dto.PasswordResetMailRequest;
@@ -7,6 +9,7 @@ import com.ssafy.bilim.auth.dto.ResetPasswordRequest;
 import com.ssafy.bilim.auth.dto.TokenRefreshRequest;
 import com.ssafy.bilim.auth.dto.TokenRefreshResponse;
 import com.ssafy.bilim.auth.service.AuthService;
+import com.ssafy.bilim.auth.service.GoogleLoginService;
 import com.ssafy.bilim.auth.service.PasswordResetService;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,6 +18,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,12 +33,26 @@ public class AuthController {
 
     private final AuthService authService;
     private final PasswordResetService passwordResetService;
+    private final GoogleLoginService googleLoginService;
 
     // 로그인
     @Operation(summary = "로그인")
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    // 구글 로그인
+    @Operation(summary = "구글 로그인에 쓰는 앱 ID", description = "설정하지 않았으면 clientId가 null입니다. 화면은 구글 버튼을 숨깁니다.")
+    @GetMapping("/google")
+    public GoogleClientIdResponse getGoogleClientId() {
+        return googleLoginService.getClientId();
+    }
+
+    @Operation(summary = "구글 로그인", description = "구글 버튼이 준 ID 토큰을 보냅니다. 처음이면 회원을 만듭니다. 응답은 로그인과 같습니다.")
+    @PostMapping("/google")
+    public LoginResponse loginWithGoogle(@Valid @RequestBody GoogleCredentialRequest request) {
+        return googleLoginService.login(request.credential());
     }
 
     // refresh token 갱신
