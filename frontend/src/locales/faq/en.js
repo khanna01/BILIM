@@ -210,7 +210,7 @@ export default {
       },
       withdraw: {
         q: 'How do I close my account?',
-        a: 'In “My account”, enter your current password and close the account. This cannot be undone, and your loan and return history will be kept.',
+        a: 'In “My account”, enter your current password and close the account. If you signed up with Google, choose that Google account instead. This cannot be undone, and your loan and return history will be kept.',
       },
       withdrawBlocked: {
         q: 'Why can I not close my account?',

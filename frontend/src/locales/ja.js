@@ -33,6 +33,7 @@ export default {
 
   page: {
     login: 'ログイン',
+    googleLogin: 'Googleログイン',
     signup: '会員登録',
     forgotPassword: 'パスワードの再設定',
     resetPassword: '新しいパスワードの設定',
@@ -106,6 +107,7 @@ export default {
     passwordLength: 'パスワードは8文字以上20文字以下で入力してください。',
     passwordCharacters: 'パスワードに使えるのは半角の英字・数字・記号のみです。',
     passwordDifferent: 'パスワードが一致しません。',
+    continueWithGoogle: 'Googleで続ける',
     name: '名前',
     namePlaceholder: '名前を入力',
     nameRequired: '名前を入力してください。',
@@ -123,6 +125,9 @@ export default {
     withdrawn: '退会が完了しました。ご利用ありがとうございました。',
   },
 
+  googleLogin: {
+    back: '戻る',
+  },
   signup: {
     title: 'BILIMをはじめる',
     description: '会員アカウントを作成して備品を利用しましょう。',
@@ -236,6 +241,7 @@ export default {
     role: '権限',
     roleAdmin: '管理者',
     roleMember: '一般会員',
+    loginMethod: 'ログイン方法',
     suspended: '利用停止中のため、新しく借りられません。備品の閲覧と返却申請はできます。',
     overdue: '延滞中の備品があるため、新しく借りられません。「自分の貸出」で確認して返却してください。',
     active: '現在、問題なくサービスを利用できます。',
@@ -264,6 +270,8 @@ export default {
     irreversible: '退会すると元に戻せず、同じメールアドレスで再登録することはできません。',
     historyKept: '貸出・返却の記録は削除されずに残ります。',
     rentalBlocks: '管理者が返却を確認していない貸出がある場合は退会できません。',
+    confirmWithGoogle: 'Googleの画面で登録に使ったアカウントを選ぶと、すぐに退会となります。',
+    googleButton: 'Googleで確認',
     submit: '退会する',
     adminForbidden: '管理者アカウントは退会できません。',
     noResponse:
@@ -574,6 +582,12 @@ export default {
     INVALID_RESET_TOKEN: 'リンクの有効期限が切れているか、すでに使用されています。再設定メールをもう一度リクエストしてください。',
     PASSWORD_RESET_CLOSED: '現在、再設定メールを送信できません。後でもう一度お試しください。',
     MAIL_NOT_CONFIGURED: 'パスワードの再設定は準備中です。管理者にお問い合わせください。',
+    INVALID_GOOGLE_TOKEN: 'Googleアカウントを確認できませんでした。もう一度お試しください。',
+    EMAIL_ALREADY_REGISTERED: '同じメールアドレスで登録されたアカウントがあります。メールアドレスとパスワードでログインしてください。',
+    WITHDRAWN_ACCOUNT: '退会したアカウントです。同じメールアドレスで再登録することはできません。',
+    GOOGLE_ACCOUNT_MISMATCH: '登録に使ったGoogleアカウントを選んでください。',
+    GOOGLE_UNAVAILABLE: 'Googleに接続できませんでした。しばらくしてからもう一度お試しください。',
+    GOOGLE_NOT_CONFIGURED: 'Googleログインはまだ利用できません。',
     INVALID_ITEM_STATUS: 'この状態では備品を登録できません。',
     DUPLICATE_MANAGEMENT_CODE: 'この管理番号はすでに登録されています。',
     ITEM_NOT_FOUND: '備品が見つかりません。',

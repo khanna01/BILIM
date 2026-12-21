@@ -62,6 +62,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-bilim@tyup.io}
       # 메일에 넣는 링크의 앞 주소. 공개 주소가 없으면 비밀번호 찾기도 503이다.
       WEB_BASE_URL: ${PUBLIC_ORIGIN:-}
+      # 구글 로그인의 앱 ID. 비어 있으면 로그인 화면에 구글 버튼이 나오지 않는다.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       UPLOAD_DIR: /app/uploads
       # AI 물품 초안. 키가 비어 있으면 AI API만 503이고 나머지는 동작한다.
       GMS_API_KEY: ${GMS_API_KEY:-}

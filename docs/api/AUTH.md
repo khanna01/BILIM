@@ -7,6 +7,8 @@
 | 작업 | 요청 | Authorization 헤더 | 성공 응답 |
 |---|---|---|---|
 | 로그인 | `POST /api/v1/auth/login` | 생략 | 200, 토큰 두 개 |
+| 구글 로그인의 앱 ID | `GET /api/v1/auth/google` | **제외** | 200, `clientId` |
+| 구글 로그인 | `POST /api/v1/auth/google` | **제외** | 200, 토큰 두 개 |
 | 토큰 갱신 | `POST /api/v1/auth/refresh` | **제외** | 200, 토큰 두 개 |
 | 현재 세션 로그아웃 | `POST /api/v1/auth/logout` | Bearer 필수 | 204, 본문 없음 |
 | 비밀번호 재설정 메일 요청 | `POST /api/v1/auth/password-reset/request` | **제외** | 202, 본문 없음 |
@@ -120,7 +122,44 @@ Content-Type: application/json
 | `MAIL_FROM` | 보내는 주소 | 기본값 `bilim@tyup.io` |
 | `WEB_BASE_URL` | 링크의 앞 주소. 배포에서는 `compose.yaml`이 `PUBLIC_ORIGIN`을 넘깁니다. | 배포에서는 비밀번호 찾기만 503. 직접 실행할 때 줄이 없으면 `http://localhost:5173` |
 
-## 6. 오류 처리
+## 6. 구글 로그인
+
+버튼을 누르면 구글 로그인 페이지로 이동했다가 `/login/google` 화면으로 돌아옵니다. 구글이 서명한 ID 토큰을 주소의 `#` 뒤에 붙여 주고(OpenID Connect, `response_type=id_token`), 화면이 그 값을 서버에 보냅니다. `#` 뒤는 서버로 전송되지 않아 접속 기록에 남지 않고, 화면은 읽자마자 주소에서 지웁니다.
+
+화면(`frontend/src/utils/googleLogin.js`)은 떠나기 전에 무작위 값 `state`와 `nonce`를 이 탭에 저장하고, 돌아온 답의 값과 같은지 확인합니다. 남이 만든 주소를 눌러 남의 계정으로 로그인되는 것을 막습니다.
+
+```http
+GET /api/v1/auth/google
+```
+
+`{"clientId": "….apps.googleusercontent.com"}`을 줍니다. 서버에 설정하지 않았으면 `null`이고 화면은 버튼을 숨깁니다.
+
+```http
+POST /api/v1/auth/google
+Content-Type: application/json
+
+{"credential": "<구글이 준 ID 토큰>"}
+```
+
+응답은 [로그인](#1-로그인)과 같습니다. 그 뒤의 갱신과 로그아웃도 같습니다.
+
+- 서버는 토큰의 서명(구글 공개 키), 발급자, 우리 앱에 준 것인지, 만료, 구글이 이메일을 확인했는지를 모두 봅니다.
+- 회원은 이메일이 아니라 구글 계정 번호(`sub`)로 찾습니다. 구글에서 이메일을 바꿔도 같은 회원입니다. 처음이면 비밀번호가 없는 회원을 만듭니다.
+- **같은 이메일의 계정이 이미 있으면 합치지 않습니다.** 가입할 때 이메일을 확인하지 않으므로 남이 만든 계정일 수 있습니다. `EMAIL_ALREADY_REGISTERED`로 비밀번호 로그인을 안내합니다.
+- 이용 정지 회원은 로그인할 수 있고, 탈퇴 회원은 할 수 없습니다.
+
+비밀번호가 없는 회원은 다음과 같이 다릅니다. 화면은 [내 정보](MEMBER.md#내-정보-조회)의 `hasPassword`로 구분합니다.
+
+| 기능 | 비밀번호가 없는 회원 |
+|---|---|
+| 비밀번호 로그인 | `INVALID_CREDENTIALS` |
+| 비밀번호 변경 | 화면에 버튼이 없습니다. 직접 부르면 `PASSWORD_MISMATCH` |
+| 비밀번호 찾기 | 메일의 링크로 비밀번호를 만들 수 있습니다. 그 뒤에는 두 방법으로 모두 로그인합니다. |
+| 탈퇴 | 비밀번호 대신 가입할 때 쓴 구글 계정으로 확인합니다([MEMBER.md](MEMBER.md#회원-탈퇴)). |
+
+앱 ID는 [Google Cloud 콘솔](https://console.cloud.google.com/auth/clients)에서 만듭니다. Application type은 Web application이고, Authorized redirect URIs에 `http://localhost:5173/login/google`과 `https://<배포 주소>/login/google`을 넣습니다. 글자까지 같아야 하고, 다르면 구글이 `redirect_uri_mismatch` 오류를 보여 줍니다. 서버의 `GOOGLE_CLIENT_ID`에 Client ID만 넣습니다. 비밀값이 아니며 Client secret은 쓰지 않습니다. 카카오톡 같은 앱 안의 브라우저에서는 구글이 로그인을 막으므로 Chrome이나 Safari로 엽니다.
+
+## 7. 오류 처리
 
 응답의 `code`로 처리 방식을 구분합니다. 아래는 Access Token이 만료된 경우의 응답입니다.
 
@@ -141,6 +180,12 @@ Content-Type: application/json
 | 401 | `INVALID_REFRESH_TOKEN` | 없는 토큰이거나 이미 교체된 토큰입니다. 다른 요청에서 갱신한 최신 토큰까지 지우지 않도록 주의합니다. 최신 토큰이 없으면 재로그인을 안내합니다. |
 | 401 | `INVALID_SESSION` | 만료·폐기된 세션 등으로 인증을 계속할 수 없습니다. 해당 세션의 인증 정보를 지우고 재로그인을 안내합니다. |
 | 400 | `INVALID_RESET_TOKEN` | 재설정 링크가 없거나, 만료됐거나, 이미 쓴 것입니다. 메일을 다시 요청하도록 안내합니다. |
+| 401 | `INVALID_GOOGLE_TOKEN` | 구글 토큰이 틀렸거나 만료됐습니다. 구글 버튼을 다시 누르도록 안내합니다. |
+| 400 | `GOOGLE_ACCOUNT_MISMATCH` | 탈퇴할 때 다른 구글 계정을 골랐습니다. |
+| 409 | `EMAIL_ALREADY_REGISTERED` | 같은 이메일의 계정이 있습니다. 비밀번호로 로그인하도록 안내합니다. |
+| 409 | `WITHDRAWN_ACCOUNT` | 탈퇴한 계정이거나 탈퇴한 이메일입니다. |
+| 502 | `GOOGLE_UNAVAILABLE` | 구글의 공개 키를 받지 못했습니다. 잠시 후 다시 시도하도록 안내합니다. |
+| 503 | `GOOGLE_NOT_CONFIGURED` | 서버에 앱 ID가 없습니다. |
 | 429 | `PASSWORD_RESET_CLOSED` | 오늘 보낼 수 있는 메일을 모두 보냈거나 요청이 한꺼번에 몰렸습니다. 이메일과 관계없이 모두에게 같습니다. |
 | 503 | `MAIL_NOT_CONFIGURED` | 서버에 메일 설정이 없습니다. 준비 중이라고 안내합니다. |
 | 500 | `INTERNAL_SERVER_ERROR` | 서버 오류를 안내합니다. 토큰 갱신을 반복하지 않습니다. |

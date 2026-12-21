@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/errors'
+import GoogleButton from '@/components/auth/GoogleButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
@@ -76,6 +77,7 @@ async function submit() {
           {{ $t('login.submit') }}
         </BaseButton>
         <BaseButton :to="{ name: 'signup' }" block>{{ $t('login.toSignup') }}</BaseButton>
+        <GoogleButton :label="$t('auth.continueWithGoogle')" :redirect="route.query.redirect" />
       </div>
     </form>
   </AuthLayout>

@@ -38,7 +38,7 @@ public class MyInfoService {
 
         // 새 대여를 막을 때와 같은 쿼리로 판정해 화면 안내와 실제 제한이 어긋나지 않게 한다.
         boolean overdue = rentalMapper.existsOverdueRental(memberId, LocalDateTime.now(ZoneOffset.UTC)) > 0;
-        return MyInfoResponse.of(member, overdue);
+        return MyInfoResponse.of(member, overdue, memberMapper.hasPassword(memberId));
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)

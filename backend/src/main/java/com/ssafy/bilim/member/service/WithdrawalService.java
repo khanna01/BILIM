@@ -1,5 +1,7 @@
 package com.ssafy.bilim.member.service;
 
+import com.ssafy.bilim.auth.mapper.OauthIdentityMapper;
+import com.ssafy.bilim.auth.service.GoogleAccountService;
 import com.ssafy.bilim.auth.service.LoginSessionService;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.function.BooleanSupplier;
 
 @Service
 @RequiredArgsConstructor
@@ -30,12 +33,25 @@ public class WithdrawalService {
     private final MemberMapper memberMapper;
     private final WithdrawalMapper withdrawalMapper;
     private final ItemMapper itemMapper;
+    private final OauthIdentityMapper oauthIdentityMapper;
     private final PasswordEncoder passwordEncoder;
     private final LoginSessionService loginSessionService;
 
     // 회원과 대여·반납 이력은 지우지 않고 상태만 바꾼다.
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void withdraw(Long memberId, WithdrawRequest request) {
+        withdraw(memberId, ErrorCode.PASSWORD_MISMATCH, () ->
+                passwordEncoder.matches(request.password(), memberMapper.findPasswordHashByIdForUpdate(memberId)));
+    }
+
+    // 비밀번호 대신 구글로 다시 확인한 경우. googleSubject는 방금 검증한 구글 계정 번호이다.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void withdrawWithGoogle(Long memberId, String googleSubject) {
+        withdraw(memberId, ErrorCode.GOOGLE_ACCOUNT_MISMATCH, () ->
+                memberId.equals(oauthIdentityMapper.findMemberId(GoogleAccountService.PROVIDER, googleSubject)));
+    }
+
+    private void withdraw(Long memberId, ErrorCode notOwner, BooleanSupplier isOwner) {
         // 1. 대여·반납·비밀번호 변경도 회원 행부터 잠그므로 여기서 순서가 정해진다. 검증은 모두 잠근 뒤에 한다.
         Member member = memberMapper.findByIdForUpdate(memberId);
         if (member == null || member.getStatus() == MemberStatus.WITHDRAWN) {
@@ -48,8 +64,8 @@ public class WithdrawalService {
         }
 
         // 3. 본인 확인
-        if (!passwordEncoder.matches(request.password(), memberMapper.findPasswordHashByIdForUpdate(memberId))) {
-            throw new BusinessException(ErrorCode.PASSWORD_MISMATCH);
+        if (!isOwner.getAsBoolean()) {
+            throw new BusinessException(notOwner);
         }
 
         // 4. 미종료 대여 확인

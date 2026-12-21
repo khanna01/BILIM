@@ -5,6 +5,18 @@ export async function login({ email, password }) {
   return data // { accessToken, refreshToken }
 }
 
+// 구글 버튼에 쓰는 앱 ID. 서버에 설정하지 않았으면 null
+export async function fetchGoogleClientId() {
+  const { data } = await publicHttp.get('/auth/google')
+  return data.clientId
+}
+
+// credential은 구글 버튼이 준 ID 토큰이다. 처음이면 서버가 회원을 만든다.
+export async function loginWithGoogle(credential) {
+  const { data } = await publicHttp.post('/auth/google', { credential })
+  return data // login과 같다
+}
+
 export async function logout() {
   await http.post('/auth/logout')
 }

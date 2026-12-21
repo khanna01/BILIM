@@ -18,6 +18,12 @@ const router = createRouter({
       meta: { title: 'page.login', guestOnly: true },
     },
     {
+      path: '/login/google', // 구글 콘솔에 등록한 주소라 바꾸면 콘솔도 함께 고쳐야 한다
+      name: 'google-login',
+      component: () => import('@/views/auth/GoogleLoginView.vue'),
+      meta: { title: 'page.googleLogin' },
+    },
+    {
       path: '/signup',
       name: 'signup',
       component: () => import('@/views/auth/SignupView.vue'),

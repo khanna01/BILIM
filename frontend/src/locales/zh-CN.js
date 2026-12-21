@@ -33,6 +33,7 @@ export default {
 
   page: {
     login: '登录',
+    googleLogin: 'Google 登录',
     signup: '注册',
     forgotPassword: '找回密码',
     resetPassword: '设置新密码',
@@ -106,6 +107,7 @@ export default {
     passwordLength: '密码长度须为8至20个字符。',
     passwordCharacters: '密码只能包含英文字母、数字和符号。',
     passwordDifferent: '两次输入的密码不一致。',
+    continueWithGoogle: '使用 Google 账号继续',
     name: '姓名',
     namePlaceholder: '请输入姓名',
     nameRequired: '请输入姓名。',
@@ -123,6 +125,9 @@ export default {
     withdrawn: '账号已注销，感谢您的使用。',
   },
 
+  googleLogin: {
+    back: '返回',
+  },
   signup: {
     title: '开始使用 BILIM',
     description: '注册账号即可借用物品。',
@@ -233,6 +238,7 @@ export default {
     role: '身份',
     roleAdmin: '管理员',
     roleMember: '普通用户',
+    loginMethod: '登录方式',
     suspended: '您的账号已停用，无法借用新物品。仍可查看物品和申请归还。',
     overdue: '您有逾期未还的物品，无法借用新物品。请在“我的借用”中查看并归还。',
     active: '您目前可以正常使用本服务。',
@@ -259,6 +265,8 @@ export default {
     irreversible: '注销后无法恢复，也不能再用同一邮箱注册。',
     historyKept: '借用和归还记录不会被删除。',
     rentalBlocks: '如有管理员尚未确认归还的借用，则无法注销。',
+    confirmWithGoogle: '在 Google 页面选择注册时使用的账号后，账号将立即注销。',
+    googleButton: '通过 Google 确认',
     submit: '确认注销',
     adminForbidden: '管理员账号无法注销。',
     noResponse: '服务器没有响应。账号可能已经注销，请稍后确认是否仍能登录。',
@@ -564,6 +572,12 @@ export default {
     INVALID_RESET_TOKEN: '链接已过期或已被使用，请重新获取重设邮件。',
     PASSWORD_RESET_CLOSED: '目前无法发送重设邮件，请稍后重试。',
     MAIL_NOT_CONFIGURED: '找回密码功能正在准备中，请联系管理员。',
+    INVALID_GOOGLE_TOKEN: '无法验证您的 Google 账号，请重试。',
+    EMAIL_ALREADY_REGISTERED: '该邮箱已注册过账号，请使用邮箱和密码登录。',
+    WITHDRAWN_ACCOUNT: '该账号已注销，无法使用同一邮箱重新注册。',
+    GOOGLE_ACCOUNT_MISMATCH: '请选择注册时使用的 Google 账号。',
+    GOOGLE_UNAVAILABLE: '无法连接到 Google，请稍后重试。',
+    GOOGLE_NOT_CONFIGURED: 'Google 登录暂不可用。',
     INVALID_ITEM_STATUS: '不能以该状态登记物品。',
     DUPLICATE_MANAGEMENT_CODE: '该物品编号已被使用。',
     ITEM_NOT_FOUND: '找不到该物品。',

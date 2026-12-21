@@ -37,6 +37,7 @@ export default {
   // 브라우저 탭 제목
   page: {
     login: '로그인',
+    googleLogin: '구글 로그인',
     signup: '회원가입',
     forgotPassword: '비밀번호 찾기',
     resetPassword: '새 비밀번호 정하기',
@@ -111,6 +112,7 @@ export default {
     passwordLength: '비밀번호는 8자 이상 20자 이하로 입력해주세요.',
     passwordCharacters: '비밀번호에는 영문, 숫자, 특수문자만 사용할 수 있습니다.',
     passwordDifferent: '비밀번호가 서로 다릅니다.',
+    continueWithGoogle: 'Google 계정으로 계속하기',
     name: '이름',
     namePlaceholder: '이름을 입력하세요',
     nameRequired: '이름을 입력해주세요.',
@@ -128,6 +130,9 @@ export default {
     withdrawn: '탈퇴가 완료되었습니다. 그동안 이용해 주셔서 감사합니다.',
   },
 
+  googleLogin: {
+    back: '돌아가기',
+  },
   signup: {
     title: '빌림 시작하기',
     description: '회원 계정을 만들어 물품을 이용하세요.',
@@ -241,6 +246,7 @@ export default {
     role: '역할',
     roleAdmin: '관리자',
     roleMember: '일반 회원',
+    loginMethod: '로그인 방법',
     suspended: '이용이 정지되어 새로 대여할 수 없습니다. 물품 조회와 반납 신청은 할 수 있습니다.',
     overdue: '연체 중인 물품이 있어 새로 대여할 수 없습니다. 내 대여에서 확인하고 반납해 주세요.',
     active: '현재 정상적으로 서비스를 이용할 수 있습니다.',
@@ -269,6 +275,8 @@ export default {
     irreversible: '탈퇴하면 되돌릴 수 없고, 같은 이메일로 다시 가입할 수 없습니다.',
     historyKept: '대여·반납 기록은 지워지지 않고 남습니다.',
     rentalBlocks: '관리자가 반납을 확인하지 않은 대여가 있으면 탈퇴할 수 없습니다.',
+    confirmWithGoogle: '구글에서 가입할 때 쓴 계정을 고르면 바로 탈퇴됩니다.',
+    googleButton: 'Google 계정으로 확인',
     submit: '탈퇴하기',
     adminForbidden: '관리자 계정은 탈퇴할 수 없습니다.',
     noResponse:
@@ -581,6 +589,12 @@ export default {
     INVALID_RESET_TOKEN: '링크가 만료됐거나 이미 사용됐습니다. 재설정 메일을 다시 요청해 주세요.',
     PASSWORD_RESET_CLOSED: '지금은 재설정 메일을 보낼 수 없습니다. 나중에 다시 시도해 주세요.',
     MAIL_NOT_CONFIGURED: '비밀번호 찾기를 준비하고 있습니다. 관리자에게 문의해 주세요.',
+    INVALID_GOOGLE_TOKEN: '구글 계정을 확인하지 못했습니다. 다시 시도해 주세요.',
+    EMAIL_ALREADY_REGISTERED: '같은 이메일로 가입한 계정이 있습니다. 이메일과 비밀번호로 로그인해 주세요.',
+    WITHDRAWN_ACCOUNT: '탈퇴한 계정입니다. 같은 이메일로 다시 가입할 수 없습니다.',
+    GOOGLE_ACCOUNT_MISMATCH: '가입할 때 쓴 구글 계정을 골라 주세요.',
+    GOOGLE_UNAVAILABLE: '구글에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    GOOGLE_NOT_CONFIGURED: '구글 로그인을 아직 쓸 수 없습니다.',
     INVALID_ITEM_STATUS: '등록할 수 없는 물품 상태입니다.',
     DUPLICATE_MANAGEMENT_CODE: '이미 등록된 관리번호입니다.',
     ITEM_NOT_FOUND: '물품을 찾을 수 없습니다.',
