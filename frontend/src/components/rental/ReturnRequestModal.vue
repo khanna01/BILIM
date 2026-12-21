@@ -18,6 +18,7 @@ const errorMessage = ref('')
 const submitting = ref(false)
 
 async function submit() {
+  if (submitting.value) return
   errorMessage.value = ''
   submitting.value = true
   try {
