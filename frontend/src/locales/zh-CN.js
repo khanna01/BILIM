@@ -266,7 +266,7 @@ export default {
     historyKept: '借用和归还记录不会被删除。',
     rentalBlocks: '如有管理员尚未确认归还的借用，则无法注销。',
     confirmWithGoogle: '在 Google 页面选择注册时使用的账号后，账号将立即注销。',
-    googleButton: '通过 Google 确认并注销',
+    googleButton: '通过 Google 确认',
     submit: '确认注销',
     adminForbidden: '管理员账号无法注销。',
     noResponse: '服务器没有响应。账号可能已经注销，请稍后确认是否仍能登录。',

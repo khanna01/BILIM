@@ -56,6 +56,7 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
 .logo {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
   margin-right: 10px;
 }
 </style>

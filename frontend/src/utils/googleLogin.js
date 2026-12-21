@@ -27,19 +27,20 @@ export function goToGoogle({ clientId, action, redirect = null }) {
 }
 
 // 돌아온 주소의 # 부분을 읽는다. 한 번 읽으면 저장해 둔 요청은 지운다.
-// { action, redirect, credential } — 요청을 찾지 못하면 action이, 취소했거나 맞지 않는 답이면 credential이 null이다.
+// { action, redirect, credential, cancelled } — 우리가 보낸 요청의 답이 아니면 null이다.
+// credential은 구글에서 취소했거나 다른 요청에 준 토큰이면 null이다.
 export function readGoogleResult(hash) {
   const request = JSON.parse(sessionStorage.getItem(STORAGE_KEY))
   sessionStorage.removeItem(STORAGE_KEY)
 
   const params = new URLSearchParams(hash.slice(1))
+  if (!request || params.get('state') !== request.state) return null
+
   const idToken = params.get('id_token')
-  const isMine =
-    request && idToken && params.get('state') === request.state && nonceOf(idToken) === request.nonce
   return {
-    action: request?.action ?? null,
-    redirect: request?.redirect ?? null,
-    credential: isMine ? idToken : null,
+    action: request.action,
+    redirect: request.redirect,
+    credential: idToken && nonceOf(idToken) === request.nonce ? idToken : null,
     cancelled: params.get('error') === 'access_denied',
   }
 }

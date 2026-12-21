@@ -276,7 +276,7 @@ export default {
     historyKept: '대여·반납 기록은 지워지지 않고 남습니다.',
     rentalBlocks: '관리자가 반납을 확인하지 않은 대여가 있으면 탈퇴할 수 없습니다.',
     confirmWithGoogle: '구글에서 가입할 때 쓴 계정을 고르면 바로 탈퇴됩니다.',
-    googleButton: 'Google 계정으로 확인하고 탈퇴',
+    googleButton: 'Google 계정으로 확인',
     submit: '탈퇴하기',
     adminForbidden: '관리자 계정은 탈퇴할 수 없습니다.',
     noResponse:

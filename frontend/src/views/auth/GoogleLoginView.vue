@@ -22,15 +22,18 @@ const errorMessage = ref('')
 const back = ref({ name: 'login' })
 
 onMounted(async () => {
-  const { action, redirect, credential, cancelled } = readGoogleResult(route.hash)
+  const result = readGoogleResult(route.hash)
+  const { action, redirect, credential } = result ?? {}
   if (action === 'withdraw') {
     back.value = { name: 'me' }
+  } else if (redirect) {
+    back.value = { name: 'login', query: { redirect } }
   }
-  if (cancelled) {
+  if (result?.cancelled) {
     router.replace(back.value)
     return
   }
-  await router.replace({ hash: '' }) // 토큰이 주소창과 방문 기록에 남지 않게 한다
+  await router.replace({ hash: '' }) // 토큰을 주소에서 지운다
 
   if (!credential) {
     errorMessage.value = t('error.INVALID_GOOGLE_TOKEN')
@@ -59,7 +62,8 @@ onMounted(async () => {
     <AsyncState :loading="!errorMessage">
       <div class="result">
         <NoticeBox tone="danger">{{ errorMessage }}</NoticeBox>
-        <BaseButton :to="back" block>{{ $t('googleLogin.back') }}</BaseButton>
+        <!-- replace: 돌아간 뒤 뒤로 가기를 눌러도 이 화면이 다시 나오지 않게 한다 -->
+        <BaseButton block @click="router.replace(back)">{{ $t('googleLogin.back') }}</BaseButton>
       </div>
     </AsyncState>
   </AuthLayout>

@@ -281,7 +281,7 @@ export default {
     historyKept: 'Your loan and return history will be kept.',
     rentalBlocks: 'You cannot close your account until an admin has confirmed all your returns.',
     confirmWithGoogle: 'On the Google page, choose the account you signed up with. Your BILIM account is closed right away.',
-    googleButton: 'Confirm with Google and close account',
+    googleButton: 'Confirm with Google',
     submit: 'Close account',
     adminForbidden: 'Admin accounts cannot be closed.',
     noResponse:

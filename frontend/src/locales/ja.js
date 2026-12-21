@@ -271,7 +271,7 @@ export default {
     historyKept: '貸出・返却の記録は削除されずに残ります。',
     rentalBlocks: '管理者が返却を確認していない貸出がある場合は退会できません。',
     confirmWithGoogle: 'Googleの画面で登録に使ったアカウントを選ぶと、すぐに退会となります。',
-    googleButton: 'Googleで確認して退会する',
+    googleButton: 'Googleで確認',
     submit: '退会する',
     adminForbidden: '管理者アカウントは退会できません。',
     noResponse:
