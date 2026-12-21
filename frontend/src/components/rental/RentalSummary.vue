@@ -14,8 +14,8 @@ run()
 
 <template>
   <div class="grid-3">
-    <StatCard label="미반납" :value="data?.unreturnedCount" :tinted="tinted" />
-    <StatCard label="반납 대기" :value="data?.returnPendingCount" :tinted="tinted" />
-    <StatCard label="현재 연체" :value="data?.overdueCount" :tinted="tinted" />
+    <StatCard :label="$t('rental.unreturned')" :value="data?.unreturnedCount" :tinted="tinted" />
+    <StatCard :label="$t('status.rental.RETURN_PENDING')" :value="data?.returnPendingCount" :tinted="tinted" />
+    <StatCard :label="$t('rental.overdueNow')" :value="data?.overdueCount" :tinted="tinted" />
   </div>
 </template>

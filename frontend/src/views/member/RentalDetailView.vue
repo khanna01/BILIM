@@ -9,6 +9,7 @@ import ExampleDataNotice from '@/components/rental/ExampleDataNotice.vue'
 import RentalBadges from '@/components/rental/RentalBadges.vue'
 import ReturnRequestModal from '@/components/rental/ReturnRequestModal.vue'
 import { useAsync } from '@/composables/useAsync'
+import { t } from '@/i18n'
 import { formatDateTime } from '@/utils/datetime'
 import { withProgress } from '@/utils/rental'
 
@@ -23,23 +24,28 @@ watch(() => props.id, load, { immediate: true })
 const rental = computed(() => data.value && withProgress(data.value))
 const returning = ref(false)
 
+// 처리된 신청의 제목(문구의 key)
 const RESOLVED_LABELS = {
-  COMPLETED: '반납 완료',
-  REJECTED: '반납 신청 반려',
-  CANCELLED: '반납 신청 취소',
+  COMPLETED: 'rental.returnedAt',
+  REJECTED: 'rental.rejected',
+  CANCELLED: 'rental.cancelled',
 }
+
+// 분실로 반려된 신청의 사유는 서버가 넣는 고정 문구(ItemService)라 번역해 보여 주고, 다른 사유는 그대로 둔다.
+const reasonText = (reason) =>
+  reason === t('rental.lostReason', {}, { locale: 'ko' }) ? t('rental.lostReason') : reason
 
 // 대여 → 신청 → 처리 순서로 한 줄씩 만든다.
 const history = computed(() => {
   const { rentedAt, returnHistory } = rental.value
-  const steps = [{ title: '대여 완료', at: rentedAt, note: '대여 기간과 반납 기한 확정' }]
+  const steps = [{ title: t('rental.rented'), at: rentedAt, note: t('rental.rentedNote') }]
   for (const request of returnHistory) {
-    steps.push({ title: '반납 신청', at: request.requestedAt, note: request.memberMessage })
+    steps.push({ title: t('rental.requested'), at: request.requestedAt, note: request.memberMessage })
     if (request.status !== 'PENDING') {
       steps.push({
-        title: RESOLVED_LABELS[request.status],
+        title: t(RESOLVED_LABELS[request.status]),
         at: request.resolvedAt,
-        note: request.publicReason,
+        note: reasonText(request.publicReason),
       })
     }
   }
@@ -54,8 +60,8 @@ function onRequested() {
 
 <template>
   <div class="stack">
-    <PageHeader title="대여 상세" :description="`대여번호 ${id}`">
-      <BaseButton :to="{ name: 'rentals' }">목록</BaseButton>
+    <PageHeader :title="$t('page.rentalDetail')" :description="$t('rental.number', { id })">
+      <BaseButton :to="{ name: 'rentals' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
     <ExampleDataNotice />
 
@@ -66,16 +72,16 @@ function onRequested() {
           <h2>{{ rental.itemName }}</h2>
           <InfoList
             :items="[
-              { label: '관리번호', value: rental.managementCode },
-              { label: '선택 기간', value: `${rental.rentalDays}일` },
-              { label: '대여 시각', value: formatDateTime(rental.rentedAt) },
-              { label: '반납 기한', value: formatDateTime(rental.dueAt) },
-              { label: '반납 완료', value: formatDateTime(rental.returnedAt) },
+              { label: $t('item.managementCode'), value: rental.managementCode },
+              { label: $t('rental.period'), value: $t('unit.days', rental.rentalDays) },
+              { label: $t('rental.rentedAt'), value: formatDateTime(rental.rentedAt) },
+              { label: $t('rental.dueAt'), value: formatDateTime(rental.dueAt) },
+              { label: $t('rental.returnedAt'), value: formatDateTime(rental.returnedAt) },
             ]"
           />
         </section>
         <section class="card">
-          <h3>진행 기록</h3>
+          <h3>{{ $t('rental.timeline') }}</h3>
           <ol>
             <li v-for="(step, index) in history" :key="index">
               <b>{{ step.title }}</b>
@@ -90,7 +96,7 @@ function onRequested() {
             :disabled="!CAN_REQUEST_RENTAL"
             @click="returning = true"
           >
-            반납 신청
+            {{ $t('rental.requestReturn') }}
           </BaseButton>
         </div>
       </div>

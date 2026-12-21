@@ -34,31 +34,28 @@ async function submit() {
 <template>
   <BaseModal
     :model-value="true"
-    title="반납 신청"
+    :title="$t('rental.requestReturn')"
     :busy="submitting"
     @update:model-value="emit('close')"
   >
     <p>
       <b>{{ rental.itemName }}</b> · {{ rental.managementCode }}
     </p>
-    <p>물품과 구성품을 모두 챙겨 가져온 뒤 신청해 주세요.</p>
-    <FormField v-slot="field" label="전달 사항">
+    <p>{{ $t('rental.returnGuide') }}</p>
+    <FormField v-slot="field" :label="$t('rental.message')">
       <textarea
         v-model="memberMessage"
         v-bind="field"
         class="input"
         maxlength="1000"
-        placeholder="이상이 있다면 내용을 입력해 주세요."
+        :placeholder="$t('rental.messagePlaceholder')"
       ></textarea>
     </FormField>
     <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
-    <NoticeBox v-else>
-      관리자가 확인하기 전까지는 대여가 유지됩니다. 기한 안에 신청하면 확인이 늦어져도 연체되지
-      않습니다.
-    </NoticeBox>
+    <NoticeBox v-else>{{ $t('rental.returnNotice') }}</NoticeBox>
     <template #footer>
-      <BaseButton :disabled="submitting" @click="emit('close')">취소</BaseButton>
-      <BaseButton variant="primary" :loading="submitting" @click="submit">신청하기</BaseButton>
+      <BaseButton :disabled="submitting" @click="emit('close')">{{ $t('common.cancel') }}</BaseButton>
+      <BaseButton variant="primary" :loading="submitting" @click="submit">{{ $t('rental.submitReturn') }}</BaseButton>
     </template>
   </BaseModal>
 </template>
