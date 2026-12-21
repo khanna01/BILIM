@@ -12,16 +12,19 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
+import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
+import javax.imageio.stream.FileCacheImageInputStream;
 import javax.imageio.stream.ImageInputStream;
-import javax.imageio.stream.MemoryCacheImageInputStream;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,12 +34,26 @@ import org.springframework.web.multipart.MultipartFile;
 @Component
 public class ItemImageProcessor {
 
-    private static final long MAX_BYTES = 5_242_880; // 5MB
+    // 올리는 파일의 제한. application.properties의 max-file-size, 화면의 itemPhotos.js와 같은 값
+    private static final long MAX_UPLOAD_BYTES = 20_971_520; // 20MB
 
-    // 용량은 작아도 펼치면 메모리를 크게 쓰는 파일(압축 폭탄)을 막는 가로×세로 상한
-    private static final long MAX_PIXELS = 25_000_000;
+    // 줄여서 새로 만든 저장 파일의 제한. DB의 ck_image_bytes와 같은 값
+    private static final long MAX_SAVED_BYTES = 5_242_880; // 5MB
 
-    // 저장할 사진의 긴 변 화소 수. 다시 만든 파일이 원본보다 커져 5MB를 넘는 일을 줄임 (PNG는 그래도 넘을 수 있음)
+    // 용량은 작아도 펼치면 메모리를 크게 쓰는 파일(압축 폭탄)을 막는 가로×세로 상한. 5,000만 화소 휴대폰 사진까지 받음
+    private static final long MAX_PIXELS = 8_192 * 6_144;
+
+    // 한 변의 상한. PNG는 줄여 읽어도 원본 한 줄을 통째로 메모리에 올리므로, 5,000만 x 1 같은 사진을 막음
+    private static final int MAX_ORIGINAL_SIDE = 20_000;
+
+    // 한꺼번에 펼쳐야 하는 JPG(needsFullDecode)의 상한. 화소마다 Java 힙 밖의 메모리를 6바이트까지 씀
+    // 이 상한이면 75MB. 2,500만 화소(150MB)는 768MB 컨테이너가 메모리 부족으로 꺼지는 것을 확인함
+    private static final long MAX_FULL_DECODE_PIXELS = 12_500_000;
+
+    // 조금씩 펼칠 수 있는 JPG의 첫 데이터까지 나올 수 있는 구역 (사진 정보, 압축 표, 첫 데이터, 간격, 설명). progressive(0xC2)는 없음
+    private static final Set<Integer> SINGLE_PASS_KINDS = Set.of(0xC0, 0xC1, 0xC4, 0xDB, 0xDA, 0xDD, 0xFE);
+
+    // 저장할 사진의 긴 변 화소 수. 다시 만든 파일이 5MB를 넘는 일을 줄임 (PNG는 그래도 넘을 수 있음)
     private static final int MAX_SIDE = 2_000;
 
     // 저장용. 올린 형식(JPG·PNG) 그대로 만듦
@@ -49,28 +66,33 @@ public class ItemImageProcessor {
         return process(upload, true);
     }
 
-    private ItemImageFile process(MultipartFile upload, boolean asJpeg) {
-        if (upload.getSize() > MAX_BYTES) {
+    // synchronized: 큰 사진 여러 장을 동시에 펼치면 메모리가 모자랄 수 있어, 서버 전체에서 한 장씩 처리함
+    private synchronized ItemImageFile process(MultipartFile upload, boolean asJpeg) {
+        if (upload.getSize() > MAX_UPLOAD_BYTES) {
             throw new BusinessException(ErrorCode.ITEM_IMAGE_TOO_LARGE);
         }
 
         ItemImageFile file;
         try {
-            file = rebuild(upload.getBytes(), asJpeg);
+            file = rebuild(upload, asJpeg);
+        } catch (BusinessException e) {
+            throw e;
         } catch (IOException | RuntimeException e) {
             // ImageIO는 깨진 파일에 IOException 말고도 여러 RuntimeException을 던짐
             throw new BusinessException(ErrorCode.INVALID_ITEM_IMAGE);
         }
 
-        // 실제로 저장할 파일도 제한 안이어야 함
-        if (file.bytes().length > MAX_BYTES) {
-            throw new BusinessException(ErrorCode.ITEM_IMAGE_TOO_LARGE);
+        // 올린 파일은 제한 안이었으므로, 「20MB까지」가 아니라 JPG로 바꾸라고 안내함
+        if (file.bytes().length > MAX_SAVED_BYTES) {
+            throw new BusinessException(ErrorCode.ITEM_IMAGE_NOT_STORABLE);
         }
         return file;
     }
 
-    private ItemImageFile rebuild(byte[] original, boolean asJpeg) throws IOException {
-        try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(original))) {
+    // 올린 파일은 서버가 이미 디스크에 받아 둠. 20MB를 통째로 메모리에 올리지 않고 필요한 만큼씩 읽음
+    private ItemImageFile rebuild(MultipartFile upload, boolean asJpeg) throws IOException {
+        try (InputStream uploaded = upload.getInputStream();
+             ImageInputStream input = new FileCacheImageInputStream(uploaded, null)) {
 
             // 1. 파일 내용으로 형식 확인
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
@@ -87,8 +109,12 @@ public class ItemImageProcessor {
                 reader.setInput(input, true, true); // 한 번만 읽고, 사진에 딸린 부가 정보는 건너뜀
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
-                if ((long) width * height > MAX_PIXELS) {
+                if ((long) width * height > MAX_PIXELS || Math.max(width, height) > MAX_ORIGINAL_SIDE) {
                     throw new IOException("화소 수 초과");
+                }
+                if (type == ItemImageType.JPEG && (long) width * height > MAX_FULL_DECODE_PIXELS
+                        && needsFullDecode(upload)) {
+                    throw new BusinessException(ErrorCode.ITEM_IMAGE_NOT_STORABLE);
                 }
 
                 // 3. 펼치기. 아주 큰 사진은 step 화소마다 하나씩만 읽어 메모리를 아낌
@@ -99,7 +125,7 @@ public class ItemImageProcessor {
                 BufferedImage image = fixGrayWithAlpha(reader.read(0, param));
 
                 // 4. 바로 세우고 줄여서 새 파일로 만들기
-                int orientation = type == ItemImageType.JPEG ? readOrientation(original) : 1;
+                int orientation = type == ItemImageType.JPEG ? readOrientation(upload) : 1;
                 ItemImageType savedType = asJpeg ? ItemImageType.JPEG : type;
                 return new ItemImageFile(write(redraw(image, orientation, savedType), savedType), savedType);
             } finally {
@@ -108,12 +134,43 @@ public class ItemImageProcessor {
         }
     }
 
+    // 보통 JPG는 위에서부터 조금씩 펼치지만, 그림을 여러 번에 나눠 담은 JPG(progressive 등)는 전체를 메모리에 올려야 펼칠 수 있음
+    // JPG는 [0xFF, 종류, 길이(2바이트), 내용] 구역이 이어진 형식이라, 첫 그림 데이터(0xDA)가 나올 때까지 구역을 차례로 봄
+    // 구조를 알아볼 수 없으면 메모리를 많이 쓰는 쪽으로 봄
+    private boolean needsFullDecode(MultipartFile upload) throws IOException {
+        try (DataInputStream jpeg = new DataInputStream(new BufferedInputStream(upload.getInputStream()))) {
+            jpeg.skipNBytes(2); // 시작 표시
+            int colors = 0; // 사진 전체의 색 성분 수
+            while (jpeg.read() == 0xFF) {
+                int kind = jpeg.read();
+                while (kind == 0xFF) { // 구역 사이를 채운 바이트
+                    kind = jpeg.read();
+                }
+                if (!SINGLE_PASS_KINDS.contains(kind) && (kind < 0xE0 || kind > 0xEF)) { // 0xE0~0xEF는 EXIF 같은 부가 정보
+                    return true;
+                }
+
+                int left = jpeg.readUnsignedShort() - 2; // 길이에는 길이 칸 2바이트도 들어 있음
+                if (kind == 0xDA) {
+                    return jpeg.read() != colors; // 첫 데이터에 모든 색이 함께 들어 있으면 조금씩 펼칠 수 있음
+                }
+                if (kind == 0xC0 || kind == 0xC1) { // 한 번에 담은 사진의 정보: 정밀도 1, 세로 2, 가로 2, 색 성분 수 1바이트
+                    jpeg.skipNBytes(5);
+                    colors = jpeg.read();
+                    left -= 6;
+                }
+                jpeg.skipNBytes(left);
+            }
+            return true;
+        }
+    }
+
     // 휴대폰은 세로로 찍어도 그림은 눕혀 저장하고 「돌려서 보여 달라」는 번호(1~8)만 EXIF에 적음
     // EXIF를 버리면 이 번호도 사라지므로 먼저 읽어 둠. 없거나 읽을 수 없으면 1(그대로)
-    private int readOrientation(byte[] original) {
-        try {
+    private int readOrientation(MultipartFile upload) {
+        try (InputStream original = upload.getInputStream()) {
             ExifIFD0Directory exif = JpegMetadataReader
-                    .readMetadata(new ByteArrayInputStream(original), List.of(new ExifReader()))
+                    .readMetadata(original, List.of(new ExifReader()))
                     .getFirstDirectoryOfType(ExifIFD0Directory.class);
             Integer orientation = exif == null ? null : exif.getInteger(ExifIFD0Directory.TAG_ORIENTATION);
             return orientation == null ? 1 : orientation;

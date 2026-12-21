@@ -348,12 +348,13 @@ export default {
     deleteOf: '사진 {number} 삭제',
     remove: '빼기',
     removeOf: '사진 {number} 빼기',
-    limit: '{count} / {max}장 · JPG·PNG, 한 장에 5MB까지',
+    limit: '{count} / {max}장 · JPG·PNG, 한 장에 20MB까지',
     deleteTitle: '사진 삭제',
     deleteConfirm: '이 사진을 삭제할까요? 되돌릴 수 없습니다.',
     tooMany: '사진은 물품마다 {max}장까지입니다. {room}장 더 고를 수 있습니다.',
     wrongType: '{name}: JPG 또는 PNG 사진만 올릴 수 있습니다.',
-    tooLarge: '{name}: 사진 한 장은 5MB까지 올릴 수 있습니다.',
+    tooLarge: '{name}: 사진 한 장은 20MB까지 올릴 수 있습니다.',
+    totalTooLarge: '사진은 한 번에 모두 합쳐 90MB까지 올릴 수 있습니다. 나머지는 나중에 추가해 주세요.',
   },
 
   itemStatus: {
@@ -566,8 +567,10 @@ export default {
     ITEM_IN_USE: '진행 중인 대여나 대기 요청이 있어 폐기할 수 없습니다.',
     ITEM_STATUS_NOT_CHANGEABLE: '현재 상태에서 변경할 수 없는 물품 상태입니다.',
     OPEN_TIME_LOCKED: '대기열 접수가 시작된 물품은 오픈 시각을 바꿀 수 없습니다.',
-    INVALID_ITEM_IMAGE: '2,500만 화소 이하의 JPG 또는 PNG 사진만 올릴 수 있습니다.',
-    ITEM_IMAGE_TOO_LARGE: '사진은 한 장에 5MB, 한 번에 5장까지 올릴 수 있습니다.',
+    INVALID_ITEM_IMAGE: '5,000만 화소 이하의 JPG 또는 PNG 사진만 올릴 수 있습니다.',
+    ITEM_IMAGE_TOO_LARGE: '사진은 한 장에 20MB, 한 번에 모두 합쳐 90MB까지 올릴 수 있습니다.',
+    ITEM_IMAGE_NOT_STORABLE:
+      '저장하기에 너무 큰 사진입니다. JPG로 바꾸거나 가로·세로를 2,000화소 이하로 줄여 올려 주세요.',
     ITEM_IMAGE_LIMIT_EXCEEDED: '사진은 물품마다 5장까지 등록할 수 있습니다.',
     ITEM_IMAGE_NOT_FOUND: '사진을 찾을 수 없습니다.',
     AI_NOT_CONFIGURED: 'AI 기능이 아직 설정되지 않았습니다. 직접 입력해 주세요.',

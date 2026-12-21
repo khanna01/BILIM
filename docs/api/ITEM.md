@@ -140,7 +140,9 @@ for (const file of selectedFiles) form.append('files', file)
 await api.post(`/api/v1/admin/items/${id}/images`, form)
 ```
 
-- JPG·PNG만, 한 장에 5MB(5,242,880바이트)까지, 물품마다 5장까지 올릴 수 있습니다. 확장자가 아니라 파일 내용으로 확인합니다.
+- JPG·PNG만, 한 장에 20MB(20,971,520바이트)까지, 물품마다 5장까지 올릴 수 있습니다. 확장자가 아니라 파일 내용으로 확인합니다.
+- 한 요청에 보내는 사진은 모두 합쳐 90MB까지입니다. 사이트 앞의 Cloudflare 무료 요금제가 한 요청에 100MB까지만 받기 때문입니다. 넘으면 나눠서 추가합니다.
+- 화소는 5,000만 화소 휴대폰 사진(가로×세로 50,331,648)까지, 한 변은 20,000화소까지 받습니다. 그림을 여러 번에 나눠 담은 JPG(progressive 등)는 펼칠 때 메모리를 많이 써서 1,250만 화소까지만 받습니다.
 - 여러 장 중 하나라도 거절되면 한 장도 저장하지 않습니다.
 - 새 사진은 빈 자리 중 가장 앞 번호에 들어갑니다. 1번을 지우고 새로 올리면 새 사진이 대표가 됩니다. 순서를 유지하며 바꾸려면 교체를 씁니다.
 - 교체하면 `position`과 `id`는 그대로이고 `url`이 바뀝니다.
@@ -153,13 +155,13 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 - 촬영 위치·시각·기종 같은 정보(EXIF)는 남지 않습니다.
 - 세로로 찍은 휴대폰 사진은 똑바로 세워 저장합니다.
 - 긴 변이 2,000화소를 넘으면 2,000화소로 줄입니다. 형식(JPG·PNG)과 PNG의 투명한 부분은 유지합니다.
-- 5MB 제한은 올린 파일과 새로 만든 파일에 모두 적용합니다. 사진을 PNG로 저장한 파일은 새로 만들면서 커져, 5MB보다 작아도 거절될 수 있으니 JPG로 올립니다.
+- 새로 만든 파일은 5MB(5,242,880바이트)까지 저장합니다. 올릴 때의 20MB와 다른 제한입니다. JPG는 줄이면 1MB 안팎이라 걸리지 않지만, PNG로 저장한 사진은 줄여도 5MB를 넘어 `ITEM_IMAGE_NOT_STORABLE`로 거절될 수 있으니 JPG로 올립니다.
 - JPG는 다시 압축하므로 화질이 조금 낮아집니다.
 
 ### 서버 설정
 
 사진은 `UPLOAD_DIR` 폴더(기본값은 실행 위치의 `uploads`)에 저장합니다. 배포할 때는 서버를 새로 올려도 지워지지 않는 절대 경로로 지정하고, DB와 함께 백업합니다.
-앞단에 nginx를 두면 `client_max_body_size`를 26MB 이상으로 올려야 합니다(기본값 1MB).
+앞단에 nginx를 두면 `client_max_body_size`를 91MB보다 크게 올려야 합니다(기본값 1MB).
 
 ## AI 등록 초안
 
@@ -182,7 +184,7 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 |---|---|---|
 | 400 | `INVALID_INPUT` | 필수값 누락, 길이 초과, 없는 상태 값, 페이지 범위 오류, 사진 파트 누락 |
 | 400 | `INVALID_ITEM_STATUS` | 등록할 수 없는 초기 상태 |
-| 400 | `INVALID_ITEM_IMAGE` | JPG·PNG로 열 수 없는 파일, 2,500만 화소 초과, 인쇄용(CMYK) JPG |
+| 400 | `INVALID_ITEM_IMAGE` | JPG·PNG로 열 수 없는 파일, 화소 상한 초과, 인쇄용(CMYK) JPG |
 | 401 | [인증 오류](AUTH.md) | 토큰 누락·만료 |
 | 403 | `FORBIDDEN` | 회원이 관리자 API 호출 |
 | 404 | `ITEM_NOT_FOUND` | 없는 물품, 또는 회원에게 숨긴 물품 |
@@ -192,6 +194,7 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 | 409 | `ACTIVE_RENTAL_EXISTS` | 상태를 바꾸려는 물품에 반납하지 않은 대여가 있음(대여 중 분실·되찾음은 `rentalId`를 보내지 않았을 때) |
 | 409 | `ITEM_NOT_DISPOSABLE`, `ITEM_IN_USE` | 폐기할 수 없는 상태이거나 진행 중인 대여·대기 요청이 있음 |
 | 409 | `ITEM_IMAGE_LIMIT_EXCEEDED` | 사진이 5장을 넘게 됨 |
-| 413 | `ITEM_IMAGE_TOO_LARGE` | 사진 한 장(올린 파일 또는 저장할 파일)이 5MB를 넘거나 요청 전체가 26MB를 넘음 |
+| 413 | `ITEM_IMAGE_TOO_LARGE` | 올린 사진 한 장이 20MB를 넘거나 요청 전체가 91MB(사진 90MB + 부가 정보)를 넘음 |
+| 413 | `ITEM_IMAGE_NOT_STORABLE` | 새로 만든 저장 파일이 5MB를 넘음(주로 PNG), 또는 1,250만 화소를 넘는 progressive 등의 JPG |
 | 502 | `AI_REQUEST_FAILED` | AI 호출 실패·시간 초과, 또는 알아볼 수 없는 답 |
 | 503 | `AI_NOT_CONFIGURED` | 서버에 AI 키가 없음 |

@@ -27,7 +27,8 @@ import org.springframework.mock.web.MockMultipartFile;
 
 class ItemImageProcessorTest {
 
-    private static final int MAX_BYTES = 5_242_880;
+    private static final int MAX_UPLOAD_BYTES = 20_971_520; // 20MB
+    private static final int MAX_SAVED_BYTES = 5_242_880; // 5MB
 
     private final ItemImageProcessor processor = new ItemImageProcessor();
 
@@ -73,27 +74,58 @@ class ItemImageProcessorTest {
     void rejectsSmallFileWithTooManyPixels() {
         // 단색이라 파일은 작지만 1억 화소
         byte[] bomb = TestImages.write(new BufferedImage(10_000, 10_000, BufferedImage.TYPE_BYTE_BINARY), "png");
-        assertTrue(bomb.length < MAX_BYTES);
+        assertTrue(bomb.length < MAX_UPLOAD_BYTES);
         assertRejected(ErrorCode.INVALID_ITEM_IMAGE, bomb);
     }
 
     @Test
-    void acceptsExactly25MillionPixels() {
-        byte[] limit = TestImages.write(new BufferedImage(5_000, 5_000, BufferedImage.TYPE_BYTE_BINARY), "png");
-        BufferedImage saved = TestImages.read(processor.process(file("a.png", "image/png", limit)).bytes());
+    void acceptsPhonePhotosUpToPixelLimit() {
+        // 5,000만 화소 휴대폰 사진. 용량도 20MB를 꽉 채움
+        byte[] phone = TestImages.write(new BufferedImage(8_160, 6_120, BufferedImage.TYPE_BYTE_GRAY), "jpg");
+        BufferedImage saved = saved(Arrays.copyOf(phone, MAX_UPLOAD_BYTES));
         assertEquals(2_000, saved.getWidth());
-        assertEquals(2_000, saved.getHeight());
+        assertEquals(1_500, saved.getHeight());
 
+        // 상한은 8,192 x 6,144
+        saved = saved(TestImages.write(new BufferedImage(8_192, 6_144, BufferedImage.TYPE_BYTE_BINARY), "png"));
+        assertEquals(2_000, saved.getWidth());
         assertRejected(ErrorCode.INVALID_ITEM_IMAGE,
-                TestImages.write(new BufferedImage(5_001, 5_000, BufferedImage.TYPE_BYTE_BINARY), "png"));
+                TestImages.write(new BufferedImage(8_193, 6_144, BufferedImage.TYPE_BYTE_BINARY), "png"));
     }
 
     @Test
-    void acceptsExactly5MbAndRejectsOneByteMore() {
+    void rejectsPhotoWithTooLongSide() {
+        assertEquals(2_000, saved(TestImages.write(
+                new BufferedImage(20_000, 10, BufferedImage.TYPE_BYTE_BINARY), "png")).getWidth());
+        assertRejected(ErrorCode.INVALID_ITEM_IMAGE,
+                TestImages.write(new BufferedImage(20_001, 10, BufferedImage.TYPE_BYTE_BINARY), "png"));
+    }
+
+    @Test
+    void unknownJpegStructureIsTreatedAsProgressive() {
+        // 시작 표시 뒤에 규격에 없는 구역(FF 00)을 끼워, 뒤의 구역을 잘못 읽게 만든 파일
+        byte[] jpeg = TestImages.write(new BufferedImage(5_000, 2_501, BufferedImage.TYPE_BYTE_GRAY), "jpg");
+        assertEquals(2_000, saved(jpeg).getWidth());
+        byte[] strange = ByteBuffer.allocate(jpeg.length + 2)
+                .put(jpeg, 0, 2).put((byte) 0xFF).put((byte) 0).put(jpeg, 2, jpeg.length - 2).array();
+        assertRejected(ErrorCode.ITEM_IMAGE_NOT_STORABLE, strange);
+    }
+
+    @Test
+    void progressiveJpegHasLowerPixelLimit() {
+        // 펼칠 때 메모리를 많이 쓰는 progressive JPG는 1,250만 화소까지만 받음
+        byte[] limit = TestImages.progressiveJpeg(new BufferedImage(5_000, 2_500, BufferedImage.TYPE_BYTE_GRAY));
+        assertEquals(2_000, saved(limit).getWidth());
+        assertRejected(ErrorCode.ITEM_IMAGE_NOT_STORABLE,
+                TestImages.progressiveJpeg(new BufferedImage(5_001, 2_500, BufferedImage.TYPE_BYTE_GRAY)));
+    }
+
+    @Test
+    void acceptsExactly20MbAndRejectsOneByteMore() {
         // JPEG는 끝 표시 뒤에 붙은 바이트를 무시하므로 크기만 늘릴 수 있음
-        byte[] limit = Arrays.copyOf(TestImages.jpeg(), MAX_BYTES);
+        byte[] limit = Arrays.copyOf(TestImages.jpeg(), MAX_UPLOAD_BYTES);
         assertEquals(ItemImageType.JPEG, processor.process(file("a.jpg", "image/jpeg", limit)).type());
-        assertRejected(ErrorCode.ITEM_IMAGE_TOO_LARGE, Arrays.copyOf(limit, MAX_BYTES + 1));
+        assertRejected(ErrorCode.ITEM_IMAGE_TOO_LARGE, Arrays.copyOf(limit, MAX_UPLOAD_BYTES + 1));
     }
 
     private BufferedImage saved(byte[] bytes) {
@@ -176,8 +208,8 @@ class ItemImageProcessorTest {
         noise.getRaster().setDataElements(0, 0, 2_000, 1_800, pixels);
         byte[] original = TestImages.write(noise, "png");
 
-        assertTrue(original.length < MAX_BYTES);
-        assertRejected(ErrorCode.ITEM_IMAGE_TOO_LARGE, original);
+        assertTrue(original.length < MAX_SAVED_BYTES);
+        assertRejected(ErrorCode.ITEM_IMAGE_NOT_STORABLE, original);
     }
 
     @Test
