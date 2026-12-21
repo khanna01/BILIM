@@ -250,7 +250,7 @@ export default {
     photo: '头像',
     photoChoose: '选择照片',
     photoRemove: '删除照片',
-    photoHint: 'JPG、PNG，不超过5MB。点击保存后生效。',
+    photoHint: 'JPG、PNG。点击保存后生效。',
     photoFailed: '照片未能修改，姓名也没有修改。{reason}',
     nameFailed: '照片已修改，但姓名未能修改。{reason}',
     emailReadonly: '邮箱（不可修改）',

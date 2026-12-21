@@ -263,7 +263,7 @@ export default {
     photo: 'Profile photo',
     photoChoose: 'Choose photo',
     photoRemove: 'Remove photo',
-    photoHint: 'JPG or PNG, up to 5 MB. Changes apply when you save.',
+    photoHint: 'JPG or PNG. Changes apply when you save.',
     photoFailed: 'The photo could not be changed, so your name was not changed either. {reason}',
     nameFailed: 'The photo was changed, but your name could not be changed. {reason}',
     emailReadonly: 'Email (cannot be changed)',

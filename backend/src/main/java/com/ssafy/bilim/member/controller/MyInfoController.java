@@ -55,7 +55,7 @@ public class MyInfoController {
         return myInfoService.updateMyInfo(member.memberId(), request);
     }
 
-    @Operation(summary = "프로필 사진 올리기·바꾸기", description = "5MB 이하의 JPG·PNG 한 장. 이미 있으면 새 사진으로 바뀝니다.")
+    @Operation(summary = "프로필 사진 올리기·바꾸기", description = "JPG·PNG 한 장. 크기 제한은 물품 사진과 같습니다. 이미 있으면 새 사진으로 바뀝니다.")
     @PutMapping(value = "/profile-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public MyInfoResponse saveProfileImage(
             @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,

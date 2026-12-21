@@ -253,7 +253,7 @@ export default {
     photo: 'プロフィール写真',
     photoChoose: '写真を選ぶ',
     photoRemove: '写真を削除',
-    photoHint: 'JPG・PNG、5MBまで。保存を押すと反映されます。',
+    photoHint: 'JPG・PNG。保存を押すと反映されます。',
     photoFailed: '写真を変更できなかったため、名前も変更していません。{reason}',
     nameFailed: '写真は変更しましたが、名前は変更できませんでした。{reason}',
     emailReadonly: 'メールアドレス（変更不可）',

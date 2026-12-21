@@ -1,6 +1,6 @@
 import { http, publicHttp } from './http'
 
-// 사진은 5MB까지 올릴 수 있어 기본 제한(10초)보다 길게 둔다.
+// 사진을 올리는 데 시간이 걸릴 수 있어 기본 제한(10초)보다 길게 둔다.
 const FILE_TIMEOUT = 60000
 
 export async function signup({ name, email, password }) {

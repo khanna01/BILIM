@@ -187,7 +187,7 @@ class ProfileImageIntegrationTest {
 
         upload(token, "<svg onload='alert(1)'/>".getBytes(StandardCharsets.UTF_8))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_ITEM_IMAGE"));
-        upload(token, new byte[5 * 1024 * 1024 + 1])
+        upload(token, new byte[30 * 1024 * 1024])
                 .andExpect(status().is(413)).andExpect(jsonPath("$.code").value("ITEM_IMAGE_TOO_LARGE"));
         send(multipart(HttpMethod.PUT, IMAGE), token).andExpect(status().isBadRequest());
 

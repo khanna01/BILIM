@@ -258,7 +258,7 @@ export default {
     photo: '프로필 사진',
     photoChoose: '사진 고르기',
     photoRemove: '사진 지우기',
-    photoHint: 'JPG·PNG, 5MB까지. 저장을 눌러야 바뀝니다.',
+    photoHint: 'JPG·PNG. 저장을 눌러야 바뀝니다.',
     photoFailed: '사진을 바꾸지 못해 이름도 바꾸지 않았습니다. {reason}',
     nameFailed: '사진은 바꿨지만 이름은 바꾸지 못했습니다. {reason}',
     emailReadonly: '이메일 (수정 불가)',
