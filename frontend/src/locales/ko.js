@@ -188,6 +188,8 @@ export default {
     managementCodeCharacters:
       '관리번호에는 공백 없이 영문, 숫자, 특수문자만 사용할 수 있습니다.',
     nameRequired: '물품 이름을 입력해주세요.',
+    descriptionUnchecked:
+      '[확인]이 붙은 값이 맞는지 보고, 틀리면 고친 뒤 표시를 지워 주세요.',
     photoAlt: '{name} 사진',
     emptyPage: '이 쪽에는 물품이 없습니다.',
     emptyFiltered: '조건에 맞는 물품이 없습니다.',
@@ -402,7 +404,7 @@ export default {
       '첫 번째 사진이 대표 사진입니다. 사진을 고르면 AI가 이름·분류·설명 초안을 만들 수 있습니다.',
     draft: 'AI 초안 만들기',
     drafting: '첫 번째 사진을 살펴보고 있습니다. 30초 넘게 걸릴 수 있습니다.',
-    draftFilled: 'AI가 빈 칸에 초안을 채웠습니다. 사실과 다를 수 있으니 확인하고 고쳐 주세요.',
+    draftFilled: 'AI가 빈 칸에 초안을 채웠습니다. 사실과 다를 수 있으니 확인하고 고쳐 주세요. [확인] 표시가 있으면 맞는지 본 뒤 지워 주세요.',
     draftNothing: '새로 채울 내용이 없어 입력한 값을 그대로 두었습니다.',
     draftFailed: '{error} 입력한 내용은 그대로 있으니 직접 작성해 등록할 수 있습니다.',
     noResponse: '{error} 이미 등록됐을 수 있으니 물품 목록을 먼저 확인해 주세요.',

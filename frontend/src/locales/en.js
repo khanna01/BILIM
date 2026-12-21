@@ -185,6 +185,8 @@ export default {
     managementCodeCharacters:
       'Item codes can only contain English letters, numbers and symbols, without spaces.',
     nameRequired: 'Enter an item name.',
+    descriptionUnchecked:
+      'Check each value marked [확인] (“check”), correct it if needed, and remove the mark.',
     photoAlt: 'Photo of {name}',
     emptyPage: 'There are no items on this page.',
     emptyFiltered: 'No items match your search.',
@@ -405,7 +407,7 @@ export default {
       'The first photo is the main photo. Once you choose a photo, AI can draft the name, category and description.',
     draft: 'Draft with AI',
     drafting: 'Looking at the first photo. This can take more than 30 seconds.',
-    draftFilled: 'AI filled in the empty fields. It can be wrong, so please check and correct it.',
+    draftFilled: 'AI filled in the empty fields. It can be wrong, so please check and correct it. If a value is marked [확인] (“check”), please verify it and remove the mark.',
     draftNothing: 'There was nothing new to fill in, so your input was left as it is.',
     draftFailed: '{error} Your input is still here, so you can fill in the rest yourself.',
     noResponse: '{error} The item may already have been added, so check the item list first.',
