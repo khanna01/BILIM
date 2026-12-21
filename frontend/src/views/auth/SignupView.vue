@@ -1,4 +1,5 @@
 <script setup>
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toApiError } from '@/api/errors'
@@ -76,22 +77,20 @@ async function submit() {
           maxlength="254"
         />
       </FormField>
-      <FormField v-slot="field" :label="$t('auth.password')" :error="errors.password">
-        <input
+      <FormField v-slot="field" :label="$t('auth.password') + ' · ' + $t('auth.passwordRule')" :error="errors.password">
+        <PasswordInput
           v-model="form.password"
           v-bind="field"
           class="input"
-          type="password"
-          :placeholder="$t('auth.passwordRule')"
+          :placeholder="$t('auth.passwordPlaceholder')"
           autocomplete="new-password"
         />
       </FormField>
       <FormField v-slot="field" :label="$t('auth.passwordConfirm')" :error="errors.passwordConfirm">
-        <input
+        <PasswordInput
           v-model="form.passwordConfirm"
           v-bind="field"
           class="input"
-          type="password"
           autocomplete="new-password"
         />
       </FormField>

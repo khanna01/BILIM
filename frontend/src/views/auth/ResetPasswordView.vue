@@ -1,4 +1,5 @@
 <script setup>
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { computed, reactive, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { resetPassword } from '@/api/auth'
@@ -70,22 +71,20 @@ async function submit() {
       <NoticeBox v-else-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
 
       <template v-if="token">
-        <FormField v-slot="field" :label="$t('changePassword.new')" :error="errors.newPassword">
-          <input
+        <FormField v-slot="field" :label="$t('changePassword.new') + ' · ' + $t('auth.passwordRule')" :error="errors.newPassword">
+          <PasswordInput
             v-model="form.newPassword"
             v-bind="field"
             class="input"
-            type="password"
-            :placeholder="$t('auth.passwordRule')"
+            :placeholder="$t('auth.passwordPlaceholder')"
             autocomplete="new-password"
           />
         </FormField>
         <FormField v-slot="field" :label="$t('changePassword.newConfirm')" :error="errors.newPasswordConfirm">
-          <input
+          <PasswordInput
             v-model="form.newPasswordConfirm"
             v-bind="field"
             class="input"
-            type="password"
             autocomplete="new-password"
           />
         </FormField>

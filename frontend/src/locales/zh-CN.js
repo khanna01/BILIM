@@ -2,6 +2,17 @@
 import faq from './faq/zh-CN.js'
 
 export default {
+  ui: {
+    logoutConfirm: '确定要退出登录吗？',
+    registeredEmail: '注册邮箱',
+    open: '正在接受申请',
+    limit: '限时开放的物品每人限借一件。',
+    blocked: '归还完成后可再次申请。',
+    apply: '申请借用{period}',
+    reviewing: '管理员确认中',
+    rentals: '我的借用',
+    checkError: '正在重新检查申请资格。',
+  },
   app: { name: 'BILIM' },
   language: { label: '界面语言', auto: '自动（跟随系统）' },
   display: {
@@ -103,6 +114,8 @@ export default {
     email: '邮箱',
     emailPlaceholder: '请输入邮箱',
     emailInvalid: '邮箱格式不正确。',
+    showPassword: '显示',
+    hidePassword: '隐藏',
     password: '密码',
     passwordPlaceholder: '请输入密码',
     passwordConfirm: '确认密码',
@@ -203,6 +216,7 @@ export default {
     clearFilter: '清除条件',
     detail: '查看详情',
     detailOf: '查看{name}的详情',
+    totalCount: '共 {n} 件',
   },
 
   itemDetail: {
@@ -256,6 +270,7 @@ export default {
     confirmNotice: '无需批准，可立即借用。请在拿到物品时确认。',
     confirm: '确认借用',
     description: '查看借用的物品和归还期限。',
+    pendingSubset: '其中待确认归还',
     unreturned: '未归还',
     overdueNow: '当前逾期',
     filter: '借用类型',
@@ -281,7 +296,7 @@ export default {
     lostReason: '您借用的物品已按丢失处理，归还申请被驳回。如果找到物品，请先告知管理员，然后重新申请。',
     returnTitle: '申请归还',
     returnGuide: '请带齐物品和全部配件后再提交申请。',
-    message: '留言',
+    message: '留言（选填）',
     messagePlaceholder: '如果物品有异常，请填写说明。',
     returnNotice: '管理员确认前，借用仍然有效。只要在期限内提交申请，即使确认得晚也不算逾期。',
     submitReturn: '提交申请',
@@ -389,7 +404,7 @@ export default {
     initialStatus: '初始状态',
     descriptionPlaceholder: '配件和使用注意事项',
     reset: '撤销修改',
-    save: '保存修改',
+    save: '保存基本信息',
     saved: '修改已保存。',
     created: '物品已登记。',
     createdWithoutPhoto: '物品已登记，但照片上传失败。请勿重复登记，只需在下方添加照片。',
@@ -504,7 +519,7 @@ export default {
     emptyPage: '本页没有申请。',
     empty: '没有状态为“{status}”的申请。',
     notice: '申请待确认期间，物品仍处于借出状态。如果归还的物品有损坏，请选择“有异常”完成归还。',
-    review: '确认',
+    review: '确认归还',
     confirmTitle: '确认归还申请',
     memberAndDue: '{name} / 归还期限 {date}',
     requestedAt: '申请时间 {date}',

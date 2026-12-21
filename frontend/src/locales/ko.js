@@ -3,6 +3,17 @@
 import faq from './faq/ko.js'
 
 export default {
+  ui: {
+    logoutConfirm: '로그아웃하시겠어요?',
+    registeredEmail: '가입한 이메일',
+    open: '선착순 접수 중',
+    limit: '선착순 물품은 1인 1개까지 빌릴 수 있어요.',
+    blocked: '이미 선착순 물품을 빌렸어요. 반납이 완료되면 다시 신청할 수 있어요.',
+    apply: '{period} 대여 신청하기',
+    reviewing: '관리자 확인 중',
+    rentals: '내 대여 바로가기',
+    checkError: '신청 자격을 확인하지 못했습니다. 다시 확인하고 있습니다.',
+  },
   app: { name: '빌림' },
   language: { label: '화면 언어', auto: '자동 (기기 설정)' },
   // 화면 설정 메뉴(DisplaySettings.vue)
@@ -108,10 +119,12 @@ export default {
     email: '이메일',
     emailPlaceholder: '이메일을 입력하세요',
     emailInvalid: '올바른 이메일 형식이 아닙니다.',
+    showPassword: '표시',
+    hidePassword: '숨김',
     password: '비밀번호',
     passwordPlaceholder: '비밀번호를 입력하세요',
     passwordConfirm: '비밀번호 확인',
-    passwordRule: '8자 이상 20자 이하',
+    passwordRule: '8~20자',
     passwordLength: '비밀번호는 8자 이상 20자 이하로 입력해주세요.',
     passwordCharacters: '비밀번호에는 영문, 숫자, 특수문자만 사용할 수 있습니다.',
     passwordDifferent: '비밀번호가 서로 다릅니다.',
@@ -211,6 +224,7 @@ export default {
     clearFilter: '조건 지우기',
     detail: '상세 보기',
     detailOf: '{name} 상세 보기',
+    totalCount: '총 {n}개',
   },
 
   itemDetail: {
@@ -230,11 +244,11 @@ export default {
     daysHint: '대여가 확정된 시각부터 1일을 24시간으로 계산합니다.',
     notOpen: '오픈 전입니다',
     apply: '신청하기',
-    waitingTitle: '접수했습니다',
+    waitingTitle: '결과 확인 중',
     waitingAhead: '내 앞에 {n}명이 있습니다.',
     waitingNext: '내 차례입니다. 곧 결과가 나옵니다.',
     waitingKept: '화면을 닫아도 접수는 그대로 남습니다.',
-    successTitle: '대여에 성공했습니다!',
+    successTitle: '대여 확정',
     successText: '{date}에 대여가 확정되었습니다.',
     closedTitle: '마감되었습니다',
     closedText: '다른 회원이 먼저 빌렸습니다.',
@@ -261,9 +275,10 @@ export default {
     unavailable: '지금은 대여할 수 없습니다',
     confirmTitle: '대여 확인',
     expectedDueAt: '예상 반납 기한',
-    confirmNotice: '승인 없이 즉시 대여됩니다. 물품을 수령하는 시점에 확정해 주세요.',
+    confirmNotice: '확정하면 바로 대여가 시작됩니다. 물품을 받을 때 눌러 주세요.',
     confirm: '대여 확정',
     description: '빌린 물품과 반납 일정을 확인하세요.',
+    pendingSubset: '그중 반납 대기',
     unreturned: '미반납',
     overdueNow: '현재 연체',
     filter: '대여 구분',
@@ -289,10 +304,10 @@ export default {
     // 서버가 넣는 문구(ItemService의 LOST_PUBLIC_REASON)와 같아야 다른 언어에서 번역되어 보인다
     lostReason: '대여 중인 물품이 분실로 처리되어 반납 신청이 반려되었습니다. 물품을 찾으면 관리자에게 알린 뒤 다시 신청해 주세요.',
     returnTitle: '반납 신청',
-    returnGuide: '물품과 구성품을 모두 챙겨 가져온 뒤 신청해 주세요.',
-    message: '전달 사항',
+    returnGuide: '물품과 구성품을 모두 준비한 후 신청해 주세요.',
+    message: '전달 사항 (선택)',
     messagePlaceholder: '이상이 있다면 내용을 입력해 주세요.',
-    returnNotice: '관리자가 확인하기 전까지는 대여가 유지됩니다. 기한 안에 신청하면 확인이 늦어져도 연체되지 않습니다.',
+    returnNotice: '관리자가 실물을 확인하면 반납이 완료됩니다. 기한 내 신청하면 확인이 늦어져도 연체되지 않습니다.',
     submitReturn: '신청하기',
   },
 
@@ -315,14 +330,14 @@ export default {
     photoHint: 'JPG·PNG. 저장을 눌러야 바뀝니다.',
     photoFailed: '사진을 바꾸지 못해 이름도 바꾸지 않았습니다. {reason}',
     nameFailed: '사진은 바꿨지만 이름은 바꾸지 못했습니다. {reason}',
-    emailReadonly: '이메일 (수정 불가)',
+    emailReadonly: '로그인 이메일 (변경 불가)',
     emailHint: '로그인에 쓰는 이메일이라 바꿀 수 없습니다.',
   },
 
   changePassword: {
     title: '비밀번호 변경',
     notice:
-      '바꾸면 지금 쓰는 기기를 포함해 모든 기기에서 로그아웃됩니다. 새 비밀번호로 다시 로그인해 주세요.',
+      '비밀번호를 변경하면 모든 기기에서 로그아웃됩니다. 새 비밀번호로 다시 로그인해 주세요.',
     current: '현재 비밀번호',
     currentRequired: '현재 비밀번호를 입력해주세요.',
     new: '새 비밀번호',
@@ -402,7 +417,7 @@ export default {
     initialStatus: '초기 상태',
     descriptionPlaceholder: '구성품과 사용 시 주의사항',
     reset: '입력 되돌리기',
-    save: '변경 저장',
+    save: '기본 정보 저장',
     saved: '변경 내용을 저장했습니다.',
     created: '물품을 등록했습니다.',
     createdWithoutPhoto:
@@ -520,7 +535,7 @@ export default {
     empty: '{status} 상태의 신청이 없습니다.',
     notice:
       '신청 대기 중에는 물품이 계속 대여 중입니다. 파손되어 돌아온 물품은 ‘이상 있음’으로 반납 완료해 주세요.',
-    review: '확인',
+    review: '반납 확인',
     confirmTitle: '반납 신청 확인',
     memberAndDue: '{name} / 반납 기한 {date}',
     requestedAt: '신청 {date}',
@@ -610,7 +625,7 @@ export default {
     faq: '자주 묻는 질문',
     toChat: '대화 보기',
     toTopics: '주제 목록',
-    savedAnswer: '미리 적어 둔 답이라 오늘 질문 횟수를 쓰지 않습니다.',
+    savedAnswer: '자주 묻는 질문은 AI 질문 횟수에 포함되지 않습니다.',
     askAi: 'AI에게 물어보기',
     memory: '질문마다 따로 답하므로 앞의 대화는 기억하지 않습니다.',
     exampleDue: '제가 빌린 물품은 언제까지 반납해야 하나요?',
@@ -624,7 +639,7 @@ export default {
     excluded: '추천한 물품 중 방금 빌릴 수 없게 된 것은 뺐습니다.',
     notice:
       'AI 답변은 틀릴 수 있습니다. 질문하면 입력한 글과 지금 빌린 물품의 이름·상태·기한이 외부 AI로 전송됩니다. 개인정보를 적지 마세요.',
-    remaining: '오늘 {n}번 더 물을 수 있습니다.',
+    remaining: '오늘 {n}회 남음',
     unavailable: '지금은 챗봇을 쓸 수 없습니다. 다른 기능은 그대로 이용할 수 있습니다.',
     failed: '답을 받지 못했습니다. 다시 시도해 주세요.',
   },

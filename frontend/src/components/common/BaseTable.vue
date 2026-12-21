@@ -12,55 +12,87 @@ defineProps({
 </script>
 
 <template>
-  <table class="table" role="table">
-    <thead role="rowgroup">
-      <tr role="row">
-        <th
-          v-for="column in columns"
-          :key="column.key"
-          scope="col"
-          role="columnheader"
-          :style="{ width: column.width }"
-        >
-          {{ column.label }}
-        </th>
-      </tr>
-    </thead>
-    <tbody role="rowgroup">
-      <tr v-for="row in rows" :key="row[rowKey]" role="row">
-        <td v-for="column in columns" :key="column.key" :data-label="column.label" role="cell">
-          <div>
-            <slot :name="`cell-${column.key}`" :row="row">{{ row[column.key] ?? '-' }}</slot>
-          </div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table class="table" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th
+            v-for="column in columns"
+            :key="column.key"
+            scope="col"
+            role="columnheader"
+            :style="{ width: column.width }"
+          >
+            {{ column.label }}
+          </th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr v-for="row in rows" :key="row[rowKey]" role="row">
+          <td v-for="column in columns" :key="column.key" :data-label="column.label" role="cell">
+            <div>
+              <slot :name="`cell-${column.key}`" :row="row">{{ row[column.key] ?? '-' }}</slot>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </template>
 
 <style scoped>
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
 }
 
 th {
-  padding: 13px 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-table-head);
   color: var(--color-muted);
   font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   text-align: left;
   white-space: nowrap;
 }
 
 td {
-  padding: 14px 12px;
+  padding: 14px;
   border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+tbody tr {
+  transition: background-color var(--ease);
+}
+
+tbody tr:hover {
+  background: var(--color-surface-soft);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 /* 좁은 화면에서는 한 줄을 카드 한 장으로 바꾸고, 열 이름을 칸 왼쪽에 붙인다. */
 @media (max-width: 720px) {
+  .table-wrap {
+    overflow-x: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
   .table,
   tbody,
   tr,
@@ -81,6 +113,15 @@ td {
     padding: 8px 16px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  tr:last-child {
+    margin-bottom: 0;
+  }
+
+  tbody tr:hover {
     background: var(--color-surface);
   }
 

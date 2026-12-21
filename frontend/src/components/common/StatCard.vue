@@ -7,11 +7,12 @@ defineProps({
   tinted: Boolean, // 옅은 배경(S08)
   plain: Boolean, // 상자 없이 이름과 숫자만(S03)
   alert: Boolean, // 눈에 띄어야 하는 숫자(연체)
+  interactive: Boolean, // 링크 등 눌러서 이동하는 카드
 })
 </script>
 
 <template>
-  <div class="stat" :class="{ tinted, plain, alert }">
+  <div class="stat" :class="{ tinted, plain, alert, interactive }">
     <p class="label">{{ label }}</p>
     <p>
       <strong>{{ value ?? '-' }}</strong> <span class="unit">{{ unit ?? $t('common.caseUnit') }}</span>
@@ -25,10 +26,20 @@ defineProps({
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--ease),
+    background-color var(--ease),
+    box-shadow var(--ease);
 }
 
 .tinted {
-  background: var(--color-info-soft);
+  background: var(--color-surface-soft);
+}
+
+.interactive:hover {
+  border-color: var(--color-field);
+  background: var(--color-surface-soft);
 }
 
 .label,
@@ -43,7 +54,10 @@ defineProps({
 
 strong {
   font-size: 28px;
-  line-height: 1.5;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
 }
 
 .plain {
@@ -54,6 +68,7 @@ strong {
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
 }
 
 .plain .label {

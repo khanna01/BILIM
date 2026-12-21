@@ -73,15 +73,16 @@ dialog {
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0;
-  border: 0;
+  border: 1px solid var(--color-raised-border);
   border-radius: 16px;
   background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
   color: inherit;
 }
 
 dialog::backdrop {
   /* 오래된 브라우저의 ::backdrop은 변수를 물려받지 못해 기본값을 함께 적는다 */
-  background: var(--color-backdrop, rgb(32 27 37 / 55%));
+  background: var(--color-backdrop, rgb(15 16 18 / 48%));
 }
 
 .body {
@@ -95,6 +96,7 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
 h2 {
@@ -102,12 +104,31 @@ h2 {
 }
 
 .close {
-  width: 40px;
-  height: 40px;
-  margin-right: -10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
   border: 0;
-  background: none;
-  font-size: 18px;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 16px;
+  line-height: 1;
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
+}
+
+.close:hover:not(:disabled) {
+  background: var(--color-raised-soft);
+  color: var(--color-text);
+}
+
+.close:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 </style>

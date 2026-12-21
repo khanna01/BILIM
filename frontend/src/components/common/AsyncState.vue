@@ -12,10 +12,12 @@ defineEmits(['retry'])
 </script>
 
 <template>
-  <div v-if="loading" class="state" role="status">
-    <span class="spinner" aria-hidden="true"></span>
-    {{ $t('common.loading') }}
-  </div>
+  <slot v-if="loading" name="loading">
+    <div class="state" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>{{ $t('common.loading') }}</span>
+    </div>
+  </slot>
   <div v-else-if="error" class="state" role="alert">
     <p>{{ error.message }}</p>
     <BaseButton size="sm" @click="$emit('retry')">{{ $t('common.retry') }}</BaseButton>
@@ -35,16 +37,22 @@ defineEmits(['retry'])
   gap: 12px;
   padding: 56px 16px;
   color: var(--color-muted);
+  font-size: 14px;
   text-align: center;
 }
 
 .spinner {
   width: 24px;
   height: 24px;
-  border: 3px solid var(--color-primary-soft);
+  border: 2.5px solid var(--color-border);
   border-top-color: var(--color-primary);
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 0.75s linear infinite;
+  }
 }
 
 @keyframes spin {

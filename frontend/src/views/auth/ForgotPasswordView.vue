@@ -30,7 +30,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout :title="$t('forgotPassword.title')" :description="$t('forgotPassword.description')">
+  <AuthLayout :title="$t('forgotPassword.title')" description="">
     <form class="stack" @submit.prevent="submit">
       <!-- 서버는 가입 여부를 알려 주지 않으므로 안내도 「가입된 이메일이라면」으로 한다 -->
       <div role="status">
@@ -38,7 +38,7 @@ async function submit() {
       </div>
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
 
-      <FormField v-slot="field" :label="$t('auth.email')">
+      <FormField v-if="!requested" v-slot="field" :label="$t('ui.registeredEmail')">
         <input
           v-model="email"
           v-bind="field"
@@ -52,10 +52,11 @@ async function submit() {
       </FormField>
 
       <div class="buttons">
-        <BaseButton type="submit" variant="primary" block :loading="submitting">
+        <BaseButton v-if="!requested" type="submit" variant="primary" block :loading="submitting">
           {{ $t('forgotPassword.submit') }}
         </BaseButton>
-        <BaseButton :to="{ name: 'login' }" block>{{ $t('forgotPassword.toLogin') }}</BaseButton>
+        <BaseButton v-else block @click="requested = false">{{ $t('resetPassword.again') }}</BaseButton>
+        <RouterLink :to="{ name: 'login' }">{{ $t('forgotPassword.toLogin') }}</RouterLink>
       </div>
     </form>
   </AuthLayout>
@@ -70,4 +71,5 @@ form {
   display: grid;
   gap: 14px;
 }
+.buttons a { text-align: center; color: var(--color-primary); }
 </style>
