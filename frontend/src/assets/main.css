@@ -47,8 +47,9 @@
   --color-danger-soft: light-dark(#ffefed, #44211e);
   --color-on-danger-soft: light-dark(#a12820, #ffb8b0);
 
-  /* 로그인 배경과 물품 사진의 뒤판 */
-  --color-intro: light-dark(#f5f0f8, #313033);
+  /* 로그인 왼쪽 면(위에서 아래로)과 물품 사진의 뒤판 */
+  --color-intro-from: light-dark(#7d42a1, #4b2562);
+  --color-intro-to: light-dark(#54286f, #311542);
   --color-picture: light-dark(#f5f0f8, #313033);
 
   /* 넓은 화면은 각지게, 좁은 화면은 둥글게(아래 720px) */
@@ -187,6 +188,14 @@ textarea.input {
 
 .muted {
   color: var(--color-muted);
+}
+
+/* 문장 안의 글자 링크 */
+.text-link {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* 세로로 쌓을 때 간격 */

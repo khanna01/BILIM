@@ -1,9 +1,7 @@
 <script setup>
 import DisplaySettings from '@/components/common/DisplaySettings.vue'
-import ItemIllustration from '@/components/item/ItemIllustration.vue'
-import StatusBadge from '@/components/common/StatusBadge.vue'
 
-// 로그인·회원가입 공통 배경(S01, S02). 넓은 화면은 좌우, 좁은 화면은 위아래로 놓는다.
+// 로그인·회원가입·비밀번호 찾기의 공통 배경(S01, S02). 넓은 화면은 좌우, 좁은 화면은 위아래로 놓는다.
 defineProps({
   title: { type: String, required: true },
   description: { type: String, required: true },
@@ -17,11 +15,7 @@ defineProps({
       <p class="slogan">
         {{ $t('auth.slogan1') }} <br />{{ $t('auth.slogan2') }}<br />{{ $t('auth.slogan3') }}
       </p>
-      <p class="muted">{{ $t('auth.intro') }}</p>
-      <div class="picture">
-        <StatusBadge kind="item" value="AVAILABLE" />
-        <ItemIllustration category="촬영 장비" />
-      </div>
+      <p class="description">{{ $t('auth.intro') }}</p>
     </section>
     <main>
       <div class="form">
@@ -38,66 +32,47 @@ defineProps({
 .auth {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 47vw, 500px);
   min-height: 100vh;
 }
 
 .intro {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 48px 36px;
-  background: var(--color-intro);
-}
-
-.intro > * {
-  width: 100%;
-  max-width: 480px;
-  margin-left: auto;
-  margin-right: auto;
+  justify-content: flex-end;
+  padding: clamp(36px, 5vw, 72px);
+  background: linear-gradient(150deg, var(--color-intro-from), var(--color-intro-to));
+  color: #fff;
 }
 
 .brand {
-  color: var(--color-primary);
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .slogan {
-  margin-top: 24px;
-  margin-bottom: 24px;
-  font-size: 33px;
-  font-weight: 800;
-  line-height: 1.48;
-  letter-spacing: -0.05em;
+  margin-block: 24px;
+  font-size: clamp(30px, 4.2vw, 56px);
+  font-weight: 700;
+  line-height: 1.26;
+  letter-spacing: -0.035em;
 }
 
-.picture {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 156px;
-  margin-top: 40px;
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.picture .badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
+.description {
+  color: rgb(255 255 255 / 82%);
 }
 
 main {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 36px;
+  padding: 72px clamp(36px, 4vw, 56px) 48px;
 }
 
 .form {
   width: 100%;
-  max-width: 468px;
+  max-width: 400px;
 }
 
 .corner {
@@ -108,32 +83,70 @@ main {
 
 h1 {
   margin-bottom: 6px;
-  font-size: 27px;
+  font-size: 30px;
 }
 
+/* 좁은 화면은 색 면 없이 옅은 바탕 위에 흰 상자를 놓는다 */
 @media (max-width: 720px) {
   .auth {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
+    padding: 28px 16px 40px;
   }
 
   .intro {
-    padding: 24px 20px;
+    padding: 0 4px 22px;
+    background: none;
+    color: inherit;
+  }
+
+  .brand {
+    color: var(--color-primary);
   }
 
   .slogan {
-    margin: 8px 0 0;
-    font-size: 22px;
+    margin-block: 10px 0;
+    font-size: 26px;
+    line-height: 1.3;
   }
 
   .slogan br:first-child,
-  .intro > .muted,
-  .picture {
+  .description {
     display: none;
   }
 
   main {
-    padding: 28px 20px 40px;
+    padding: 0;
+  }
+
+  .form {
+    max-width: none;
+    padding: 26px 20px;
+    border-radius: 20px;
+    background: var(--color-surface);
+  }
+
+  .form :deep(.input) {
+    min-height: 50px;
+    padding-inline: 18px;
+    background-color: var(--color-chip);
+  }
+
+  .form :deep(.input:not([aria-invalid='true'])) {
+    border-color: transparent;
+  }
+
+  .form :deep(.button.block) {
+    min-height: 54px;
+    border-radius: 99px;
+  }
+
+  .corner {
+    top: 22px;
+  }
+
+  h1 {
+    font-size: 24px;
   }
 }
 </style>

@@ -5,6 +5,7 @@ import BaseButton from './BaseButton.vue'
 const keyword = defineModel({ type: String, default: '' })
 defineProps({
   placeholder: { type: String, default: '' },
+  primary: Boolean, // 검색이 화면의 주된 동작일 때
 })
 defineEmits(['search'])
 </script>
@@ -19,7 +20,7 @@ defineEmits(['search'])
       :aria-label="placeholder || $t('common.keyword')"
     />
     <slot />
-    <BaseButton type="submit">{{ $t('common.search') }}</BaseButton>
+    <BaseButton type="submit" :variant="primary ? 'primary' : 'secondary'">{{ $t('common.search') }}</BaseButton>
   </form>
 </template>
 

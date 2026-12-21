@@ -114,10 +114,11 @@ export default {
   },
 
   login: {
-    title: 'Welcome back',
+    title: 'Log in',
     description: 'Log in with your member or admin account.',
     submit: 'Log in',
-    toSignup: 'No account yet? Sign up',
+    noAccount: 'No account yet?',
+    toSignup: 'Sign up',
     forgotPassword: 'Forgot your password?',
     expired: 'Your session has expired. Please log in again.',
     joined: 'Your account is ready. Please log in.',
@@ -132,7 +133,8 @@ export default {
     title: 'Get started with BILIM',
     description: 'Create a member account to borrow items.',
     submit: 'Sign up',
-    toLogin: 'Already have an account? Log in',
+    hasAccount: 'Already have an account?',
+    toLogin: 'Log in',
   },
   forgotPassword: {
     title: 'Forgot your password?',
@@ -185,6 +187,9 @@ export default {
       'Item codes can only contain English letters, numbers and symbols, without spaces.',
     nameRequired: 'Enter an item name.',
     photoAlt: 'Photo of {name}',
+    photoAltOf: 'Photo {n} of {total} of {name}',
+    previousPhoto: 'Previous photo',
+    nextPhoto: 'Next photo',
     emptyPage: 'There are no items on this page.',
     emptyFiltered: 'No items match your search.',
     emptyAll: 'No items have been added yet.',
@@ -200,9 +205,7 @@ export default {
   },
 
   itemDetail: {
-    description: 'Check the condition and notes before you borrow.',
     maxDays: 'Maximum loan period',
-    guide: 'About this item',
     noGuide: 'No notes have been added.',
     notice:
       'After you request a return, it is complete once an admin has checked the item. There is no limit on how many items you can borrow.',

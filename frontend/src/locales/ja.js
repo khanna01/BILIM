@@ -114,10 +114,11 @@ export default {
   },
 
   login: {
-    title: 'おかえりなさい',
+    title: 'ログイン',
     description: '会員または管理者のアカウントでログインしてください。',
     submit: 'ログイン',
-    toSignup: 'アカウントをお持ちでない方は会員登録',
+    noAccount: 'アカウントをお持ちでない方は',
+    toSignup: '会員登録',
     forgotPassword: 'パスワードをお忘れですか？',
     expired: 'ログインの有効期限が切れました。もう一度ログインしてください。',
     joined: '会員登録が完了しました。ログインしてください。',
@@ -132,7 +133,8 @@ export default {
     title: 'BILIMをはじめる',
     description: '会員アカウントを作成して備品を利用しましょう。',
     submit: '会員登録',
-    toLogin: '登録済みの方はログイン',
+    hasAccount: '登録済みの方は',
+    toLogin: 'ログイン',
   },
   forgotPassword: {
     title: 'パスワードをお忘れですか？',
@@ -182,6 +184,9 @@ export default {
       '管理番号に使えるのは半角の英字・数字・記号のみです。空白は使えません。',
     nameRequired: '備品名を入力してください。',
     photoAlt: '{name}の写真',
+    photoAltOf: '{name}の写真 {total}枚中{n}枚目',
+    previousPhoto: '前の写真',
+    nextPhoto: '次の写真',
     emptyPage: 'このページには備品がありません。',
     emptyFiltered: '条件に合う備品がありません。',
     emptyAll: '登録された備品がありません。',
@@ -197,9 +202,7 @@ export default {
   },
 
   itemDetail: {
-    description: '借りる前に備品の状態と案内を確認してください。',
     maxDays: '最長貸出期間',
-    guide: '備品の案内',
     noGuide: '登録された案内がありません。',
     notice:
       '返却申請のあと、管理者が実物を確認すると返却が完了します。借りられる数に制限はありません。',

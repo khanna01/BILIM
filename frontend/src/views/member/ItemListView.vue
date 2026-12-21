@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { fetchItems } from '@/api/items'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -83,116 +83,381 @@ const emptyText = computed(() => {
       :description="$t('itemList.description')"
     />
     <ExampleDataNotice />
-    <RentalSummary tinted />
 
-    <SearchBar
-      v-model="keywordInput"
-      :placeholder="$t('item.name')"
-      @search="changeFilter()"
-    >
-      <select
-        class="input"
-        :aria-label="$t('itemList.status')"
-        :value="status"
-        @change="changeFilter({ status: $event.target.value })"
-      >
-        <option value="">{{ $t('common.all') }}</option>
-        <option v-for="value in MEMBER_ITEM_STATUSES" :key="value" :value="value">
-          {{ STATUS.item[value].label }}
-        </option>
-      </select>
-    </SearchBar>
+    <!-- 넓은 화면은 왼쪽 기둥과 물품, 좁은 화면은 위에서부터 차례로 놓는다 -->
+    <div class="browse">
+      <div class="side">
+        <RentalSummary class="summary" plain />
+        <SearchBar
+          v-model="keywordInput"
+          class="search"
+          primary
+          :placeholder="$t('item.name')"
+          @search="changeFilter()"
+        >
+          <select
+            class="input"
+            :aria-label="$t('itemList.status')"
+            :value="status"
+            @change="changeFilter({ status: $event.target.value })"
+          >
+            <option value="">{{ $t('common.all') }}</option>
+            <option v-for="value in MEMBER_ITEM_STATUSES" :key="value" :value="value">
+              {{ STATUS.item[value].label }}
+            </option>
+          </select>
+        </SearchBar>
+        <FilterChips
+          class="categories"
+          :label="$t('item.category')"
+          :model-value="category"
+          :options="categoryOptions"
+          @update:model-value="changeFilter({ category: $event })"
+        />
+      </div>
 
-    <FilterChips
-      :label="$t('item.category')"
-      :model-value="category"
-      :options="categoryOptions"
-      @update:model-value="changeFilter({ category: $event })"
-    />
-
-    <AsyncState
-      :loading="loading"
-      :error="error"
-      :empty="data?.items.length === 0"
-      :empty-text="emptyText"
-      @retry="load"
-    >
-      <template v-if="hasFilter" #empty-action>
-        <BaseButton size="sm" :to="{ name: 'items' }">{{ $t('itemList.clearFilter') }}</BaseButton>
-      </template>
-      <ul class="items">
-        <li v-for="item in data?.items" :key="item.id">
-          <ItemPicture :item="item" />
-          <div class="body">
-            <h2>{{ item.name }}</h2>
-            <p class="muted">{{ item.managementCode }}</p>
-            <p class="category muted">{{ categoryLabel(item.categoryName) }}</p>
-            <p v-if="isUpcoming(item)" class="open-at">
-              {{ $t('queue.openAt', { date: formatDateTime(item.availableFrom) }) }}
-            </p>
-            <BaseButton
-              class="detail-link"
-              block
-              :to="{ name: 'item-detail', params: { id: item.id } }"
-              :aria-label="$t('itemList.detailOf', { name: item.name })"
+      <div class="stack results">
+        <AsyncState
+          :loading="loading"
+          :error="error"
+          :empty="data?.items.length === 0"
+          :empty-text="emptyText"
+          @retry="load"
+        >
+          <template v-if="hasFilter" #empty-action>
+            <BaseButton size="sm" :to="{ name: 'items' }">{{ $t('itemList.clearFilter') }}</BaseButton>
+          </template>
+          <ul class="items">
+            <li
+              v-for="item in data?.items"
+              :key="item.id"
+              :class="{ unavailable: item.status !== 'AVAILABLE' }"
             >
-              {{ $t('itemList.detail') }}
-            </BaseButton>
-          </div>
-        </li>
-      </ul>
-    </AsyncState>
+              <!-- 첫 번째 사진이 대표 사진이다 -->
+              <ItemPicture class="picture" :item="item" :url="item.images?.[0]?.url">
+                <span class="code-label">{{ item.managementCode }}</span>
+              </ItemPicture>
+              <div class="body">
+                <!-- 링크를 카드 전체로 넓혀 어디를 눌러도 상세로 간다 -->
+                <h2>
+                  <RouterLink
+                    :to="{ name: 'item-detail', params: { id: item.id } }"
+                    :aria-label="$t('itemList.detailOf', { name: item.name })"
+                  >
+                    {{ item.name }}
+                  </RouterLink>
+                </h2>
+                <p class="category">
+                  {{ categoryLabel(item.categoryName) }}<span class="code"> · {{ item.managementCode }}</span>
+                </p>
+                <p class="state">{{ STATUS.item[item.status].label }}</p>
+                <p v-if="isUpcoming(item)" class="open-at">
+                  {{ $t('queue.openAt', { date: formatDateTime(item.availableFrom) }) }}
+                </p>
+              </div>
+            </li>
+          </ul>
+        </AsyncState>
 
-    <BasePagination
-      v-if="data && !error"
-      :page="page"
-      :size="data.size"
-      :total="data.total"
-      @update:page="router.push({ query: { ...$route.query, page: $event } })"
-    />
+        <BasePagination
+          v-if="data && !error"
+          :page="page"
+          :size="data.size"
+          :total="data.total"
+          @update:page="router.push({ query: { ...$route.query, page: $event } })"
+        />
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
+.browse {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px 52px;
+  margin-top: 12px;
+}
+
+.side {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 24px;
+}
+
+.search {
+  flex-wrap: wrap;
+}
+
+.search > :deep(input) {
+  flex: 1 0 100%;
+}
+
+.search > select {
+  flex: 1;
+}
+
+.categories {
+  flex-direction: column;
+  gap: 0;
+}
+
+.categories :deep(button) {
+  min-height: 36px;
+  padding: 2px 0 2px 14px;
+  border-bottom: 0;
+  border-left: 2px solid var(--color-border);
+  text-align: left;
+}
+
+.categories :deep(button.selected) {
+  border-left-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* 내 대여 건수는 찾는 일보다 덜 급해 기둥 맨 아래에 둔다 */
+.summary {
+  order: 1;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
 .items {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px 22px;
 }
 
 li {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  position: relative;
+}
+
+.picture {
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+}
+
+.unavailable .picture :deep(:is(img, svg)) {
+  opacity: 0.45;
+}
+
+/* 실제 물품에 붙은 관리번호 스티커처럼 보인다. 스티커라서 두 테마의 색이 같다 */
+.code-label {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 1px 7px;
+  border: 1.5px solid #201b25;
+  border-radius: 3px;
+  background: #fff;
+  color: #201b25;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.code {
+  display: none;
 }
 
 .body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  padding: 18px;
-  font-size: 14px;
+  display: grid;
+  gap: 2px;
+  padding-top: 10px;
+  font-size: 15px;
 }
 
 h2 {
   font-size: 17px;
+  font-weight: 600;
+}
+
+h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+h2 a:focus-visible {
+  outline: none;
+}
+
+h2 a:focus-visible::after {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+li:hover h2 {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .category {
-  margin-bottom: 14px;
+  color: var(--color-muted);
+}
+
+.state {
+  color: var(--color-green);
+  font-weight: 600;
+}
+
+.unavailable .state {
+  color: var(--color-muted);
+  font-weight: 400;
 }
 
 .open-at {
-  margin: -10px 0 14px;
   color: var(--color-primary);
   font-weight: 600;
 }
 
-/* 위 내용의 길이가 달라도 버튼이 카드 맨 아래에 놓이게 한다 */
-.detail-link {
-  margin-top: auto;
+@media (max-width: 1000px) {
+  .items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .browse {
+    display: block;
+    margin-top: 0;
+  }
+
+  .side {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .summary {
+    order: 0;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 14px 12px;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  /* 입력칸·상태·버튼을 알약 하나로 묶는다 */
+  .search {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 5px;
+    border-radius: 99px;
+    background: var(--color-surface);
+  }
+
+  .search > :deep(.input) {
+    min-height: 44px;
+    border: 0;
+    background-color: transparent;
+  }
+
+  .search > :deep(input) {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 14px 4px;
+    border-radius: 99px;
+  }
+
+  .search > select.input {
+    flex: none;
+    width: auto;
+    max-width: 38%;
+    border-left: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+
+  .search > :deep(.button) {
+    min-height: 44px;
+    border-radius: 99px;
+  }
+
+  /* 한 줄로 두고 옆으로 민다. 화면 끝까지 닿아야 더 있다는 것이 보인다 */
+  .categories {
+    flex-flow: row nowrap;
+    gap: 8px;
+    margin-inline: -16px;
+    padding: 2px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .categories :deep(button) {
+    flex: none;
+    padding: 6px 16px;
+    border: 0;
+  }
+
+  .categories :deep(button.selected) {
+    color: var(--color-on-ink);
+  }
+
+  .items {
+    display: block;
+    padding: 4px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  li {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+  }
+
+  li + li {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .picture {
+    flex: none;
+    align-self: flex-start;
+    width: 104px;
+    aspect-ratio: 1;
+    border-radius: 12px;
+  }
+
+  .picture :deep(svg) {
+    max-width: 60%;
+    height: auto;
+  }
+
+  .code-label {
+    display: none;
+  }
+
+  .code {
+    display: inline;
+  }
+
+  .body {
+    align-content: start;
+    padding-top: 4px;
+  }
+
+  h2 {
+    font-size: 16px;
+    font-weight: 400;
+  }
+
+  .category {
+    font-size: 13px;
+  }
+
+  .state {
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .unavailable .state {
+    font-weight: 600;
+  }
 }
 </style>

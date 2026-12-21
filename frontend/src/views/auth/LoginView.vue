@@ -76,8 +76,11 @@ async function submit() {
         <BaseButton type="submit" variant="primary" block :loading="submitting">
           {{ $t('login.submit') }}
         </BaseButton>
-        <BaseButton :to="{ name: 'signup' }" block>{{ $t('login.toSignup') }}</BaseButton>
         <GoogleButton :label="$t('auth.continueWithGoogle')" :redirect="route.query.redirect" />
+        <p class="switch">
+          {{ $t('login.noAccount') }}
+          <RouterLink class="text-link" :to="{ name: 'signup' }">{{ $t('login.toSignup') }}</RouterLink>
+        </p>
       </div>
     </form>
   </AuthLayout>
@@ -89,12 +92,22 @@ form {
 }
 
 .forgot {
-  color: var(--color-primary);
+  align-self: flex-end;
+  margin-top: -10px;
+  color: var(--color-muted);
   font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .buttons {
   display: grid;
-  gap: 14px;
+  gap: 12px;
+}
+
+.switch {
+  margin-top: 6px;
+  color: var(--color-muted);
+  text-align: center;
 }
 </style>
