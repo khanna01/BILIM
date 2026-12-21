@@ -75,6 +75,7 @@ export default {
     rental: {
       RENTED: 'On loan',
       RETURN_PENDING: 'Return requested',
+      DUE_SOON: 'Due soon',
       OVERDUE: 'Overdue',
       RETURNED: 'Returned',
       RETURNED_LATE: 'Returned late',
@@ -526,6 +527,18 @@ export default {
     done: 'The return of {name} is complete.',
   },
 
+  attention: {
+    tab: 'Scheduled report',
+    title: 'Overdue and upcoming returns',
+    viewAll: 'View full scheduled report',
+    overdue: 'Overdue at report time',
+    asOf: 'As of {time} (KST) · Due soon covers the next {hours} h from report time.',
+    notice: 'Rentals returned since the report may still appear. Check rental details for the current status.',
+    notRun: 'No report has been generated yet.',
+    type: 'Report category',
+    empty: 'No rentals match this filter.',
+    changed: 'The report changed while loading. Please try again.',
+  },
   adminOverdue: {
     description: 'Loans that have not been returned by their due date.',
     pendingOverdue: 'Overdue with pending request',

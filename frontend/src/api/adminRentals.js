@@ -73,3 +73,20 @@ export async function fetchOverdueMembers({ page = 1, size = 20 }) {
   const { data } = await http.get('/admin/overdue-members', { params: { page, size } })
   return toPage(data)
 }
+
+export async function fetchAttentionSummary() {
+  const { data } = await http.get('/admin/rental-attention/summary')
+  return data
+}
+
+export async function fetchAttentionPage({ type, page, size = 20 }) {
+  // 조회 도중 새 회차가 완료되면 두 응답을 한 번만 다시 맞춘다.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const [summary, { data }] = await Promise.all([
+      fetchAttentionSummary(),
+      http.get('/admin/rental-attention', { params: { type: type || undefined, page, size } }),
+    ])
+    if (summary.snapshotAt === data.snapshotAt) return { summary, ...data }
+  }
+  throw Object.assign(new Error(t('attention.changed')), { isApiError: true })
+}

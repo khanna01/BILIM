@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { fetchDashboard, fetchOverdueRentals, fetchReturnRequests } from '@/api/adminRentals'
+import { fetchAttentionSummary, fetchDashboard, fetchOverdueRentals, fetchReturnRequests } from '@/api/adminRentals'
+import RentalAttentionSummary from '@/components/admin/RentalAttentionSummary.vue'
 import RentalTable from '@/components/admin/RentalTable.vue'
 import ResultNotice from '@/components/admin/ResultNotice.vue'
 import ReturnRequestTable from '@/components/admin/ReturnRequestTable.vue'
@@ -17,6 +18,7 @@ import { useAdminCountsStore } from '@/stores/adminCounts'
 
 const PREVIEW_SIZE = 5
 const counts = useAdminCountsStore()
+const attention = useAsync(fetchAttentionSummary)
 const summary = useAsync(fetchDashboard)
 const requests = useAsync(() => fetchReturnRequests({ size: PREVIEW_SIZE }))
 const overdue = useAsync(() => fetchOverdueRentals({ size: PREVIEW_SIZE }))
@@ -29,6 +31,7 @@ function load() {
   overdue.run()
 }
 load()
+attention.run()
 
 function onChanged(text) {
   message.value = text
@@ -93,6 +96,25 @@ const itemSummary = computed(() =>
         <NoticeBox>{{ itemSummary }}</NoticeBox>
       </template>
     </AsyncState>
+
+    <section class="stack" aria-labelledby="attention-title">
+      <div class="section-head">
+        <h2 id="attention-title">{{ $t('attention.title') }}</h2>
+        <BaseButton
+          :to="{ name: 'admin-overdue', query: { tab: 'attention' } }"
+          :aria-label="$t('attention.viewAll')"
+        >
+          {{ $t('dashboard.viewAll') }}
+        </BaseButton>
+      </div>
+      <AsyncState
+        :loading="attention.loading.value"
+        :error="attention.error.value"
+        @retry="attention.run"
+      >
+        <RentalAttentionSummary v-if="attention.data.value" :summary="attention.data.value" linked />
+      </AsyncState>
+    </section>
 
     <section class="stack" aria-labelledby="pending-title">
       <div class="section-head">

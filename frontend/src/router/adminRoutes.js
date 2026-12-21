@@ -73,7 +73,8 @@ export default {
       name: 'admin-overdue',
       component: () => import('@/views/admin/OverdueView.vue'),
       props: ({ query }) => ({
-        tab: oneOf(query.tab, ['rentals', 'members'], 'rentals'),
+        tab: oneOf(query.tab, ['rentals', 'members', 'attention'], 'rentals'),
+        type: oneOf(query.type, ['OVERDUE', 'DUE_SOON']),
         page: toPageNumber(query.page),
       }),
       meta: { title: 'page.adminOverdue' },
