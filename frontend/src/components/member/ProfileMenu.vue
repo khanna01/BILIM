@@ -92,7 +92,7 @@ async function logout() {
   min-width: 160px;
   max-width: calc(100vw - 48px);
   padding: 6px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-raised-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface-raised);
   box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
@@ -104,6 +104,7 @@ async function logout() {
   border-radius: var(--radius);
   background: none;
   font-size: 14px;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
 }
