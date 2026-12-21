@@ -1,33 +1,35 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
-import StatusBadge from '@/components/common/StatusBadge.vue'
+import { ref, watch } from 'vue'
 import ItemIllustration from './ItemIllustration.vue'
 
-// 물품 사진 자리. 사진이 없거나 열리지 않으면 분류별 기본 그림을 보여 준다.
+// 물품 사진 한 장. 사진이 없거나 열리지 않으면 분류별 기본 그림을 보여 준다.
 const props = defineProps({
   item: { type: Object, required: true },
-  large: Boolean, // 상세 화면용 큰 크기
+  url: { type: String, default: null },
+  alt: { type: String, default: null }, // 비우면 '○○ 사진'
 })
 
-// 첫 번째 사진이 대표 사진이다. 사진 API(#20)가 들어오기 전에는 images가 없다.
-const photoUrl = computed(() => props.item.images?.[0]?.url)
 const broken = ref(false)
-watch(photoUrl, () => {
-  broken.value = false
-})
+watch(
+  () => props.url,
+  () => {
+    broken.value = false
+  },
+)
 </script>
 
 <template>
-  <div class="picture" :class="{ large }">
+  <div class="picture">
     <img
-      v-if="photoUrl && !broken"
-      :src="photoUrl"
-      :alt="$t('item.photoAlt', { name: item.name })"
+      v-if="url && !broken"
+      :src="url"
+      :alt="alt ?? $t('item.photoAlt', { name: item.name })"
       loading="lazy"
       @error="broken = true"
     />
     <ItemIllustration v-else :category="item.categoryName" />
-    <StatusBadge kind="item" :value="item.status" />
+    <!-- 사진 위에 겹쳐 놓을 것 -->
+    <slot />
   </div>
 </template>
 
@@ -36,14 +38,8 @@ watch(photoUrl, () => {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 156px;
   overflow: hidden;
   background: var(--color-picture);
-}
-
-.large {
-  min-height: 280px;
-  border-radius: var(--radius-lg);
 }
 
 img {
@@ -52,17 +48,5 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-}
-
-@media (max-width: 720px) {
-  .large {
-    min-height: 200px;
-  }
 }
 </style>

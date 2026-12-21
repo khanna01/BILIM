@@ -120,10 +120,11 @@ export default {
   },
 
   login: {
-    title: '다시 만나 반가워요',
+    title: '로그인',
     description: '회원 또는 관리자 계정으로 로그인하세요.',
     submit: '로그인',
-    toSignup: '계정이 없나요? 회원가입',
+    noAccount: '계정이 없나요?',
+    toSignup: '회원가입',
     forgotPassword: '비밀번호를 잊으셨나요?',
     expired: '로그인이 만료되었습니다. 다시 로그인해 주세요.',
     joined: '가입이 완료되었습니다. 로그인해 주세요.',
@@ -138,7 +139,8 @@ export default {
     title: '빌림 시작하기',
     description: '회원 계정을 만들어 물품을 이용하세요.',
     submit: '회원가입',
-    toLogin: '이미 가입했나요? 로그인',
+    hasAccount: '이미 가입했나요?',
+    toLogin: '로그인',
   },
   forgotPassword: {
     title: '비밀번호 찾기',
@@ -191,6 +193,9 @@ export default {
     descriptionUnchecked:
       '[확인]이 붙은 값이 맞는지 보고, 틀리면 고친 뒤 표시를 지워 주세요.',
     photoAlt: '{name} 사진',
+    photoAltOf: '{name} 사진 {total}장 중 {n}번째',
+    previousPhoto: '이전 사진',
+    nextPhoto: '다음 사진',
     emptyPage: '이 쪽에는 물품이 없습니다.',
     emptyFiltered: '조건에 맞는 물품이 없습니다.',
     emptyAll: '등록된 물품이 없습니다.',
@@ -200,15 +205,14 @@ export default {
     title: '필요한 물품을 찾아보세요',
     description: '우리 공간의 물품을 함께 사용하고, 정해진 시간에 돌려주세요.',
     status: '대여 상태',
+    allStatuses: '모든 상태',
     clearFilter: '조건 지우기',
     detail: '상세 보기',
     detailOf: '{name} 상세 보기',
   },
 
   itemDetail: {
-    description: '대여 전 물품 상태와 안내를 확인해 주세요.',
     maxDays: '최대 대여 기간',
-    guide: '물품 안내',
     noGuide: '등록된 안내가 없습니다.',
     notice: '반납 신청 후 관리자가 실물을 확인하면 반납이 완료됩니다. 대여 개수 제한은 없습니다.',
     queueNotice: '반납 신청 후 관리자가 실물을 확인하면 반납이 완료됩니다. 시각 오픈 물품은 한 사람이 하나만 빌릴 수 있습니다.',

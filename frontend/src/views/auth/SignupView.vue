@@ -110,7 +110,10 @@ async function submit() {
         <BaseButton type="submit" variant="primary" block :loading="submitting">
           {{ $t('signup.submit') }}
         </BaseButton>
-        <BaseButton :to="{ name: 'login' }" block>{{ $t('signup.toLogin') }}</BaseButton>
+        <p class="switch">
+          {{ $t('signup.hasAccount') }}
+          <RouterLink class="text-link" :to="{ name: 'login' }">{{ $t('signup.toLogin') }}</RouterLink>
+        </p>
       </div>
     </form>
   </AuthLayout>
@@ -123,6 +126,12 @@ form {
 
 .buttons {
   display: grid;
-  gap: 14px;
+  gap: 12px;
+}
+
+.switch {
+  margin-top: 6px;
+  color: var(--color-muted);
+  text-align: center;
 }
 </style>

@@ -115,10 +115,11 @@ export default {
   },
 
   login: {
-    title: '欢迎回来',
+    title: '登录',
     description: '请使用用户账号或管理员账号登录。',
     submit: '登录',
-    toSignup: '还没有账号？注册',
+    noAccount: '还没有账号？',
+    toSignup: '注册',
     forgotPassword: '忘记密码？',
     expired: '登录已过期，请重新登录。',
     joined: '注册成功，请登录。',
@@ -133,7 +134,8 @@ export default {
     title: '开始使用 BILIM',
     description: '注册账号即可借用物品。',
     submit: '注册',
-    toLogin: '已有账号？登录',
+    hasAccount: '已有账号？',
+    toLogin: '登录',
   },
   forgotPassword: {
     title: '找回密码',
@@ -183,6 +185,9 @@ export default {
     descriptionUnchecked:
       '请核对带有[확인]（待确认）的内容，如有误请修改，然后删除标记。',
     photoAlt: '{name}的照片',
+    photoAltOf: '{name}的照片，共{total}张，第{n}张',
+    previousPhoto: '上一张照片',
+    nextPhoto: '下一张照片',
     emptyPage: '本页没有物品。',
     emptyFiltered: '没有符合条件的物品。',
     emptyAll: '还没有登记物品。',
@@ -192,15 +197,14 @@ export default {
     title: '查找您需要的物品',
     description: '共同使用我们空间的物品，并请按时归还。',
     status: '借用状态',
+    allStatuses: '全部状态',
     clearFilter: '清除条件',
     detail: '查看详情',
     detailOf: '查看{name}的详情',
   },
 
   itemDetail: {
-    description: '借用前请确认物品状态和说明。',
     maxDays: '最长借用时长',
-    guide: '物品说明',
     noGuide: '暂无说明。',
     notice: '提交归还申请后，管理员确认实物即完成归还。借用数量没有限制。',
     queueNotice: '提交归还申请后，管理员确认实物即完成归还。限时开放的物品每人只能借一件。',
