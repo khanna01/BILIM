@@ -10,7 +10,12 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 // 비밀번호 찾기: 재설정 링크를 메일로 보내고, 링크의 토큰으로 새 비밀번호를 정한다.
 @Slf4j
@@ -21,10 +26,13 @@ public class PasswordResetService {
     private final MailSender mailSender;
     private final TaskExecutor taskExecutor;
     private final String webBaseUrl;
+    private final String resetMailTemplate;
 
     public PasswordResetService(PasswordResetTokenService tokenService, MailSender mailSender,
                                 @Qualifier("applicationTaskExecutor") TaskExecutor taskExecutor,
-                                @Value("${bilim.web.base-url}") String webBaseUrl) {
+                                @Value("${bilim.web.base-url}") String webBaseUrl) throws IOException {
+        this.resetMailTemplate = new ClassPathResource("mail/password-reset.html")
+                .getContentAsString(StandardCharsets.UTF_8);
         this.tokenService = tokenService;
         this.mailSender = mailSender;
         this.taskExecutor = taskExecutor;
@@ -70,12 +78,9 @@ public class PasswordResetService {
     private Mail resetMail(String email, String token) {
         String link = webBaseUrl + "/reset-password#token=" + token;
         long minutes = PasswordResetTokenService.VALID_TIME.toMinutes();
-        String html = """
-                <p>빌림 비밀번호를 다시 정하려면 아래 링크를 눌러 주세요.</p>
-                <p><a href="%s">새 비밀번호 정하기</a></p>
-                <p>링크는 %d분 동안 한 번만 쓸 수 있습니다.<br>
-                요청하지 않았다면 이 메일을 무시해 주세요. 비밀번호는 바뀌지 않습니다.</p>
-                """.formatted(link, minutes);
+        String html = resetMailTemplate
+                .replace("{{minutes}}", Long.toString(minutes))
+                .replace("{{resetLink}}", HtmlUtils.htmlEscape(link, StandardCharsets.UTF_8.name()));
         String text = """
                 빌림 비밀번호를 다시 정하려면 아래 주소를 열어 주세요.
                 %s

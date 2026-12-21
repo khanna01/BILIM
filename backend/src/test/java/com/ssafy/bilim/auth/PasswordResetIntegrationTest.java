@@ -230,6 +230,11 @@ class PasswordResetIntegrationTest {
 
         Mail sent = mail.sent.getFirst();
         assertEquals(member.getEmail(), sent.to());
+        assertEquals("[빌림] 비밀번호 재설정 안내", sent.subject());
+        assertTrue(sent.html().contains("href=\"" + LINK + token + "\""));
+        assertTrue(sent.html().contains("새 비밀번호 정하기"));
+        assertFalse(sent.html().contains("{{"));
+        assertFalse(sent.html().contains("DEMO_ONLY"));
         for (String body : new String[]{sent.text(), sent.html()}) {
             assertTrue(body.contains(LINK + token));
             assertTrue(body.contains("30분"));
