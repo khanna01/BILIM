@@ -88,7 +88,7 @@ PATCH /api/v1/admin/members/{memberId}/status
 | HTTP | 코드 | 원인 |
 |---|---|---|
 | 400 | `INVALID_INPUT` | 페이지 범위, 숫자·상태 값 오류, 사유 누락·길이 초과 |
-| 401 | [인증 오류](AUTH.md#5-오류-처리) | 토큰 누락·만료 |
+| 401 | [인증 오류](AUTH.md#6-오류-처리) | 토큰 누락·만료 |
 | 403 | `FORBIDDEN` | 관리자가 아닌 회원 |
 | 404 | `MEMBER_NOT_FOUND` | 없는 회원 |
 | 409 | `MEMBER_STATUS_NOT_CHANGEABLE` | 이용 상태를 바꿀 수 없는 회원 |

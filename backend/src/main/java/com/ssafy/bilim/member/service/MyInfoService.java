@@ -1,5 +1,6 @@
 package com.ssafy.bilim.member.service;
 
+import com.ssafy.bilim.auth.mapper.PasswordResetTokenMapper;
 import com.ssafy.bilim.auth.service.LoginSessionService;
 import com.ssafy.bilim.global.exception.BusinessException;
 import com.ssafy.bilim.global.exception.ErrorCode;
@@ -29,6 +30,7 @@ public class MyInfoService {
     private final RentalMapper rentalMapper;
     private final PasswordEncoder passwordEncoder;
     private final LoginSessionService loginSessionService;
+    private final PasswordResetTokenMapper passwordResetTokenMapper;
 
     public MyInfoResponse getMyInfo(Long memberId) {
         Member member = memberMapper.findProfileById(memberId);
@@ -60,6 +62,8 @@ public class MyInfoService {
         }
 
         requireOne(memberMapper.updatePasswordHash(memberId, newPasswordHash));
+        // 전에 받아 둔 재설정 링크로 비밀번호가 다시 바뀌지 않게 한다.
+        passwordResetTokenMapper.invalidateAll(memberId);
         loginSessionService.revokeAllSessions(memberId);
     }
 

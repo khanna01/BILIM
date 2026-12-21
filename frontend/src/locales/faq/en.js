@@ -194,7 +194,7 @@ export default {
       },
       password: {
         q: 'Where do I change my password?',
-        a: 'In “My account”, after entering your current password. This logs you out on all devices, so please log in again with the new password.',
+        a: 'In “My account”, after entering your current password. This logs you out on all devices, so please log in again with the new password. If you forgot your current password, log out and select “Forgot your password?” on the login screen.',
       },
       passwordRule: {
         q: 'What are the password rules?',

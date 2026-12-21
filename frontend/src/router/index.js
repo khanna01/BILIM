@@ -23,6 +23,18 @@ const router = createRouter({
       component: () => import('@/views/auth/SignupView.vue'),
       meta: { title: 'page.signup', guestOnly: true },
     },
+    {
+      path: '/forgot-password',
+      name: 'forgot-password',
+      component: () => import('@/views/auth/ForgotPasswordView.vue'),
+      meta: { title: 'page.forgotPassword' }, // 로그인한 브라우저에서 만료된 링크를 연 사람도 다시 요청할 수 있다
+    },
+    {
+      path: '/reset-password',
+      name: 'reset-password',
+      component: () => import('@/views/auth/ResetPasswordView.vue'),
+      meta: { title: 'page.resetPassword' },
+    },
     memberRoutes,
     adminRoutes,
     {

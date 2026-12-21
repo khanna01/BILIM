@@ -2,9 +2,12 @@ package com.ssafy.bilim.auth.controller;
 
 import com.ssafy.bilim.auth.dto.LoginRequest;
 import com.ssafy.bilim.auth.dto.LoginResponse;
+import com.ssafy.bilim.auth.dto.PasswordResetMailRequest;
+import com.ssafy.bilim.auth.dto.ResetPasswordRequest;
 import com.ssafy.bilim.auth.dto.TokenRefreshRequest;
 import com.ssafy.bilim.auth.dto.TokenRefreshResponse;
 import com.ssafy.bilim.auth.service.AuthService;
+import com.ssafy.bilim.auth.service.PasswordResetService;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
 
     // 로그인
     @Operation(summary = "로그인")
@@ -47,5 +51,22 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@AuthenticationPrincipal AuthenticatedMember member) {
         authService.logout(member.memberId(), member.sessionId());
+    }
+
+    // 비밀번호 재설정 메일 요청
+    @Operation(summary = "비밀번호 재설정 메일 요청",
+            description = "가입된 이메일이면 재설정 링크를 보냅니다. 가입 여부와 관계없이 같은 응답을 줍니다.")
+    @PostMapping("/password-reset/request")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void requestPasswordReset(@Valid @RequestBody PasswordResetMailRequest request) {
+        passwordResetService.requestMail(request.email());
+    }
+
+    // 메일로 받은 토큰으로 새 비밀번호 저장
+    @Operation(summary = "비밀번호 재설정", description = "성공하면 모든 기기의 로그인이 풀립니다. 토큰은 한 번만 쓸 수 있습니다.")
+    @PostMapping("/password-reset/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request);
     }
 }
