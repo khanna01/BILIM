@@ -1,7 +1,7 @@
 <script setup>
 import { ref, useTemplateRef } from 'vue'
 import { toApiError } from '@/api/errors'
-import { withdraw, withdrawWithGoogle } from '@/api/members'
+import { withdraw } from '@/api/members'
 import GoogleButton from '@/components/auth/GoogleButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
@@ -32,15 +32,9 @@ async function submit() {
     return
   }
 
-  await send(() => withdraw(password.value))
-}
-
-async function send(request) {
-  if (submitting.value) return
-  errorMessage.value = ''
   submitting.value = true
   try {
-    await request()
+    await withdraw(password.value)
     emit('withdrawn')
   } catch (error) {
     const { code, message } = toApiError(error)
@@ -79,7 +73,7 @@ async function send(request) {
       </NoticeBox>
       <template v-if="!hasPassword">
         <p>{{ $t('withdraw.confirmWithGoogle') }}</p>
-        <GoogleButton @credential="(credential) => send(() => withdrawWithGoogle(credential))">
+        <GoogleButton action="withdraw" :label="$t('withdraw.googleButton')">
           <NoticeBox tone="danger">{{ $t('error.GOOGLE_UNAVAILABLE') }}</NoticeBox>
         </GoogleButton>
       </template>

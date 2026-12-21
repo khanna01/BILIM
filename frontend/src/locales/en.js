@@ -33,6 +33,7 @@ export default {
 
   page: {
     login: 'Log in',
+    googleLogin: 'Google login',
     signup: 'Sign up',
     forgotPassword: 'Forgot password',
     resetPassword: 'Set a new password',
@@ -106,6 +107,7 @@ export default {
     passwordLength: 'Password must be 8 to 20 characters long.',
     passwordCharacters: 'Password can only contain English letters, numbers and symbols.',
     passwordDifferent: 'Passwords do not match.',
+    continueWithGoogle: 'Continue with Google',
     name: 'Name',
     namePlaceholder: 'Enter your name',
     nameRequired: 'Enter your name.',
@@ -123,6 +125,9 @@ export default {
     withdrawn: 'Your account has been closed. Thank you for using BILIM.',
   },
 
+  googleLogin: {
+    back: 'Go back',
+  },
   signup: {
     title: 'Get started with BILIM',
     description: 'Create a member account to borrow items.',
@@ -275,7 +280,8 @@ export default {
     irreversible: 'This cannot be undone, and you cannot sign up again with the same email.',
     historyKept: 'Your loan and return history will be kept.',
     rentalBlocks: 'You cannot close your account until an admin has confirmed all your returns.',
-    confirmWithGoogle: 'Choose the Google account you signed up with. Your account is closed right away.',
+    confirmWithGoogle: 'On the Google page, choose the account you signed up with. Your BILIM account is closed right away.',
+    googleButton: 'Confirm with Google and close account',
     submit: 'Close account',
     adminForbidden: 'Admin accounts cannot be closed.',
     noResponse:

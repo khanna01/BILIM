@@ -33,6 +33,7 @@ export default {
 
   page: {
     login: 'ログイン',
+    googleLogin: 'Googleログイン',
     signup: '会員登録',
     forgotPassword: 'パスワードの再設定',
     resetPassword: '新しいパスワードの設定',
@@ -106,6 +107,7 @@ export default {
     passwordLength: 'パスワードは8文字以上20文字以下で入力してください。',
     passwordCharacters: 'パスワードに使えるのは半角の英字・数字・記号のみです。',
     passwordDifferent: 'パスワードが一致しません。',
+    continueWithGoogle: 'Googleで続ける',
     name: '名前',
     namePlaceholder: '名前を入力',
     nameRequired: '名前を入力してください。',
@@ -123,6 +125,9 @@ export default {
     withdrawn: '退会が完了しました。ご利用ありがとうございました。',
   },
 
+  googleLogin: {
+    back: '戻る',
+  },
   signup: {
     title: 'BILIMをはじめる',
     description: '会員アカウントを作成して備品を利用しましょう。',
@@ -265,7 +270,8 @@ export default {
     irreversible: '退会すると元に戻せず、同じメールアドレスで再登録することはできません。',
     historyKept: '貸出・返却の記録は削除されずに残ります。',
     rentalBlocks: '管理者が返却を確認していない貸出がある場合は退会できません。',
-    confirmWithGoogle: '登録に使ったGoogleアカウントを選ぶと、すぐに退会となります。',
+    confirmWithGoogle: 'Googleの画面で登録に使ったアカウントを選ぶと、すぐに退会となります。',
+    googleButton: 'Googleで確認して退会する',
     submit: '退会する',
     adminForbidden: '管理者アカウントは退会できません。',
     noResponse:

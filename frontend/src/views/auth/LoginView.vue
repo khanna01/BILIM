@@ -19,16 +19,11 @@ const form = reactive({ email: '', password: '' })
 const errorMessage = ref('')
 const submitting = ref(false)
 
-function submit() {
-  return signIn(() => auth.login({ email: form.email.trim().toLowerCase(), password: form.password }))
-}
-
-async function signIn(login) {
-  if (submitting.value) return
+async function submit() {
   errorMessage.value = ''
   submitting.value = true
   try {
-    await login()
+    await auth.login({ email: form.email.trim().toLowerCase(), password: form.password })
     router.replace(safeRedirect(route.query.redirect) ?? homeOf(auth))
   } catch (error) {
     errorMessage.value = toApiError(error).message
@@ -82,7 +77,7 @@ async function signIn(login) {
           {{ $t('login.submit') }}
         </BaseButton>
         <BaseButton :to="{ name: 'signup' }" block>{{ $t('login.toSignup') }}</BaseButton>
-        <GoogleButton @credential="(credential) => signIn(() => auth.loginWithGoogle(credential))" />
+        <GoogleButton :label="$t('auth.continueWithGoogle')" :redirect="route.query.redirect" />
       </div>
     </form>
   </AuthLayout>

@@ -124,7 +124,9 @@ Content-Type: application/json
 
 ## 6. 구글 로그인
 
-로그인 화면의 구글 버튼은 구글의 스크립트(Google Identity Services)가 그립니다. 계정을 고르면 구글이 화면에 ID 토큰을 주고, 화면이 그 값을 서버에 보냅니다.
+버튼을 누르면 구글 로그인 페이지로 이동했다가 `/login/google` 화면으로 돌아옵니다. 구글이 서명한 ID 토큰을 주소의 `#` 뒤에 붙여 주고(OpenID Connect, `response_type=id_token`), 화면이 그 값을 서버에 보냅니다. `#` 뒤는 서버로 전송되지 않아 접속 기록에 남지 않고, 화면은 읽자마자 주소에서 지웁니다.
+
+화면(`frontend/src/utils/googleLogin.js`)은 떠나기 전에 무작위 값 `state`와 `nonce`를 이 탭에 저장하고, 돌아온 답의 값과 같은지 확인합니다. 남이 만든 주소를 눌러 남의 계정으로 로그인되는 것을 막습니다.
 
 ```http
 GET /api/v1/auth/google
@@ -155,7 +157,7 @@ Content-Type: application/json
 | 비밀번호 찾기 | 메일의 링크로 비밀번호를 만들 수 있습니다. 그 뒤에는 두 방법으로 모두 로그인합니다. |
 | 탈퇴 | 비밀번호 대신 가입할 때 쓴 구글 계정으로 확인합니다([MEMBER.md](MEMBER.md#회원-탈퇴)). |
 
-앱 ID는 [Google Cloud 콘솔](https://console.cloud.google.com/auth/clients)에서 만듭니다. Application type은 Web application이고, Authorized JavaScript origins에 `http://localhost`, `http://localhost:5173`, 배포 주소를 넣습니다. 서버의 `GOOGLE_CLIENT_ID`에 Client ID만 넣습니다. 비밀값이 아니며 Client secret은 쓰지 않습니다. 카카오톡 같은 앱 안의 브라우저에서는 구글이 로그인을 막으므로 Chrome이나 Safari로 엽니다.
+앱 ID는 [Google Cloud 콘솔](https://console.cloud.google.com/auth/clients)에서 만듭니다. Application type은 Web application이고, Authorized redirect URIs에 `http://localhost:5173/login/google`과 `https://<배포 주소>/login/google`을 넣습니다. 글자까지 같아야 하고, 다르면 구글이 `redirect_uri_mismatch` 오류를 보여 줍니다. 서버의 `GOOGLE_CLIENT_ID`에 Client ID만 넣습니다. 비밀값이 아니며 Client secret은 쓰지 않습니다. 카카오톡 같은 앱 안의 브라우저에서는 구글이 로그인을 막으므로 Chrome이나 Safari로 엽니다.
 
 ## 7. 오류 처리
 

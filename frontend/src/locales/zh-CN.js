@@ -33,6 +33,7 @@ export default {
 
   page: {
     login: '登录',
+    googleLogin: 'Google 登录',
     signup: '注册',
     forgotPassword: '找回密码',
     resetPassword: '设置新密码',
@@ -106,6 +107,7 @@ export default {
     passwordLength: '密码长度须为8至20个字符。',
     passwordCharacters: '密码只能包含英文字母、数字和符号。',
     passwordDifferent: '两次输入的密码不一致。',
+    continueWithGoogle: '使用 Google 账号继续',
     name: '姓名',
     namePlaceholder: '请输入姓名',
     nameRequired: '请输入姓名。',
@@ -123,6 +125,9 @@ export default {
     withdrawn: '账号已注销，感谢您的使用。',
   },
 
+  googleLogin: {
+    back: '返回',
+  },
   signup: {
     title: '开始使用 BILIM',
     description: '注册账号即可借用物品。',
@@ -260,7 +265,8 @@ export default {
     irreversible: '注销后无法恢复，也不能再用同一邮箱注册。',
     historyKept: '借用和归还记录不会被删除。',
     rentalBlocks: '如有管理员尚未确认归还的借用，则无法注销。',
-    confirmWithGoogle: '选择注册时使用的 Google 账号后，账号将立即注销。',
+    confirmWithGoogle: '在 Google 页面选择注册时使用的账号后，账号将立即注销。',
+    googleButton: '通过 Google 确认并注销',
     submit: '确认注销',
     adminForbidden: '管理员账号无法注销。',
     noResponse: '服务器没有响应。账号可能已经注销，请稍后确认是否仍能登录。',

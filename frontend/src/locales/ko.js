@@ -37,6 +37,7 @@ export default {
   // 브라우저 탭 제목
   page: {
     login: '로그인',
+    googleLogin: '구글 로그인',
     signup: '회원가입',
     forgotPassword: '비밀번호 찾기',
     resetPassword: '새 비밀번호 정하기',
@@ -111,6 +112,7 @@ export default {
     passwordLength: '비밀번호는 8자 이상 20자 이하로 입력해주세요.',
     passwordCharacters: '비밀번호에는 영문, 숫자, 특수문자만 사용할 수 있습니다.',
     passwordDifferent: '비밀번호가 서로 다릅니다.',
+    continueWithGoogle: 'Google 계정으로 계속하기',
     name: '이름',
     namePlaceholder: '이름을 입력하세요',
     nameRequired: '이름을 입력해주세요.',
@@ -128,6 +130,9 @@ export default {
     withdrawn: '탈퇴가 완료되었습니다. 그동안 이용해 주셔서 감사합니다.',
   },
 
+  googleLogin: {
+    back: '돌아가기',
+  },
   signup: {
     title: '빌림 시작하기',
     description: '회원 계정을 만들어 물품을 이용하세요.',
@@ -270,7 +275,8 @@ export default {
     irreversible: '탈퇴하면 되돌릴 수 없고, 같은 이메일로 다시 가입할 수 없습니다.',
     historyKept: '대여·반납 기록은 지워지지 않고 남습니다.',
     rentalBlocks: '관리자가 반납을 확인하지 않은 대여가 있으면 탈퇴할 수 없습니다.',
-    confirmWithGoogle: '가입할 때 쓴 구글 계정을 고르면 바로 탈퇴됩니다.',
+    confirmWithGoogle: '구글에서 가입할 때 쓴 계정을 고르면 바로 탈퇴됩니다.',
+    googleButton: 'Google 계정으로 확인하고 탈퇴',
     submit: '탈퇴하기',
     adminForbidden: '관리자 계정은 탈퇴할 수 없습니다.',
     noResponse:
