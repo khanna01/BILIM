@@ -26,6 +26,9 @@ public interface ReturnRequestMapper {
     LocalDateTime lockPending(@Param("requestId") Long requestId,
             @Param("rentalId") Long rentalId);
 
+    int cancel(@Param("requestId") Long requestId, @Param("rentalId") Long rentalId,
+               @Param("memberId") Long memberId, @Param("now") LocalDateTime now);
+
     int complete(@Param("requestId") Long requestId,
             @Param("rentalId") Long rentalId,
             @Param("adminId") Long adminId,

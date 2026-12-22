@@ -28,6 +28,10 @@
         WHERE id = #{requestId} AND rental_id = #{rentalId} AND status = 'PENDING'
         FOR UPDATE
     </select>
+    <update id="cancel">
+        UPDATE return_requests SET status = 'CANCELLED', resolved_by = #{memberId}, resolved_at = #{now}
+        WHERE id = #{requestId} AND rental_id = #{rentalId} AND status = 'PENDING'
+    </update>
     <update id="complete">
         UPDATE return_requests SET status = 'COMPLETED', resolved_by = #{adminId}, resolved_at = #{now}
         WHERE id = #{requestId} AND rental_id = #{rentalId} AND status = 'PENDING'

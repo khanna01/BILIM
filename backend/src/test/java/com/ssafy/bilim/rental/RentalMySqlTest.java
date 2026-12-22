@@ -183,6 +183,39 @@ class RentalMySqlTest {
     }
 
     @Test
+    void cancellationPreservesRentalAndProtectsNewRequest() {
+        long rental = rent(16);
+        var due = queries.memberDetail(16L, rental).dueAt();
+        var request = returns.apply(16L, rental, null).returnRequestId();
+        assertEquals(request, queries.memberRentals(16L, com.ssafy.bilim.admin.dto.RentalProgress.UNRETURNED,
+                new com.ssafy.bilim.global.dto.PageQuery(1, 10)).items().getFirst().pendingReturnRequestId());
+        fails(ErrorCode.FORBIDDEN, () -> returns.cancel(116L, rental, request));
+        returns.cancel(16L, rental, request);
+        var detail = queries.memberDetail(16L, rental);
+        assertFalse(detail.returnPending());
+        assertFalse(detail.overdue());
+        assertEquals(due, detail.dueAt());
+        assertEquals("CANCELLED", detail.returnHistory().getFirst().status().name());
+        fails(ErrorCode.RETURN_CONFLICT, () -> returns.complete(116L, request, NORMAL));
+        var next = returns.apply(16L, rental, null).returnRequestId();
+        fails(ErrorCode.RETURN_CONFLICT, () -> returns.cancel(16L, rental, request));
+        returns.complete(116L, next, NORMAL);
+        fails(ErrorCode.RETURN_CONFLICT, () -> returns.cancel(16L, rental, next));
+    }
+
+    @Test
+    void cancellingAfterDeadlineRestoresOverdue() {
+        long rental = rent(17);
+        var request = returns.apply(17L, rental, null).returnRequestId();
+        db.update("UPDATE rentals SET rented_at=rented_at-INTERVAL 4 DAY, due_at=due_at-INTERVAL 4 DAY WHERE id=?", rental);
+        db.update("UPDATE return_requests SET requested_at=requested_at-INTERVAL 2 DAY WHERE id=?", request);
+        assertEquals(0, queries.memberSummary(17L).overdueCount());
+        returns.cancel(17L, rental, request);
+        assertEquals(1, queries.memberSummary(17L).overdueCount());
+        assertTrue(queries.memberDetail(17L, rental).overdue());
+    }
+
+    @Test
     void enforcesOwnershipRoleAndItemState() {
         long rental = rent(12);
         fails(ErrorCode.FORBIDDEN, () -> returns.apply(112L, rental, null));

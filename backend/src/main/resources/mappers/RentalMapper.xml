@@ -33,7 +33,7 @@
                (r.returned_at IS NOT NULL AND r.return_effective_at &gt; r.due_at) AS returned_late,
                CASE WHEN r.returned_at IS NULL THEN
                    GREATEST(0, TIMESTAMPDIFF(SECOND, r.due_at, COALESCE(p.requested_at, #{now})))
-                   ELSE 0 END AS overdue_seconds
+                   ELSE 0 END AS overdue_seconds, p.id AS pending_return_request_id
         FROM rentals r
         LEFT JOIN return_requests p ON p.rental_id = r.id AND p.status = 'PENDING'
         <include refid="myRentalFilter"/>
