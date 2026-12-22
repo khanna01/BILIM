@@ -98,7 +98,6 @@ const emptyText = computed(() =>
         <template #cell-status="{ row }"><StatusBadge kind="item" :value="row.status" /></template>
         <template #cell-action="{ row }">
           <BaseButton
-            variant="ghost"
             size="sm"
             :to="{ name: 'admin-item-detail', params: { id: row.id } }"
             :aria-label="$t('adminItem.editOf', { name: row.name })"

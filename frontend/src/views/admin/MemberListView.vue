@@ -89,7 +89,6 @@ const emptyText = computed(() =>
         <template #cell-status="{ row }"><MemberBadges :member="row" /></template>
         <template #cell-action="{ row }">
           <BaseButton
-            variant="ghost"
             size="sm"
             :to="{ name: 'admin-member-detail', params: { id: row.id } }"
             :aria-label="$t('adminTable.memberDetailOf', { name: row.name })"

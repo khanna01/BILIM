@@ -54,8 +54,11 @@ legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
   color: var(--color-on-accent);
   font-weight: 700;
 }
-@container (max-width: 390px) {
+@container (width < 338px) {
   .days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 390px) {
+  .days:lang(en) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .estimate {
   display: flex;
