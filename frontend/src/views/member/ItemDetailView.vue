@@ -1,11 +1,13 @@
 <script setup>
 import { watch } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { findMyCurrentRental } from '@/api/rentals'
 import { fetchItem } from '@/api/items'
 import AsyncState from '@/components/common/AsyncState.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import ItemGallery from '@/components/item/ItemGallery.vue'
 import ItemStatusText from '@/components/item/ItemStatusText.vue'
+import RentalConfirmation from '@/components/rental/RentalConfirmation.vue'
 import RentalForm from '@/components/rental/RentalForm.vue'
 import RentalQueuePanel from '@/components/rental/RentalQueuePanel.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -21,13 +23,18 @@ const { data: item, loading, error, run } = useAsync(fetchItem)
 const load = () => run(props.id)
 watch(() => props.id, load, { immediate: true })
 
+const current = useAsync(findMyCurrentRental)
+watch(item, (value) => {
+  if (value?.status === 'RENTED' && !value.availableFrom) current.run(value.id)
+})
+
 // 라우터는 바로 앞 주소를 history.state.back에 적어 둔다. 목록에서 왔다면 뒤로 가서 검색 조건을 살린다.
 const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 </script>
 
 <template>
   <div class="stack detail">
-    <div class="back">
+    <div>
       <BaseButton v-if="cameFromList" @click="$router.back()">{{ $t('common.backToList') }}</BaseButton>
       <BaseButton v-else :to="{ name: 'items' }">{{ $t('common.backToList') }}</BaseButton>
     </div>
@@ -47,6 +54,19 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
           <p class="limit">{{ $t('itemDetail.maxDays') }} <b>{{ $t('unit.days', 7) }}</b></p>
           <div class="rental">
             <RentalQueuePanel v-if="item.availableFrom" :key="item.id" v-model:item="item" />
+            <AsyncState
+              v-else-if="item.status === 'RENTED'"
+              :loading="current.loading.value"
+              :error="current.error.value"
+              @retry="load"
+            >
+              <RentalConfirmation
+                v-if="current.data.value?.itemId === item.id"
+                :rental-id="current.data.value.rentalId"
+                :due-at="current.data.value.dueAt"
+              />
+              <RentalForm v-else :item="item" />
+            </AsyncState>
             <template v-else>
               <!-- 대여할 수 없는 회원에게 버튼을 누르기 전에 이유를 알린다. 최종 판단은 서버가 한다 -->
               <NoticeBox v-if="auth.user?.status === 'SUSPENDED'" tone="warning">
@@ -65,10 +85,6 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 <style scoped>
 .detail {
   container: detail / inline-size;
-}
-
-.back {
-  padding-right: 56px;
 }
 
 @media (min-width: 721px) {
@@ -169,8 +185,6 @@ h1 {
   .summary { padding: 18px; }
   h1 { font-size: 22px; }
   .rental { margin-top: 0; padding-top: 16px; }
-  .timed .summary { order: -1; }
-  .timed.placeholder .gallery { display: none; }
   .timed .description { order: 1; }
 }
 </style>

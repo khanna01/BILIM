@@ -125,15 +125,16 @@ async function uploadPhotos(itemId) {
           </div>
           <NewItemPhotos v-model="photos" :disabled="submitting || drafting">
             <BaseButton
+              variant="primary"
               :loading="drafting"
               :disabled="photos.length === 0 || submitting"
               @click="fillDraft"
             >
-              {{ $t('itemCreate.draft') }}
+              <span aria-hidden="true">✦</span> {{ $t('itemCreate.draft') }}
             </BaseButton>
           </NewItemPhotos>
           <div role="status">
-            <p v-if="drafting" class="muted">{{ $t('itemCreate.drafting') }}</p>
+            <p v-if="drafting" class="analysis">{{ $t('itemCreate.drafting') }}</p>
             <NoticeBox v-if="draftNotice" :tone="draftNotice.tone">{{ draftNotice.text }}</NoticeBox>
           </div>
         </section>
@@ -152,6 +153,14 @@ async function uploadPhotos(itemId) {
 </template>
 
 <style scoped>
+.analysis {
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+  color: var(--color-on-primary-soft);
+}
+.analysis::before { content: '✦ '; }
+
 h2 {
   font-size: 16px;
 }

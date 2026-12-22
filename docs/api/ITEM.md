@@ -11,6 +11,7 @@
 | 관리자 | `GET /api/v1/admin/items/{id}` | 전체 상태 상세 | 200 |
 | 관리자 | `POST /api/v1/admin/items` | 등록 | 201 |
 | 관리자 | `PUT /api/v1/admin/items/{id}` | 이름·분류명·설명 수정 | 200 |
+| 관리자 | `GET /api/v1/admin/items/{id}/status-history` | 물품 상태 변경 이력 | 200 |
 | 관리자 | `PATCH /api/v1/admin/items/{id}/status` | 수리·분실 상태 변경 | 200 |
 | 관리자 | `POST /api/v1/admin/items/{id}/dispose` | 폐기 | 200 |
 | 관리자 | `PUT`·`DELETE /api/v1/admin/items/{id}/available-from` | 오픈 시각 지정·해제([시각 오픈 대기열](RENTAL_QUEUE.md#오픈-시각-관리자)) | 200 |
@@ -46,7 +47,7 @@ GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE&page=1&siz
 
 | 요청 값 (모두 선택) | 설명 |
 |---|---|
-| `keyword` | 회원 목록은 이름에 포함된 글자, 관리자 목록은 이름이나 관리번호에 포함된 글자. 영문 대소문자는 구분하지 않음 |
+| `keyword` | 이름이나 관리번호에 포함된 글자. 영문 대소문자는 구분하지 않음 |
 | `categoryName` | 정확히 같은 분류명 |
 | `status` | 물품 상태. 없는 값을 보내면 400 |
 | `page`, `size` | [목록 공통 형식](ADMIN.md#목록-공통-형식-c17-제안). 기본값 1, 20 |
@@ -56,7 +57,8 @@ GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE&page=1&siz
 ```
 
 - 함께 보낸 조건을 전부 만족하는 물품만 나옵니다. `keyword`와 `categoryName`이 공백뿐이면 조건이 없는 것으로 봅니다.
-- 최근에 등록한 물품이 먼저 나옵니다.
+- 회원 목록은 대여 가능 → 대여 중 → 수리 중 순서로 정렬한 뒤 페이지를 나눕니다. 오픈 예정 물품은 저장된 상태인 대여 가능 그룹에 포함합니다.
+- 각 상태 안에서는 최신 등록순입니다. `sort=name`을 보내면 각 그룹에서 이름 오름차순, 같은 이름은 최신순으로 표시합니다. 관리자 목록은 상태 구분 없이 최신 등록순입니다.
 - `total`은 조건에 맞는 전체 건수입니다. 회원 목록의 `total`에는 분실·폐기 물품이 들어가지 않습니다.
 - 회원 목록에서 `LOST`·`DISPOSED`를 고르면 오류가 아니라 `items`가 빈 배열이고 `total`이 0입니다.
 
@@ -77,6 +79,16 @@ GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE&page=1&siz
 ## 수정
 
 `name`, `categoryName`, `description`만 바뀝니다. 조건은 등록과 같고, 보내지 않은 분류명과 설명은 `null`이 됩니다. 관리번호와 상태를 함께 보내도 무시합니다.
+
+## 물품 상태 이력
+
+`GET /api/v1/admin/items/{id}/status-history?page=1&size=10`
+
+관리자만 조회합니다. 등록, 수리 시작·완료, 대여·반납, 분실·폐기 등 저장된 상태 변경을 최신순으로 반환합니다. 시각이 같으면 이력 번호가 큰 순서입니다.
+
+- 응답은 `items`, `page`, `size`, `total`입니다. 기본 1쪽, 10건이며 최대 100건입니다.
+- 각 행은 이력 번호 `id`, 변경 전후 `fromStatus`(등록 시 null)와 `toStatus`, 처리 사유 `reason`, 처리자의 현재 이름 `actorName`, 변경 시각 `createdAt`(UTC)을 포함합니다.
+- 이력이 없으면 빈 배열이며 없는 물품은 404, 일반 회원은 403입니다.
 
 ## 수리·분실 상태 변경
 

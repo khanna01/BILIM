@@ -199,6 +199,7 @@ export default {
     nameRequired: '请输入物品名称。',
     descriptionUnchecked:
       '请核对带有[확인]（待确认）的内容，如有误请修改，然后删除标记。',
+    enlarge: '放大照片',
     photoAlt: '{name}的照片',
     photoAltOf: '{name}的照片，共{total}张，第{n}张',
     previousPhoto: '上一张照片',
@@ -209,6 +210,11 @@ export default {
   },
 
   itemList: {
+    sort: '排序',
+    latest: '最新',
+    byName: '名称',
+    size: '每页数量',
+    perPage: '每页 {n} 件',
     title: '查找您需要的物品',
     description: '共同使用我们空间的物品，并请按时归还。',
     status: '借用状态',
@@ -424,6 +430,7 @@ export default {
   },
 
   photo: {
+    drop: '将照片拖到此处或从剪贴板粘贴。',
     title: '照片',
     hint: '第一张照片为主图。修改后会立即保存。',
     empty: '还没有照片。',
@@ -447,6 +454,9 @@ export default {
   },
 
   itemStatus: {
+    history: '物品状态记录',
+    transition: '状态变更',
+    emptyHistory: '暂无状态记录。',
     title: '物品状态管理',
     description: '处理原因会保留在管理记录中。',
     rented: '该物品已借出。如果用户将其丢失，请标记为丢失。确认归还后，借用才会结束。',
@@ -493,7 +503,7 @@ export default {
 
   adminRental: {
     description: '查看当前借用和历史记录。',
-    keyword: '用户姓名、物品名称或编号',
+    keyword: '用户姓名、物品名称、物品编号或借用编号',
     subtitle: '借用编号 {id} · {name}',
     unknownMember: '用户 {id}',
     period: '借用时长',

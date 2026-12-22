@@ -207,6 +207,7 @@ export default {
     nameRequired: '물품 이름을 입력해주세요.',
     descriptionUnchecked:
       '[확인]이 붙은 값이 맞는지 보고, 틀리면 고친 뒤 표시를 지워 주세요.',
+    enlarge: '사진 크게 보기',
     photoAlt: '{name} 사진',
     photoAltOf: '{name} 사진 {total}장 중 {n}번째',
     previousPhoto: '이전 사진',
@@ -217,6 +218,11 @@ export default {
   },
 
   itemList: {
+    sort: '정렬',
+    latest: '최신순',
+    byName: '이름순',
+    size: '페이지당 개수',
+    perPage: '{n}개씩',
     title: '필요한 물품을 찾아보세요',
     description: '우리 공간의 물품을 함께 사용하고, 정해진 시간에 돌려주세요.',
     status: '대여 상태',
@@ -439,6 +445,7 @@ export default {
   },
 
   photo: {
+    drop: '사진을 여기에 끌어 놓거나 붙여넣으세요.',
     title: '사진',
     hint: '첫 번째 사진이 대표 사진입니다. 바꾸면 바로 저장됩니다.',
     empty: '등록된 사진이 없습니다.',
@@ -462,6 +469,9 @@ export default {
   },
 
   itemStatus: {
+    history: '물품 상태 이력',
+    transition: '상태 변경',
+    emptyHistory: '아직 상태 이력이 없습니다.',
     title: '물품 상태 관리',
     description: '처리 사유는 관리자 이력에 남습니다.',
     rented: '대여 중인 물품입니다. 회원이 잃어버렸다면 분실로 처리하세요. 대여는 반납을 확인해야 끝납니다.',
@@ -508,7 +518,7 @@ export default {
 
   adminRental: {
     description: '현재 대여와 과거 이용 기록을 확인하세요.',
-    keyword: '회원명, 물품명 또는 관리번호',
+    keyword: '회원명, 물품명, 관리번호 또는 대여번호',
     subtitle: '대여번호 {id} · {name}',
     unknownMember: '회원 {id}',
     period: '선택 기간',

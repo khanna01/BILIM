@@ -7,6 +7,7 @@ import StatCard from '@/components/common/StatCard.vue'
 import { useAsync } from '@/composables/useAsync'
 
 // 내 대여 건수 세 칸(S03, S05)
+defineEmits(['retry'])
 const props = defineProps({
   refresh: { type: Number, default: 0 },
   plain: Boolean,
@@ -18,7 +19,7 @@ watch(() => props.refresh, () => run(), { immediate: true })
 
 <template>
   <div :class="{ 'grid-3': data && !error }" :aria-busy="loading">
-    <AsyncState :loading="loading && !data" :error="error" @retry="run">
+    <AsyncState :loading="loading && !data" :error="error" @retry="$emit('retry')">
       <template #loading><MemberSkeleton type="stats" /></template>
       <StatCard :label="$t('rental.unreturned')" :value="data?.unreturnedCount" :plain="plain" />
       <StatCard :label="$t('rental.pendingSubset')" :value="data?.returnPendingCount" :plain="plain" />

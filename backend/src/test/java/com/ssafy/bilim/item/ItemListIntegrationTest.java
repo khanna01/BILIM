@@ -67,7 +67,7 @@ class ItemListIntegrationTest {
     }
 
     @Test
-    void onlyAdminKeywordMatchesManagementCode() throws Exception {
+    void bothRolesMatchManagementCode() throws Exception {
         int byName = item("카메라 " + tag, "N-" + UUID.randomUUID(), null, ItemStatus.AVAILABLE);
         int byCode = item("삼각대", "C-" + tag, null, ItemStatus.AVAILABLE);
 
@@ -77,9 +77,37 @@ class ItemListIntegrationTest {
                     .andExpect(jsonPath("$.total").value(2))
                     .andExpect(jsonPath("$.items[*].id", contains(byCode, byName)));
             read(MEMBER + "?keyword={k}", keyword)
-                    .andExpect(jsonPath("$.total").value(1))
-                    .andExpect(jsonPath("$.items[*].id", contains(byName)));
+                    .andExpect(jsonPath("$.total").value(2))
+                    .andExpect(jsonPath("$.items[*].id", contains(byCode, byName)));
         }
+    }
+
+    @Test
+    void sortsBeforePagingWithNewestFirstForEqualNames() throws Exception {
+        int first = item("AAA", "1-" + tag, null, ItemStatus.AVAILABLE);
+        int second = item("AAA", "2-" + tag, null, ItemStatus.AVAILABLE);
+        item("ZZZ", "3-" + tag, null, ItemStatus.AVAILABLE);
+        read(MEMBER + "?keyword={k}&sort=name&size=2", tag)
+                .andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.items[*].id", contains(second, first)));
+    }
+
+    @Test
+    void memberListGroupsByStatusBeforeSortingAndPaging() throws Exception {
+        int old = item("B", "1-" + tag, null, ItemStatus.AVAILABLE);
+        int newer = item("Z", "2-" + tag, null, ItemStatus.AVAILABLE);
+        int rented = item("A", "3-" + tag, null, ItemStatus.RENTED);
+        int repair = item("C", "4-" + tag, null, ItemStatus.REPAIR);
+
+        read(MEMBER + "?keyword={k}&size=2", tag)
+                .andExpect(jsonPath("$.total").value(4))
+                .andExpect(jsonPath("$.items[*].id", contains(newer, old)));
+        read(MEMBER + "?keyword={k}&size=2&page=2", tag)
+                .andExpect(jsonPath("$.items[*].id", contains(rented, repair)));
+        read(MEMBER + "?keyword={k}&sort=name", tag)
+                .andExpect(jsonPath("$.items[*].id", contains(old, newer, rented, repair)));
+        read(ADMIN + "?keyword={k}", tag)
+                .andExpect(jsonPath("$.items[*].id", contains(repair, rented, newer, old)));
     }
 
     // 관리번호 컬럼은 ascii라 한글과 바로 비교하면 SQL 오류(1267)가 난다.
@@ -108,8 +136,8 @@ class ItemListIntegrationTest {
                 .andExpect(jsonPath("$.items[*].id", contains(repair, available)));
 
         // 회원에게는 분실·폐기가 목록에도 건수에도 없음
-        read(MEMBER + "?keyword={k}", tag).andExpect(jsonPath("$.total").value(1))
-                .andExpect(jsonPath("$.items[0].id").value(repair));
+        read(MEMBER + "?keyword={k}", tag).andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[*].id", contains(available, repair)));
         read(MEMBER + "?keyword={k}&status=LOST", tag).andExpect(jsonPath("$.total").value(0))
                 .andExpect(jsonPath("$.items").isEmpty());
     }

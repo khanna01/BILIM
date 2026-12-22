@@ -204,6 +204,7 @@ export default {
     nameRequired: 'Enter an item name.',
     descriptionUnchecked:
       'Check each value marked [확인] (“check”), correct it if needed, and remove the mark.',
+    enlarge: 'Enlarge photo',
     photoAlt: 'Photo of {name}',
     photoAltOf: 'Photo {n} of {total} of {name}',
     previousPhoto: 'Previous photo',
@@ -214,6 +215,11 @@ export default {
   },
 
   itemList: {
+    sort: 'Sort by',
+    latest: 'Newest',
+    byName: 'Name',
+    size: 'Page size',
+    perPage: '{n} per page',
     title: 'Find what you need',
     description: 'Share the items in our space and return them on time.',
     status: 'Availability',
@@ -442,6 +448,7 @@ export default {
   },
 
   photo: {
+    drop: 'Drop photos here or paste from the clipboard.',
     title: 'Photos',
     hint: 'The first photo is the main photo. Changes are saved right away.',
     empty: 'There are no photos.',
@@ -465,6 +472,9 @@ export default {
   },
 
   itemStatus: {
+    history: 'Item status history',
+    transition: 'Status change',
+    emptyHistory: 'No status changes yet.',
     title: 'Item status',
     description: 'The reason is kept in the admin history.',
     rented: 'This item is on loan. If the member has lost it, mark it as lost. The loan ends only when its return is confirmed.',
@@ -513,7 +523,7 @@ export default {
 
   adminRental: {
     description: 'Check current loans and past records.',
-    keyword: 'Member, item name or code',
+    keyword: 'Member, item, code or rental ID',
     subtitle: 'Loan no. {id} · {name}',
     unknownMember: 'Member {id}',
     period: 'Loan period',

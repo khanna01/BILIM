@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import RentalConfirmation from './RentalConfirmation.vue'
 import RentalPeriod from './RentalPeriod.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { useRentalQueue } from '@/composables/useRentalQueue'
@@ -100,12 +101,12 @@ const closed = computed(() => {
         <p class="small">{{ $t('queue.waitingKept') }}</p>
       </div>
 
-      <div v-else-if="phase === 'success'" class="result success">
-        <span class="mark" aria-hidden="true">✓</span>
-        <strong>{{ $t('queue.successTitle') }}</strong>
-        <p v-if="dueAt">{{ $t('rental.dueAt') }} <b>{{ formatDateTime(dueAt) }}</b></p>
-        <p v-else>{{ $t('queue.successText', { date: formatDateTime(entry.processedAt) }) }}</p>
-      </div>
+      <RentalConfirmation
+        v-else-if="phase === 'success'"
+        :rental-id="entry.rentalId"
+        :due-at="dueAt"
+        :processed-at="entry.processedAt"
+      />
 
       <div v-else-if="phase === 'closed'" class="result closed">
         <strong>{{ closed.title }}</strong>
@@ -116,15 +117,6 @@ const closed = computed(() => {
     </div>
 
     <NoticeBox v-if="offline" tone="danger">{{ $t('queue.offline') }}</NoticeBox>
-
-    <BaseButton
-      v-if="phase === 'success' && entry?.rentalId"
-      variant="primary"
-      block
-      :to="{ name: 'rental-detail', params: { id: entry.rentalId } }"
-    >
-      {{ $t('queue.viewRental') }}
-    </BaseButton>
   </section>
 </template>
 
@@ -190,21 +182,9 @@ const closed = computed(() => {
   color: var(--color-info);
 }
 
-.success {
-  background: var(--color-surface-soft);
-  color: var(--color-text);
-}
-
 .closed {
   background: var(--color-gray-soft);
   color: var(--color-gray);
-}
-
-.mark {
-  color: var(--color-green);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 .small {

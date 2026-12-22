@@ -18,6 +18,11 @@ export async function fetchAdminItem(id) {
   return data
 }
 
+export async function fetchItemStatusHistory({ id, page, size }) {
+  const { data } = await http.get(`/admin/items/${id}/status-history`, { params: { page, size } })
+  return toPage(data)
+}
+
 export async function createItem({ name, categoryName, description, managementCode, status }) {
   const { data } = await http.post('/admin/items', {
     name,

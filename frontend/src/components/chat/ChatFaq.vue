@@ -100,10 +100,12 @@ async function closeTopic() {
 .body {
   display: grid;
   align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
   grid-auto-rows: max-content; /* 화면이 좁아도 두 줄짜리 버튼이 눌리지 않게 */
   gap: 10px;
-  /* 초점 테두리의 양옆이 잘리지 않게 그만큼 넓힌다 */
-  margin: 0 -6px;
+  /* 초점 테두리가 잘리지 않도록 안쪽에 여백을 둔다. */
   padding: 6px;
   overflow-y: auto;
   overscroll-behavior: contain; /* 끝까지 내려도 뒤의 화면이 따라 움직이지 않게 */
@@ -115,7 +117,7 @@ h3 {
 
 .topics {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 

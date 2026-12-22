@@ -20,6 +20,8 @@ import { formatDateTime, parseUtc } from '@/utils/datetime'
 
 // 검색 조건은 주소(?keyword=…&status=…)에서 온다. memberRoutes.js가 props로 넘겨 준다.
 const props = defineProps({
+  size: { type: Number, required: true },
+  sort: { type: String, required: true },
   keyword: { type: String, required: true },
   status: { type: String, required: true },
   category: { type: String, required: true },
@@ -34,12 +36,20 @@ const categoryOptions = computed(() => [
 
 const { data, loading, error, run } = useAsync(fetchItems)
 
+const summaryKey = ref(0)
+function retry() {
+  summaryKey.value++
+  load()
+}
+
 function load() {
   run({
     keyword: props.keyword,
     status: props.status,
     categoryName: props.category,
     page: props.page,
+    sort: props.sort,
+    size: props.size,
   })
 }
 
@@ -61,6 +71,8 @@ function changeFilter(changes = {}) {
     keyword: keywordInput.value,
     status: props.status,
     category: props.category,
+    sort: props.sort,
+    size: props.size === 12 ? undefined : props.size,
     ...changes,
   }
   const query = Object.fromEntries(Object.entries(next).filter(([, value]) => value))
@@ -114,7 +126,7 @@ onUnmounted(() => observer?.disconnect())
           :options="categoryOptions"
           @update:model-value="changeFilter({ category: $event })"
         />
-        <RentalSummary class="summary" plain />
+        <RentalSummary class="summary" plain :refresh="summaryKey" @retry="retry" />
       </div>
 
       <div class="results">
@@ -122,7 +134,7 @@ onUnmounted(() => observer?.disconnect())
           v-model="keywordInput"
           class="search"
           primary
-          :placeholder="$t('item.name')"
+          :placeholder="$t('adminItem.keyword')"
           @search="changeFilter()"
         >
           <select
@@ -143,6 +155,15 @@ onUnmounted(() => observer?.disconnect())
             {{ $t('itemList.totalCount', data.total) }}
           </p>
           <span v-else />
+          <select class="input" :aria-label="$t('itemList.sort')" :value="sort"
+                  @change="changeFilter({ sort: $event.target.value })">
+            <option value="">{{ $t('itemList.latest') }}</option>
+            <option value="name">{{ $t('itemList.byName') }}</option>
+          </select>
+          <select class="input" :aria-label="$t('itemList.size')" :value="size"
+                  @change="changeFilter({ size: $event.target.value })">
+            <option v-for="n in [12, 24, 48]" :key="n" :value="n">{{ $t('itemList.perPage', { n }) }}</option>
+          </select>
           <BaseButton v-if="hasFilter" variant="ghost" size="sm" :to="{ name: 'items' }">
             {{ $t('itemList.clearFilter') }}
           </BaseButton>
@@ -153,7 +174,7 @@ onUnmounted(() => observer?.disconnect())
           :error="error"
           :empty="data?.items.length === 0"
           :empty-text="emptyText"
-          @retry="load"
+          @retry="retry"
         >
           <template #loading>
             <MemberSkeleton type="items">
@@ -302,7 +323,14 @@ onUnmounted(() => observer?.disconnect())
   min-width: 0;
 }
 
+.toolbar select {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  font-size: 14px;
+}
 .toolbar {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -312,6 +340,7 @@ onUnmounted(() => observer?.disconnect())
 }
 
 .total-count {
+  margin-right: auto;
   color: var(--color-muted);
   font-size: 14px;
   font-weight: 500;

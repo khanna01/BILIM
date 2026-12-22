@@ -36,6 +36,7 @@ const columns = computed(() =>
         :to="{ name: 'admin-rental-detail', params: { id: row.rentalId } }"
         class="row-link"
       >
+        <small class="muted">{{ $t('rental.number', { id: row.rentalId }) }}</small>
         <ItemCell :name="row.itemName" :code="row.managementCode" />
       </RouterLink>
     </template>
@@ -55,6 +56,8 @@ const columns = computed(() =>
 </template>
 
 <style scoped>
+.row-link small { display: block; }
+
 .row-link {
   display: inline-block;
   border-radius: var(--radius-sm);

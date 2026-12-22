@@ -71,7 +71,8 @@ async function remove() {
       <p class="muted">{{ $t('photo.hint') }}</p>
     </div>
     <p v-if="images.length === 0" class="muted">{{ $t('photo.empty') }}</p>
-    <PhotoGrid v-slot="{ photo, number }" :photos="images">
+    <PhotoGrid v-slot="{ photo, number }" :photos="images"
+               :can-add="room > 0" :disabled="busy" @add="addInput.click()">
       <BaseButton
         size="sm"
         :disabled="busy"
@@ -82,12 +83,13 @@ async function remove() {
       </BaseButton>
       <BaseButton
         size="sm"
+        class="remove"
         variant="danger"
         :disabled="busy"
         :aria-label="$t('photo.deleteOf', { number })"
         @click="deleting = photo"
       >
-        {{ $t('photo.delete') }}
+        ×
       </BaseButton>
     </PhotoGrid>
     <NoticeBox v-if="problem" tone="danger">{{ problem }}</NoticeBox>

@@ -7,6 +7,7 @@ import com.ssafy.bilim.global.exception.ErrorCode;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemImage;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ItemStatusHistoryResponse;
 import com.ssafy.bilim.item.dto.ChangeItemStatusRequest;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.DisposeItemRequest;
@@ -115,14 +116,21 @@ public class ItemService {
 
     // 회원용 물품 목록 (LOST, DISPOSED 제외)
     public PageResponse<ItemResponse> getItems(String keyword, String categoryName, ItemStatus status,
-                                               PageQuery page) {
-        return searchItems(new ItemSearch(keyword, categoryName, status, true), page);
+                                               boolean byName, PageQuery page) {
+        return searchItems(new ItemSearch(keyword, categoryName, status, true, byName), page);
     }
 
     // 관리자용 물품 목록 (LOST, DISPOSED 포함 전체 상태)
     public PageResponse<ItemResponse> getItemsForAdmin(String keyword, String categoryName, ItemStatus status,
                                                        PageQuery page) {
         return searchItems(new ItemSearch(keyword, categoryName, status, false), page);
+    }
+
+    public PageResponse<ItemStatusHistoryResponse> getStatusHistory(Long id, PageQuery page) {
+        if (itemMapper.findById(id) == null) {
+            throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
+        }
+        return PageResponse.of(itemMapper.findStatusHistory(id, page), page, itemMapper.countStatusHistory(id));
     }
 
     // 관리자용 물품 상세

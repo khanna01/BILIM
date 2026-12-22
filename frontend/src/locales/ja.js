@@ -201,6 +201,7 @@ export default {
     nameRequired: '備品名を入力してください。',
     descriptionUnchecked:
       '[확인]（要確認）の付いた値を確認し、必要なら修正してから印を消してください。',
+    enlarge: '写真を拡大',
     photoAlt: '{name}の写真',
     photoAltOf: '{name}の写真 {total}枚中{n}枚目',
     previousPhoto: '前の写真',
@@ -211,6 +212,11 @@ export default {
   },
 
   itemList: {
+    sort: '並び順',
+    latest: '新着順',
+    byName: '名前順',
+    size: '表示件数',
+    perPage: '{n}件ずつ',
     title: '必要な備品を探しましょう',
     description: '備品をみんなで使い、期限までに返却してください。',
     status: '貸出状態',
@@ -433,6 +439,7 @@ export default {
   },
 
   photo: {
+    drop: '写真をここにドロップするか貼り付けてください。',
     title: '写真',
     hint: '最初の写真がメイン写真です。変更するとすぐに保存されます。',
     empty: '登録された写真がありません。',
@@ -456,6 +463,9 @@ export default {
   },
 
   itemStatus: {
+    history: '備品の状態履歴',
+    transition: '状態の変更',
+    emptyHistory: '状態の履歴はまだありません。',
     title: '備品の状態管理',
     description: '処理の理由は管理者の履歴に残ります。',
     rented: '貸出中の備品です。会員が紛失した場合は、紛失として処理してください。貸出は、返却を確認するまで終了しません。',
@@ -502,7 +512,7 @@ export default {
 
   adminRental: {
     description: '現在の貸出と過去の利用記録を確認できます。',
-    keyword: '会員名、備品名または管理番号',
+    keyword: '会員名、備品名、管理番号または貸出番号',
     subtitle: '貸出番号 {id} · {name}',
     unknownMember: '会員 {id}',
     period: '貸出期間',

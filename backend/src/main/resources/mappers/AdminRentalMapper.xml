@@ -10,7 +10,8 @@
         JOIN members m ON m.id = r.member_id
         <where>
             <if test="search.keyword != null">
-                (m.name LIKE CONCAT('%', #{search.keyword}, '%')
+                (CAST(r.id AS CHAR) = #{search.keyword}
+                OR m.name LIKE CONCAT('%', #{search.keyword}, '%')
                 OR r.item_name_snapshot LIKE CONCAT('%', #{search.keyword}, '%')
                 OR r.management_code_snapshot LIKE CONCAT('%', #{search.keyword}, '%'))
             </if>

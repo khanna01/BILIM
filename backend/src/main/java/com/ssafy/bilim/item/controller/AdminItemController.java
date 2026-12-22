@@ -5,6 +5,7 @@ import com.ssafy.bilim.global.dto.PageQuery;
 import com.ssafy.bilim.global.dto.PageResponse;
 import com.ssafy.bilim.global.security.AuthenticatedMember;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ItemStatusHistoryResponse;
 import com.ssafy.bilim.item.dto.ChangeItemStatusRequest;
 import com.ssafy.bilim.item.dto.CreateItemRequest;
 import com.ssafy.bilim.item.dto.DisposeItemRequest;
@@ -61,6 +62,14 @@ public class AdminItemController {
     @GetMapping("/{id}")
     public ItemResponse getItem(@PathVariable Long id) {
         return itemService.getItemForAdmin(id);
+    }
+
+    @Operation(summary = "물품 상태 이력 조회 (관리자)")
+    @GetMapping("/{id}/status-history")
+    public PageResponse<ItemStatusHistoryResponse> getStatusHistory(
+            @PathVariable Long id, @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return itemService.getStatusHistory(id, new PageQuery(page, size));
     }
 
     // 물품 정보 수정

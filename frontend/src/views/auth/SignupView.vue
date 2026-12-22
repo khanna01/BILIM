@@ -3,6 +3,7 @@ import PasswordInput from '@/components/common/PasswordInput.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toApiError } from '@/api/errors'
+import { useAuthStore } from '@/stores/auth'
 import { signup } from '@/api/members'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
@@ -11,6 +12,7 @@ import { t } from '@/i18n'
 import AuthLayout from '@/layouts/AuthLayout.vue'
 import { newPasswordError } from '@/utils/password'
 
+const auth = useAuthStore()
 const router = useRouter()
 
 const form = reactive({ email: '', password: '', passwordConfirm: '', name: '' })
@@ -45,8 +47,15 @@ async function submit() {
 
   submitting.value = true
   try {
-    await signup({ name: form.name.trim(), email: form.email.trim(), password: form.password })
-    router.push({ name: 'login', query: { joined: '1' } })
+    const credentials = { email: form.email.trim().toLowerCase(), password: form.password }
+    await signup({ name: form.name.trim(), ...credentials })
+    // 가입은 이미 완료됐다. 로그인만 실패했다면 다시 가입할 필요가 없다.
+    try {
+      await auth.login(credentials)
+    } catch {
+      return router.replace({ name: 'login', query: { joined: '1' } })
+    }
+    router.replace({ name: 'items' })
   } catch (error) {
     const { code, message } = toApiError(error)
     if (code === 'DUPLICATE_EMAIL') {

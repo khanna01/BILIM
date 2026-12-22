@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue'
+import BaseModal from '@/components/common/BaseModal.vue'
 import ItemPicture from './ItemPicture.vue'
 
 // 물품 상세의 사진. 여러 장이면 휴대폰은 옆으로 밀고, 컴퓨터는 화살표를 눌러 넘긴다.
@@ -11,6 +12,7 @@ const props = defineProps({
 const photos = computed(() => (props.item.images?.length ? props.item.images.map(({ url }) => url) : [null]))
 const total = computed(() => photos.value.length)
 
+const enlarged = ref(null)
 const track = useTemplateRef('track')
 const current = ref(0) // 지금 보이는 사진
 let target = 0 // 화살표로 가려는 사진. 넘어가는 도중에 또 눌러도 거기서부터 센다
@@ -40,12 +42,18 @@ function move(step) {
       <ItemPicture
         v-for="(url, index) in photos"
         :key="index"
+        v-slot="{ broken }"
         class="photo"
         :item="item"
         :url="url"
         :alt="total > 1 ? $t('item.photoAltOf', { name: item.name, n: index + 1, total }) : null"
-      />
+      >
+        <button v-if="url && !broken" type="button" class="zoom" :aria-label="$t('item.enlarge')" @click="enlarged = url" />
+      </ItemPicture>
     </div>
+    <BaseModal class="viewer" :model-value="!!enlarged" :title="item.name" @update:model-value="enlarged = null">
+      <img v-if="enlarged" :src="enlarged" :alt="$t('item.photoAlt', { name: item.name })" />
+    </BaseModal>
     <template v-if="total > 1">
       <button
         type="button"
@@ -89,7 +97,24 @@ function move(step) {
   scroll-snap-align: center;
 }
 
-button {
+.zoom {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.zoom:focus-visible { outline-offset: -4px; }
+.viewer {
+  width: min(1120px, calc(100vw - 20px));
+}
+.viewer img {
+  width: 100%;
+  max-height: 75dvh;
+  object-fit: contain;
+}
+.previous, .next {
   position: absolute;
   top: calc(50% - 20px);
   width: 40px;
@@ -140,7 +165,7 @@ button {
 
 /* 손가락으로 미는 기기에는 화살표가 필요 없다 */
 @media (hover: none) and (pointer: coarse) {
-  button {
+  .previous, .next {
     display: none;
   }
 }

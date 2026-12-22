@@ -17,6 +17,7 @@ import com.ssafy.bilim.item.controller.AdminItemController;
 import com.ssafy.bilim.item.controller.ItemController;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ItemStatusHistoryResponse;
 import com.ssafy.bilim.item.dto.ItemSearch;
 import com.ssafy.bilim.item.mapper.ItemImageMapper;
 import com.ssafy.bilim.item.mapper.ItemMapper;
@@ -86,6 +87,14 @@ class ItemErrorTest {
             ReflectionTestUtils.setField(item, "id", id);
             savedItems.add(item);
             return 1;
+        }
+
+        public List<ItemStatusHistoryResponse> findStatusHistory(Long itemId, PageQuery page) {
+            return List.of();
+        }
+
+        public long countStatusHistory(Long itemId) {
+            return 0;
         }
 
         public int insertStatusHistory(Long itemId, ItemStatus fromStatus, ItemStatus toStatus,

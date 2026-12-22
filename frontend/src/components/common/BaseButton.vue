@@ -39,7 +39,7 @@ defineProps({
   min-height: 44px;
   padding: 9px 16px;
   border: 1px solid var(--color-field);
-  border-radius: var(--radius);
+  border-radius: var(--button-radius, var(--radius));
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
   font-weight: 600;
@@ -111,5 +111,4 @@ defineProps({
   opacity: 0.55;
   cursor: not-allowed;
 }
-@media (max-width: 720px) { .primary { border-radius: 99px; } }
 </style>

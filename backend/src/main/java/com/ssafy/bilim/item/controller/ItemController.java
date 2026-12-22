@@ -28,9 +28,10 @@ public class ItemController {
     public PageResponse<ItemResponse> getItems(@RequestParam(required = false) String keyword,
                                                @RequestParam(required = false) String categoryName,
                                                @RequestParam(required = false) ItemStatus status,
+                                               @RequestParam(defaultValue = "latest") String sort,
                                                @RequestParam(defaultValue = "1") int page,
                                                @RequestParam(defaultValue = "20") int size) {
-        return itemService.getItems(keyword, categoryName, status, new PageQuery(page, size));
+        return itemService.getItems(keyword, categoryName, status, "name".equals(sort), new PageQuery(page, size));
     }
 
     // 물품 상세 조회 (회원용)

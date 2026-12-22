@@ -37,6 +37,11 @@ const returned = useAsync(() =>
   fetchAdminRentals({ memberId: props.id, progress: 'RETURNED', size: 1 }),
 )
 
+function retry() {
+  loadMember()
+  loadRentals()
+}
+
 function loadMember() {
   run(props.id)
   returned.run()
@@ -94,7 +99,7 @@ const emptyText = computed(() => {
     </PageHeader>
     <ResultNotice :message="message" />
 
-    <AsyncState :loading="loading" :error="error" @retry="loadMember">
+    <AsyncState :loading="loading" :error="error" @retry="retry">
       <template v-if="member">
         <section class="card">
           <h2>{{ member.name }} <MemberBadges :member="member" /></h2>
@@ -120,7 +125,7 @@ const emptyText = computed(() => {
         :error="rentals.error.value"
         :empty="rentals.data.value?.items.length === 0"
         :empty-text="emptyText"
-        @retry="loadRentals"
+        @retry="retry"
       >
         <RentalTable :rentals="rentals.data.value?.items ?? []" hide-member />
       </AsyncState>

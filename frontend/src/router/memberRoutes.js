@@ -16,6 +16,8 @@ export default {
       props: ({ query }) => ({
         keyword: String(query.keyword ?? ''),
         status: MEMBER_ITEM_STATUSES.includes(query.status) ? query.status : '',
+        sort: query.sort === 'name' ? 'name' : '',
+        size: ['24', '48'].includes(query.size) ? Number(query.size) : 12,
         category: String(query.category ?? ''),
         page: Math.max(1, Number.parseInt(query.page) || 1),
       }),

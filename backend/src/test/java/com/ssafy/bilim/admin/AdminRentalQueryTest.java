@@ -75,6 +75,13 @@ class AdminRentalQueryTest {
     }
 
     @Test
+    void findsRentalByNumber() {
+        long id = data.rental(memberId, "우산", now.plusDays(1));
+        assertEquals(List.of(id), ids(search(Long.toString(id), RentalProgress.UNRETURNED)));
+        assertEquals(0, search(Long.toString(id), RentalProgress.RETURNED).total());
+    }
+
+    @Test
     void separatesUnreturnedAndReturned() {
         long open = data.rental(memberId, "우산", now.plusDays(1));
         long done = data.rental(memberId, "충전기", now.minusDays(1));
