@@ -11,6 +11,8 @@ import FilterChips from '@/components/common/FilterChips.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import RentalBadges from '@/components/rental/RentalBadges.vue'
 import RentalSummary from '@/components/rental/RentalSummary.vue'
+import CancelReturnModal from '@/components/rental/CancelReturnModal.vue'
+import NoticeBox from '@/components/common/NoticeBox.vue'
 import ReturnRequestModal from '@/components/rental/ReturnRequestModal.vue'
 import { useAsync } from '@/composables/useAsync'
 import { t } from '@/i18n'
@@ -36,7 +38,20 @@ function load() {
   summaryKey.value++
   return run({ progress: props.progress, page: props.page })
 }
-watch(props, load, { immediate: true })
+const cancelling = ref(null)
+const cancelResult = ref('')
+
+function finishCancel(result) {
+  cancelling.value = null
+  cancelResult.value = result
+  load()
+}
+
+watch(props, () => {
+  cancelResult.value = ''
+  cancelling.value = null
+  load()
+}, { immediate: true })
 
 // 반납 후 분실·폐기된 물품은 회원에게 보이지 않는다.
 watch(data, async (page, _, onCleanup) => {
@@ -77,6 +92,10 @@ function onRequested() {
       :options="tabs"
       @update:model-value="router.push({ query: { progress: $event } })"
     />
+
+    <NoticeBox v-if="cancelResult" :tone="cancelResult === 'conflict' ? 'warning' : 'info'" role="status">
+      {{ $t(cancelResult === 'conflict' ? 'rental.cancelConflict' : 'rental.cancelSuccess') }}
+    </NoticeBox>
 
     <AsyncState
       :loading="loading"
@@ -125,9 +144,16 @@ function onRequested() {
               v-if="!rental.returnedAt && !rental.returnPending"
               variant="primary"
               :aria-label="$t('rental.requestReturnOf', { name: rental.itemName })"
-              @click="returning = rental"
+              @click="cancelResult = ''; returning = rental"
             >
               {{ $t('rental.requestReturn') }}
+            </BaseButton>
+            <BaseButton
+              v-else-if="!rental.returnedAt && rental.pendingReturnRequestId"
+              :aria-label="$t('rental.cancelReturnOf', { name: rental.itemName })"
+              @click="cancelResult = ''; cancelling = rental"
+            >
+              {{ $t('rental.cancelReturn') }}
             </BaseButton>
           </div>
         </li>
@@ -140,6 +166,13 @@ function onRequested() {
       :size="data.size"
       :total="data.total"
       @update:page="router.push({ query: { progress, page: $event } })"
+    />
+
+    <CancelReturnModal
+      v-if="cancelling"
+      :rental="cancelling"
+      @close="cancelling = null"
+      @finished="finishCancel"
     />
 
     <ReturnRequestModal

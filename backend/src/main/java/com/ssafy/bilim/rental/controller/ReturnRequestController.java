@@ -51,6 +51,15 @@ public class ReturnRequestController {
         return returns.apply(member.memberId(), rentalId, input == null ? null : input.memberMessage());
     }
 
+    @Operation(summary = "본인의 대기 중인 반납 신청 취소")
+    @PatchMapping("/{rentalId}/return-requests/{requestId}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancel(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
+            @PathVariable Long rentalId, @PathVariable Long requestId) {
+        returns.cancel(member.memberId(), rentalId, requestId);
+    }
+
     @Operation(summary = "본인 대여 상세 및 반납 이력")
     @GetMapping("/{rentalId}")
     public RentalDetailResponse detail(

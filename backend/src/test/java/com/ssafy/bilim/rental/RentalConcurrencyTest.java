@@ -159,6 +159,19 @@ class RentalConcurrencyTest {
     }
 
     @RepeatedTest(REPEAT)
+    void onlyOneOfCancellationAndCompletionWins() throws Exception {
+        var r = rentWithPendingReturn(1);
+        var results = race(r.item, List.of(
+                () -> returns.cancel(r.member, r.rental, r.request), complete(r)));
+        boolean cancelled = results.getFirst() == null;
+        assertEquals(cancelled ? Arrays.asList(null, ErrorCode.RETURN_CONFLICT)
+                : Arrays.asList(ErrorCode.RETURN_CONFLICT, null), results);
+        assertEquals(cancelled ? "CANCELLED" : "COMPLETED", requestStatus(r.request));
+        assertEquals(cancelled ? "RENTED" : "AVAILABLE", itemStatus(r.item));
+        assertEquals(cancelled ? 1 : 0, activeRentals(r.item));
+    }
+
+    @RepeatedTest(REPEAT)
     void returnCompletedFirstIsNotOverwrittenByLost() throws Exception {
         var r = rentWithPendingReturn(1);
 

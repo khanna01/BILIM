@@ -55,6 +55,13 @@ class ReturnControllerTest {
     }
 
     @Test
+    void cancelsOnlyAsAuthenticatedMember() throws Exception {
+        mvc.perform(patch("/api/v1/rentals/3/return-requests/9/cancel?memberId=99"))
+                .andExpect(status().isNoContent());
+        verify(returns).cancel(7L, 3L, 9L);
+    }
+
+    @Test
     void rejectsOversizedMessageAndBlankReason() throws Exception {
         mvc.perform(post("/api/v1/rentals/3/return-requests").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"memberMessage\":\"" + "a".repeat(1001) + "\"}"))
