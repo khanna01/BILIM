@@ -259,6 +259,20 @@ textarea.input {
   gap: 12px;
 }
 
+/* 창 안의 스크롤은 유지하고 마지막 창이 닫히면 페이지 스크롤을 다시 허용한다. */
+:root:has(dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* 챗봇은 화면을 덮는 너비에서만 배경을 고정한다. */
+@media (max-width: 720px) {
+  :root:has(.chat-panel) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
 /* Top-layer <dialog> entry/exit animation (kept top-level for @starting-style) */
 dialog {
   opacity: 0;

@@ -208,7 +208,7 @@ function onEnter(event) {
   <section
     v-else
     ref="panel"
-    class="panel"
+    class="panel chat-panel"
     role="dialog"
     tabindex="-1"
     :aria-labelledby="titleId"
