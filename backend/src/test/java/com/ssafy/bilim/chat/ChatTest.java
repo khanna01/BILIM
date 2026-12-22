@@ -75,6 +75,11 @@ class ChatTest {
         }
 
         @Override
+        public List<PublicStatus> findOtherPublicItems(int limit) {
+            return List.of(new PublicStatus("자동 장우산", "RENTED"));
+        }
+
+        @Override
         public List<ChatItem> findRentableByIds(List<Long> ids) {
             return stillRentable.stream().filter(item -> ids.contains(item.id())).toList();
         }
@@ -108,8 +113,87 @@ class ChatTest {
                 .content(json.writeValueAsString(Map.of("message", question))));
     }
 
+    @Test
+    void followUpKeepsPositionsWithoutForwardingUnknownIds() throws Exception {
+        mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("message", "두 번째는?", "previousQuestion", "장비 추천",
+                        "previousItemIds", List.of(99, 3, 7)))))
+                .andExpect(status().isOk());
+        JsonNode input = json.readTree(received.text());
+        assertEquals("장비 추천", input.path("previousQuestion").asString());
+        assertEquals("[0,3,7]", input.path("previousItems").toString());
+        ask("새 대화").andExpect(status().isOk());
+        assertFalse(json.readTree(received.text()).has("previousQuestion"));
+        assertFalse(json.readTree(received.text()).has("previousItems"));
+    }
+
+    @Test
+    void longConversationKeepsOrderButChecksEveryCardAgainstCurrentStock() throws Exception {
+        var turn = Map.of("question", "  야외 촬영  ", "itemIds", List.of(3, 99, 7));
+        var history = List.of(turn, turn, turn, Map.of("question", "실내로 바꿀래", "itemIds", List.of()));
+        mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("message", "처음 거", "history", history,
+                        "previousQuestion", "하나만", "previousItemIds", List.of(7)))))
+                .andExpect(status().isOk());
+        JsonNode input = json.readTree(received.text());
+        assertEquals(4, input.path("history").size());
+        assertEquals("야외 촬영", input.at("/history/0/question").asString());
+        assertEquals("[3,0,7]", input.at("/history/0/itemIds").toString());
+        assertEquals("실내로 바꿀래", input.at("/history/3/question").asString());
+        assertEquals("[7]", input.path("previousItems").toString());
+        assertEquals("RENTED", input.at("/otherItems/0/status").asString());
+        assertFalse(input.path("partial").asBoolean());
+    }
+
+    @Test
+    void rejectsInvalidEarlierTurnsBeforeCallingAi() throws Exception {
+        var turn = Map.of("question", "질문", "itemIds", List.of());
+        for (var history : List.of(List.of(turn, turn, turn, turn, turn),
+                List.of(Map.of("question", " ", "itemIds", List.of())),
+                List.of(Map.of("question", "가".repeat(301), "itemIds", List.of())),
+                List.of(Map.of("question", "질문", "itemIds", List.of(1, 2, 3, 4))),
+                List.of(Map.of("question", "질문", "itemIds", List.of(-1))))) {
+            mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("message", "질문", "history", history))))
+                    .andExpect(status().isBadRequest());
+        }
+        assertNull(received);
+    }
+
+    @Test
+    void invalidContextDoesNotCallAi() throws Exception {
+        for (Object ids : List.of(List.of(1, 2, 3, 4), List.of(-1), List.of(0))) {
+            mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("message", "질문", "previousItemIds", ids))))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("message", "질문", "previousQuestion", "가".repeat(301)))))
+                .andExpect(status().isBadRequest());
+        assertNull(received);
+    }
+
     private void assertAiFailed() throws Exception {
         ask("질문").andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_REQUEST_FAILED"));
+    }
+
+    @Test
+    void loginEmailQuestionIncludesProfilePathInGuide() throws Exception {
+        ask("내 구글 이메일 주소 읽어줘").andExpect(status().isOk());
+        assertTrue(received.instruction().contains("오른쪽 위 프로필을 누르고 「내 정보 수정」"));
+    }
+
+    @Test
+    void guideIncludesSelfServicePathsAndPreservesLostItemReporting() throws Exception {
+        ask("일본어 화면으로 바꾸고 싶은데 어디 눌러").andExpect(status().isOk());
+        String instruction = received.instruction();
+        assertTrue(instruction.contains("「화면 언어」에서 한국어, English, 日本語"));
+        assertTrue(instruction.contains("물품명이나 관리번호 일부"));
+        assertTrue(instruction.contains("「내 정보」에서 이용 정지·연체"));
+        assertTrue(instruction.contains("「진행 기록」"));
+        assertTrue(instruction.contains("물품을 잃어버렸다면 관리자에게 바로 알립니다."));
+        assertFalse(instruction.contains("「물품 안내」"));
+        assertFalse(instruction.contains("없는 내용은 모른다고 하고 관리자에게 문의"));
     }
 
     @Test
@@ -169,7 +253,20 @@ class ChatTest {
         ask("발표를 촬영하려고 해요")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains(7)))
-                .andExpect(jsonPath("$.itemsExcluded").value(true));
+                .andExpect(jsonPath("$.itemsExcluded").value(true))
+                .andExpect(jsonPath("$.answer").value("재고가 바뀌어 지금은 다음 물품만 빌릴 수 있어요.\n삼각대"));
+    }
+
+    @Test
+    void emptyRecommendationReplacesStaleTextInTheSelectedLocale() throws Exception {
+        answer = "{\"answer\":\"Try 소니 카메라\",\"itemIds\":[3]}";
+        stillRentable = List.of();
+        mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("message", "Camera?", "locale", "en"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.itemsExcluded").value(true))
+                .andExpect(jsonPath("$.answer").value("The suggested items are no longer available."));
     }
 
     @Test

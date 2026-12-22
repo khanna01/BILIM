@@ -22,11 +22,12 @@ public class ChatController {
 
     private final ChatService chatService;
 
-    // 질문 하나에 답 하나. 이전 대화는 저장하지도 AI에 보내지도 않음
+    // 최근 다섯 질문과 카드 순서만 선택적으로 받고 서버에 대화를 저장하지 않음
     @Operation(summary = "챗봇에 질문하기")
     @PostMapping
     public ChatResponse ask(@AuthenticationPrincipal AuthenticatedMember member,
                             @Valid @RequestBody ChatRequest request) {
-        return chatService.ask(member.memberId(), request.message());
+        return chatService.ask(member.memberId(), request.message(), request.previousQuestion(), request.previousItemIds(),
+                request.history(), request.locale());
     }
 }

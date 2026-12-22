@@ -19,6 +19,15 @@
         LIMIT #{limit}
     </select>
 
+    <!-- 회원에게 보이는 물품만. 대여자, 관리 메모, 분실 및 폐기 물품은 제외 -->
+    <select id="findOtherPublicItems" resultType="com.ssafy.bilim.chat.mapper.ChatItemMapper$PublicStatus">
+        SELECT name, CASE WHEN status = 'AVAILABLE' THEN 'TIMED' ELSE status END AS status
+        FROM items
+        WHERE status IN ('RENTED', 'REPAIR') OR (status = 'AVAILABLE' AND available_from IS NOT NULL)
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
     <select id="findRentableByIds" resultType="com.ssafy.bilim.chat.dto.ChatItem">
         <include refid="selectRentable"/>
         AND id IN
