@@ -159,6 +159,7 @@ function onRequested() {
 }
 
 li {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -227,14 +228,26 @@ h2 {
   }
 }
 
-.info { position: relative; }
+@container rentals (width > 688px) {
+  /* 물품 바로가기의 터치 영역과 대여 버튼을 분리한다. */
+  .actions {
+    align-self: flex-end;
+    padding-top: 44px;
+  }
+}
+
 .badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-right: 44px; }
 .shortcut:hover { text-decoration: underline; }
 .shortcut span {
-  display: grid; place-items: center; position: absolute; right: 0; top: -10px;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 14px;
+  top: 12px;
   width: 44px; height: 44px; font-size: 20px; color: var(--color-primary);
 }
 @media (max-width: 720px) {
+  .shortcut span { right: 8px; top: 8px; }
   .progress { border: 0; gap: 6px; }
   .progress :deep(button) { border: 0; margin: 0; border-radius: 99px; padding-inline: 16px; }
   .progress :deep(button.selected), .progress :deep(button.selected:hover) { background: var(--color-primary-soft); color: var(--color-on-primary-soft); }
