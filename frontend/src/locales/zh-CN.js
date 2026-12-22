@@ -421,7 +421,7 @@ export default {
     description: '请输入新物品的信息。',
     photoHint: '第一张照片为主图。选择照片后，AI 可以生成名称、分类和说明的草稿。',
     draft: '用 AI 生成草稿',
-    drafting: '正在查看第一张照片，可能需要30秒以上。',
+    drafting: '正在查看第一张照片。',
     draftFilled: 'AI 已在空白栏中填入草稿。内容可能有误，请确认并修改。如有[확인]（待确认）标记，请核对后删除。',
     draftNothing: '没有可填入的新内容，已保留您输入的内容。',
     draftFailed: '{error}您输入的内容仍然保留，可以手动填写后登记。',
@@ -430,6 +430,8 @@ export default {
   },
 
   photo: {
+    reorder: '拖动照片或选择序号来调整顺序。在触摸屏上，请长按 0.4 秒后拖动。',
+    position: '更改第 {number} 张照片的顺序',
     drop: '将照片拖到此处或从剪贴板粘贴。',
     title: '照片',
     hint: '第一张照片为主图。修改后会立即保存。',

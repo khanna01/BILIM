@@ -134,7 +134,9 @@ async function uploadPhotos(itemId) {
             </BaseButton>
           </NewItemPhotos>
           <div role="status">
-            <p v-if="drafting" class="analysis">{{ $t('itemCreate.drafting') }}</p>
+            <p v-if="drafting" class="analysis">
+              <span aria-hidden="true">✦</span> {{ $t('itemCreate.drafting') }}
+            </p>
             <NoticeBox v-if="draftNotice" :tone="draftNotice.tone">{{ draftNotice.text }}</NoticeBox>
           </div>
         </section>
@@ -159,7 +161,25 @@ async function uploadPhotos(itemId) {
   background: var(--color-primary-soft);
   color: var(--color-on-primary-soft);
 }
-.analysis::before { content: '✦ '; }
+@media (prefers-reduced-motion: no-preference) {
+  .analysis {
+    animation: glow 2s ease-in-out infinite;
+  }
+
+  .analysis span {
+    display: inline-block;
+    animation: sparkle 2s ease-in-out infinite;
+  }
+}
+
+@keyframes glow {
+  50% { text-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 50%, transparent); }
+}
+
+@keyframes sparkle {
+  0%, 100% { transform: scale(0.85); opacity: 0.6; }
+  50% { transform: scale(1.25) rotate(15deg); }
+}
 
 h2 {
   font-size: 16px;

@@ -1,17 +1,83 @@
 <script setup>
 // 사진을 같은 크기로 늘어놓는다. 첫 번째가 대표 사진이고, 사진마다 둘 버튼은 슬롯에 넣는다.
-defineProps({
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+
+const props = defineProps({
+  reorderable: Boolean,
   canAdd: Boolean,
   disabled: Boolean,
   photos: { type: Array, required: true }, // [{ id, url }]
 })
-defineEmits(['add'])
+const emit = defineEmits(['add', 'move'])
+const enabled = computed(() => props.reorderable && !props.disabled && props.photos.length > 1)
+const drag = ref(null)
+let start = null
+let timer
+
+function cancel() {
+  clearTimeout(timer)
+  start = null
+  drag.value = null
+}
+
+watch([enabled, () => props.photos], cancel)
+onBeforeUnmount(cancel)
+
+function begin(event, index) {
+  if (!enabled.value || event.pointerType === 'touch' || event.button > 0) return
+  cancel()
+  if (event.touches && event.touches.length !== 1) return
+  const point = event.touches?.[0] ?? event
+  start = { index, x: point.clientX, y: point.clientY, grid: event.currentTarget.closest('ul') }
+  if (event.touches) {
+    timer = setTimeout(() => {
+      drag.value = { index, x: start.x, y: start.y, target: index }
+    }, 400)
+  } else {
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+}
+
+function move(event) {
+  if (!start || event.pointerType === 'touch') return
+  if (event.touches && event.touches.length !== 1) return cancel()
+  const { clientX: x, clientY: y } = event.touches?.[0] ?? event
+  if (!drag.value) {
+    if (Math.hypot(x - start.x, y - start.y) < 6) return
+    // 길게 누르기 전에 움직이면 브라우저가 스크롤을 처리한다.
+    if (event.touches) return cancel()
+  }
+  if (event.cancelable) event.preventDefault()
+  const tile = document.elementFromPoint(x, y)?.closest('[data-photo-index]')
+  const target = tile?.parentElement === start.grid ? Number(tile.dataset.photoIndex) : -1
+  drag.value = { index: start.index, x, y, target }
+}
+
+function finish(event) {
+  if (event.pointerType === 'touch') return
+  const current = drag.value
+  cancel()
+  if (!current || !enabled.value) return
+  if (event.cancelable) event.preventDefault()
+  if (current.target >= 0 && current.target !== current.index) {
+    emit('move', current.index, current.target)
+  }
+}
 </script>
 
 <template>
   <ul v-if="photos.length">
-    <li v-for="(photo, index) in photos" :key="photo.id">
-      <img :src="photo.url" :alt="$t('photo.alt', { number: index + 1 })" />
+    <li v-for="(photo, index) in photos" :key="photo.id" :data-photo-index="index"
+        :class="{ movable: enabled, moving: drag?.index === index, target: drag?.target === index }">
+      <img
+        :src="photo.url" :alt="$t('photo.alt', { number: index + 1 })"
+        :draggable="!reorderable"
+        @pointerdown="begin($event, index)" @pointermove="move" @pointerup="finish"
+        @lostpointercapture="$event.pointerType !== 'touch' && cancel()"
+        @pointercancel="$event.pointerType !== 'touch' && cancel()"
+        @touchstart="begin($event, index)" @touchmove="move" @touchend="finish" @touchcancel="cancel"
+        @contextmenu="enabled && $event.preventDefault()"
+      />
       <span v-if="index === 0" class="main">{{ $t('photo.main') }}</span>
       <div class="buttons"><slot :photo="photo" :number="index + 1" /></div>
     </li>
@@ -19,6 +85,10 @@ defineEmits(['add'])
       <button type="button" class="add" :aria-label="$t('photo.add')" :disabled="disabled" @click="$emit('add')">+</button>
     </li>
   </ul>
+  <Teleport to="body">
+    <img v-if="drag && photos[drag.index]" class="preview" alt=""
+         :src="photos[drag.index].url" :style="{ left: drag.x + 'px', top: drag.y + 'px' }" />
+  </Teleport>
 </template>
 
 <style scoped>
@@ -63,6 +133,24 @@ img {
   border-radius: var(--radius);
   background: var(--color-surface-soft);
   object-fit: cover;
+}
+
+.movable img {
+  cursor: grab;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.movable .main { pointer-events: none; }
+.moving img { opacity: 0.4; }
+.target img { outline: 3px solid var(--color-primary); }
+.preview {
+  position: fixed;
+  z-index: 100;
+  width: 84px;
+  height: 64px;
+  transform: translate(-50%, -80%);
+  pointer-events: none;
+  box-shadow: var(--shadow-sm);
 }
 
 .main {

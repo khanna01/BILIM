@@ -42,6 +42,14 @@ function append(files) {
   ]
 }
 
+function move(from, to) {
+  if (props.disabled || from === to) return
+  const ordered = [...photos.value]
+  const [photo] = ordered.splice(from, 1)
+  ordered.splice(to, 0, photo)
+  photos.value = ordered
+}
+
 function remove(photo) {
   URL.revokeObjectURL(photo.url)
   problem.value = ''
@@ -54,8 +62,19 @@ onUnmounted(() => photos.value.forEach(({ url }) => URL.revokeObjectURL(url)))
 <template>
   <div class="stack drop" @dragover.prevent @drop.prevent="append([...$event.dataTransfer.files])">
     <p class="muted">{{ $t('photo.drop') }}</p>
-    <PhotoGrid v-slot="{ photo, number }" :photos="photos"
+    <p v-if="photos.length > 1" class="muted">{{ $t('photo.reorder') }}</p>
+    <PhotoGrid v-slot="{ photo, number }" :photos="photos" reorderable @move="move"
                :can-add="photos.length < MAX_PHOTOS" :disabled="disabled" @add="input.click()">
+      <select
+        v-if="photos.length > 1"
+        class="position"
+        :value="number"
+        :disabled="disabled"
+        :aria-label="$t('photo.position', { number })"
+        @change="move(number - 1, Number($event.target.value) - 1)"
+      >
+        <option v-for="n in photos.length" :key="n" :value="n">{{ n }}</option>
+      </select>
       <BaseButton
         class="remove"
         size="sm"
@@ -85,6 +104,20 @@ onUnmounted(() => photos.value.forEach(({ url }) => URL.revokeObjectURL(url)))
   border-radius: var(--radius);
   font-size: 14px;
 }
+.position {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  min-width: 44px;
+  min-height: 32px;
+  padding-inline: 6px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 16px;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;
