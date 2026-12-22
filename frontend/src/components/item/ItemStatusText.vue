@@ -15,7 +15,7 @@ defineProps({
 .item-status {
   width: fit-content;
   padding: 4px 9px;
-  border-radius: 99px;
+  border-radius: var(--badge-radius, var(--radius-sm));
   font-size: 13px;
   font-weight: 600;
   color: var(--color-gray);

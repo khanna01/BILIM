@@ -69,7 +69,7 @@ function onRequested() {
 <template>
   <div class="stack">
     <PageHeader :title="$t('page.rentals')" />
-    <RentalSummary :refresh="summaryKey" />
+    <RentalSummary :refresh="summaryKey" @retry="load" />
 
     <FilterChips class="progress"
       :label="$t('rental.filter')"

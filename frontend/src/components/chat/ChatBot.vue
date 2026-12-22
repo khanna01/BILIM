@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import AppLogo from '@/components/common/AppLogo.vue'
 import ItemPicture from '@/components/item/ItemPicture.vue'
 import ItemStatusText from '@/components/item/ItemStatusText.vue'
+import { fetchMyRentals } from '@/api/rentals'
 import { fetchItem } from '@/api/items'
 import { askChat } from '@/api/chat'
 import { toApiError } from '@/api/errors'
@@ -124,6 +125,18 @@ async function loadCard(item) {
   }
 }
 
+// AI가 생성한 주소 대신 로그인한 회원의 조회 결과만 링크로 만든다.
+async function loadRentalLinks(reply) {
+  try {
+    const { items } = await fetchMyRentals({ progress: 'UNRETURNED', size: 3 })
+    if (leaving.signal.aborted) return
+    reply.rentals = items
+    if (messages.value.at(-1) === reply) scrollToEnd()
+  } catch {
+    // 조회 실패 시에도 내 대여 목록으로 이동할 수 있다.
+  }
+}
+
 function send(text) {
   const message = text.trim()
   if (!message || sending.value) return
@@ -152,10 +165,12 @@ async function ask(message) {
     messages.value.push({
       mine: false, parts: answerParts(data.answer, items),
       items, itemsExcluded: data.itemsExcluded,
-      rentalLink: /반납|내 대여|빌린|연체|due|return|my (rentals|loans)|borrowed|返却|貸出中|借りて|归还|借用中|到期/i
+      rentalLink: /반납|내 대여|대여 중|대여중|빌린|연체|due|return|my (rentals|loans)|borrowed|返却|貸出中|借りて|归还|借用中|到期/i
         .test(message + ' ' + data.answer),
     })
-    messages.value.at(-1).items.forEach(loadCard)
+    const reply = messages.value.at(-1)
+    reply.items.forEach(loadCard)
+    if (reply.rentalLink) loadRentalLinks(reply)
     remaining.value = data.remainingToday
   } catch (error) {
     if (leaving.signal.aborted) return
@@ -244,6 +259,14 @@ function onEnter(event) {
             </RouterLink>
           </li>
         </ul>
+        <div v-for="rental in message.rentals" :key="rental.rentalId">
+          <RouterLink class="jump" :to="{ name: 'rental-detail', params: { id: rental.rentalId } }" @click="onItemClick">
+            {{ $t('rental.detailOf', { name: rental.itemName }) }} ↗
+          </RouterLink>
+          <RouterLink v-if="rental.itemId" class="jump" :to="{ name: 'item-detail', params: { id: rental.itemId } }" @click="onItemClick">
+            {{ $t('itemList.detailOf', { name: rental.itemName }) }} ↗
+          </RouterLink>
+        </div>
         <RouterLink v-if="message.rentalLink" class="jump" :to="{ name: 'rentals' }" @click="onItemClick">
           {{ $t('ui.rentals') }} ↗
         </RouterLink>
@@ -368,7 +391,7 @@ h2 {
   flex: none;
   width: 36px;
   height: 36px;
-  margin: -6px -6px -6px 0;
+  margin: -6px 0;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -393,6 +416,8 @@ h2 {
   gap: 14px;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
   overscroll-behavior: contain; /* 끝까지 내려도 뒤의 화면이 따라 움직이지 않게 */
 }
 
@@ -494,6 +519,7 @@ form {
 }
 
 textarea.input {
+  min-width: 0;
   min-height: 44px;
   max-height: 140px;
   resize: none;
@@ -512,6 +538,7 @@ textarea.input {
   }
 
   .panel {
+    overflow-wrap: anywhere;
     inset: 8px;
     width: auto;
     height: auto;

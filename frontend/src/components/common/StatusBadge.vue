@@ -19,7 +19,7 @@ const status = computed(() => STATUS[props.kind]?.[props.value] ?? { label: prop
 .badge {
   display: inline-block;
   padding: 3px 8px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--badge-radius, var(--radius-sm));
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;

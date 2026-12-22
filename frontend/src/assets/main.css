@@ -1,13 +1,14 @@
 /* 값이 필요하면 새로 쓰지 말고 아래 변수를 쓴다. */
 :root {
+  overscroll-behavior-y: none;
   /* light-dark(라이트, 다크)는 color-scheme에 맞는 쪽을 고른다. 여기서는 기기 설정을 따른다(자동). */
   color-scheme: light dark;
 
   /* Brand accent: restrained purple only for primary CTAs, active indicators, and focus rings */
-  --color-primary: light-dark(#723a94, #c49be6);
-  --color-primary-dark: light-dark(#5b2c78, #d4b5f0); /* 주요 버튼에 마우스를 올렸을 때 */
-  --color-primary-soft: light-dark(#f4ecf9, #2b2135);
-  --color-on-primary-soft: light-dark(#5b2c78, #ead9fa);
+  --color-primary: light-dark(#723a94, #bbb0d1);
+  --color-primary-dark: light-dark(#5b2c78, #d1c6e4); /* 주요 버튼에 마우스를 올렸을 때 */
+  --color-primary-soft: light-dark(#f4ecf9, #25252e);
+  --color-on-primary-soft: light-dark(#5b2c78, #e3dfeb);
   --color-on-accent: light-dark(#ffffff, #1a0d24); /* primary 배경 위의 글자 */
 
   /* Achromatic neutral palette */
@@ -60,6 +61,7 @@
   --color-picture: light-dark(#f3f3f5, #202227);
 
   /* 통합된 모서리, 그림자, 전환 곡선 */
+  --radius-pill: 999px;
   --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 12px;

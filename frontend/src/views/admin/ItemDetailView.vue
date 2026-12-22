@@ -50,6 +50,12 @@ async function load() {
   if (item.value?.id === Number(props.id)) resetForm()
 }
 
+function retry() {
+  // 대여 이력만 실패했다면 편집 중인 물품의 입력값은 보존한다.
+  if (!item.value || !isItemFormChanged(form.value, toItemForm(item.value))) load()
+  loadRentals()
+}
+
 function loadRentals() {
   rentals.run({ itemId: props.id, page: rentalPage.value, size: HISTORY_SIZE })
 }
@@ -139,7 +145,7 @@ async function save() {
       {{ $t('adminItem.createdWithoutPhoto') }}
     </NoticeBox>
 
-    <AsyncState :loading="loading" :error="error" @retry="load">
+    <AsyncState :loading="loading" :error="error" @retry="retry">
       <template v-if="item">
         <div class="item-editor">
           <form ref="formElement" class="stack" novalidate @submit.prevent="save">
@@ -166,7 +172,7 @@ async function save() {
         :error="rentals.error.value"
         :empty="rentals.data.value?.items.length === 0"
         :empty-text="$t('adminTable.emptyHistory')"
-        @retry="loadRentals"
+        @retry="retry"
       >
         <RentalTable :rentals="rentals.data.value?.items ?? []" />
       </AsyncState>

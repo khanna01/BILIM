@@ -9,7 +9,7 @@ export default {
       },
       search: {
         q: 'How do I find an item?',
-        a: 'In “Items”, search by name or narrow the list by category and availability.',
+        a: 'In “Items”, search by name or code or narrow the list by category and availability.',
       },
       categories: {
         q: 'What categories are there?',

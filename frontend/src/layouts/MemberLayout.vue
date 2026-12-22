@@ -38,7 +38,7 @@ const menus = [
       <ProfileMenu />
     </div>
   </header>
-  <main class="content" :class="{ 'item-detail': route.name === 'item-detail', 'chat-open': chatOpen }">
+  <main class="content" :class="{ 'chat-open': chatOpen }">
     <RouterView />
     <ChatBot v-model:open="chatOpen" />
   </main>
@@ -117,19 +117,14 @@ nav a.active {
 }
 
 .content {
+  --button-radius: var(--radius-pill);
+  --badge-radius: var(--radius-pill);
+  --radius-lg: 20px;
   position: relative;
   max-width: var(--content-width);
   margin: 0 auto;
   /* 끝까지 내리면 화면의 버튼이 오른쪽 아래 챗봇 버튼에 가리지 않게 아래를 비운다 */
   padding: 36px 32px 96px;
-}
-
-.item-detail > :deep(.toggle) {
-  position: absolute;
-  inset: 36px 32px auto auto;
-  width: 44px;
-  height: 44px;
-  z-index: 1;
 }
 
 @media (min-width: 960px) {
@@ -182,16 +177,12 @@ nav a.active {
     padding: 10px 6px;
     font-size: 14px;
     border: 0;
-    border-radius: 99px;
+    border-radius: var(--radius-pill);
   }
 
   nav a.active {
     background: var(--color-primary-soft);
     color: var(--color-on-primary-soft);
-  }
-
-  .item-detail > :deep(.toggle) {
-    inset: 24px 16px auto auto;
   }
 
   .content {

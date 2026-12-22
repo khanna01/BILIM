@@ -28,9 +28,9 @@ function load() {
   summary.run()
   requests.run()
   overdue.run()
+  attention.run()
 }
 load()
-attention.run()
 
 function onChanged(text) {
   message.value = text
@@ -153,7 +153,7 @@ const itemSegments = computed(() =>
       <AsyncState
         :loading="requests.loading.value"
         :error="requests.error.value"
-        @retry="requests.run"
+        @retry="load"
       >
         <ReturnRequestTable :requests="requests.data.value?.items ?? []" @changed="onChanged" />
       </AsyncState>
@@ -174,7 +174,7 @@ const itemSegments = computed(() =>
       <AsyncState
         :loading="attention.loading.value"
         :error="attention.error.value"
-        @retry="attention.run"
+        @retry="load"
       >
         <RentalAttentionSummary v-if="attention.data.value" :summary="attention.data.value" linked />
       </AsyncState>
@@ -197,7 +197,7 @@ const itemSegments = computed(() =>
         :error="overdue.error.value"
         :empty="overdue.data.value?.items.length === 0"
         :empty-text="$t('adminTable.emptyOverdue')"
-        @retry="overdue.run"
+        @retry="load"
       >
         <RentalTable :rentals="overdue.data.value?.items ?? []" />
       </AsyncState>

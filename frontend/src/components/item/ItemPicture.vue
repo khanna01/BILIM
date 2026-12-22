@@ -29,7 +29,7 @@ watch(
     />
     <ItemIllustration v-else :category="item.categoryName" />
     <!-- 사진 위에 겹쳐 놓을 것 -->
-    <slot />
+    <slot :broken="broken" />
   </div>
 </template>
 
