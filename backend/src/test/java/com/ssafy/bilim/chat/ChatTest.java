@@ -108,6 +108,33 @@ class ChatTest {
                 .content(json.writeValueAsString(Map.of("message", question))));
     }
 
+    @Test
+    void followUpKeepsPositionsWithoutForwardingUnknownIds() throws Exception {
+        mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("message", "두 번째는?", "previousQuestion", "장비 추천",
+                        "previousItemIds", List.of(99, 3, 7)))))
+                .andExpect(status().isOk());
+        JsonNode input = json.readTree(received.text());
+        assertEquals("장비 추천", input.path("previousQuestion").asString());
+        assertEquals("[0,3,7]", input.path("previousItems").toString());
+        ask("새 대화").andExpect(status().isOk());
+        assertFalse(json.readTree(received.text()).has("previousQuestion"));
+        assertFalse(json.readTree(received.text()).has("previousItems"));
+    }
+
+    @Test
+    void invalidContextDoesNotCallAi() throws Exception {
+        for (Object ids : List.of(List.of(1, 2, 3, 4), List.of(-1), List.of(0))) {
+            mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("message", "질문", "previousItemIds", ids))))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/v1/chat").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("message", "질문", "previousQuestion", "가".repeat(301)))))
+                .andExpect(status().isBadRequest());
+        assertNull(received);
+    }
+
     private void assertAiFailed() throws Exception {
         ask("질문").andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_REQUEST_FAILED"));
     }

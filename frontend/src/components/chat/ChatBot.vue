@@ -1,6 +1,6 @@
 <script setup>
 import SendIcon from './SendIcon.vue'
-import { nextTick, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue'
+import { nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppLogo from '@/components/common/AppLogo.vue'
 import ItemPicture from '@/components/item/ItemPicture.vue'
@@ -13,10 +13,10 @@ import ChatFaq from '@/components/chat/ChatFaq.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { categoryLabel } from '@/constants/categories'
-import { t } from '@/i18n'
+import { t, tm } from '@/i18n'
 
 // 회원 화면 오른쪽 아래의 챗봇(사용법 안내, 물품 추천). MemberLayout에 있어 화면을 옮겨도 대화가 남는다.
-// 대화는 이 화면에만 있고 새로고침하면 사라진다. 서버는 질문마다 따로 답한다.
+// 대화는 이 화면에만 있고 새로고침하면 사라진다. 직전 성공한 질문과 카드 순서만 후속 질문에 첨부한다.
 const MAX_LENGTH = 300 // ChatRequest와 같은 길이
 const RETRYABLE = [
   'AI_REQUEST_FAILED',
@@ -32,8 +32,19 @@ const faqTopic = ref('') // 창을 닫았다 열어도 보던 주제가 나온�
 const question = ref('')
 const messages = ref([]) // { mine: true, text } 또는 { mine: false, text, items, itemsExcluded }
 const sending = ref(false)
+let previous = null
 const failure = ref(null) // { message, canRetry }
 const remaining = ref(null) // 답을 받아야 알 수 있다
+
+const waitingIndex = ref(0)
+watch(sending, (active, _, onCleanup) => {
+  if (!active) return
+  waitingIndex.value = 0
+  const timer = setInterval(() => {
+    waitingIndex.value = (waitingIndex.value + 1) % tm('chat.waiting').length
+  }, 4000)
+  onCleanup(() => clearInterval(timer))
+})
 
 const button = useTemplateRef('button')
 const panel = useTemplateRef('panel')
@@ -126,11 +137,15 @@ async function loadCard(item) {
 }
 
 // AI가 생성한 주소 대신 로그인한 회원의 조회 결과만 링크로 만든다.
-async function loadRentalLinks(reply) {
+async function loadRentalLinks(reply, text) {
   try {
-    const { items } = await fetchMyRentals({ progress: 'UNRETURNED', size: 3 })
+    const { items } = await fetchMyRentals({ progress: 'UNRETURNED', size: 50 })
     if (leaving.signal.aborted) return
-    reply.rentals = items
+    // 질문이나 답변에 나온 이름만 연결한다. 동명이거나 대상을 못 찾으면 목록 링크만 남긴다.
+    const names = items.map(item => item.itemName)
+    reply.rentals = items.filter(({ itemName }) =>
+      itemName && text.includes(itemName) && names.indexOf(itemName) === names.lastIndexOf(itemName)
+    ).slice(0, 3)
     if (messages.value.at(-1) === reply) scrollToEnd()
   } catch {
     // 조회 실패 시에도 내 대여 목록으로 이동할 수 있다.
@@ -160,8 +175,9 @@ async function ask(message) {
   target.value.focus()
   scrollToEnd()
   try {
-    const data = await askChat(message, leaving.signal)
+    const data = await askChat(message, leaving.signal, previous)
     const items = data.items ?? []
+    previous = { previousQuestion: message, previousItemIds: items.map(item => item.id) }
     messages.value.push({
       mine: false, parts: answerParts(data.answer, items),
       items, itemsExcluded: data.itemsExcluded,
@@ -170,7 +186,7 @@ async function ask(message) {
     })
     const reply = messages.value.at(-1)
     reply.items.forEach(loadCard)
-    if (reply.rentalLink) loadRentalLinks(reply)
+    if (reply.rentalLink) loadRentalLinks(reply, message + ' ' + data.answer)
     remaining.value = data.remainingToday
   } catch (error) {
     if (leaving.signal.aborted) return
@@ -274,7 +290,8 @@ function onEnter(event) {
       </div>
 
       <p v-if="sending" class="waiting muted">
-        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>{{ $t('chat.waiting') }}
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span aria-live="off">{{ $tm('chat.waiting')[waitingIndex] }}</span>
       </p>
       <NoticeBox v-if="failure" tone="danger">
         <p>{{ failure.message }}</p>
@@ -300,10 +317,13 @@ function onEnter(event) {
         <SendIcon />
       </BaseButton>
     </form>
-    <p class="notice muted">
-      {{ $t('chat.notice') }}
+    <div class="notice muted">
+      <details>
+        <summary>{{ $t('chat.noticeSummary') }} <span>{{ $t('chat.more') }}</span></summary>
+        <p>{{ $t('chat.notice') }}</p>
+      </details>
       <strong v-if="remaining !== null" class="remaining">{{ $t('chat.remaining', remaining) }}</strong>
-    </p>
+    </div>
   </section>
 </template>
 
@@ -527,6 +547,19 @@ textarea.input {
 
 .notice {
   font-size: 12px;
+  max-height: 30%;
+  overflow: auto;
+}
+
+summary {
+  cursor: pointer;
+  padding-block: 3px;
+}
+
+summary span {
+  margin-inline-start: 4px;
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 @media (max-width: 720px) {

@@ -247,7 +247,7 @@ export default {
       },
       memory: {
         q: 'Does it remember what I said earlier?',
-        a: 'No. Each question is answered on its own, so please include everything in one message.',
+        a: 'The chatbot uses your last answered question and the order of the suggested items. Try “Pick just one of those.” Refreshing the page clears the conversation.',
       },
       limit: {
         q: 'How many questions can I ask per day?',
