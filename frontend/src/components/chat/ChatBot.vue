@@ -13,10 +13,10 @@ import ChatFaq from '@/components/chat/ChatFaq.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { categoryLabel } from '@/constants/categories'
-import { t, tm } from '@/i18n'
+import { locale, t, tm } from '@/i18n'
 
 // 회원 화면 오른쪽 아래의 챗봇(사용법 안내, 물품 추천). MemberLayout에 있어 화면을 옮겨도 대화가 남는다.
-// 대화는 이 화면에만 있고 새로고침하면 사라진다. 직전 성공한 질문과 카드 순서만 후속 질문에 첨부한다.
+// 대화는 이 화면에만 있고 새로고침하면 사라진다. 최근 성공한 질문 최대 5개와 카드 순서만 후속 질문에 첨부한다.
 const MAX_LENGTH = 300 // ChatRequest와 같은 길이
 const RETRYABLE = [
   'AI_REQUEST_FAILED',
@@ -32,7 +32,19 @@ const faqTopic = ref('') // 창을 닫았다 열어도 보던 주제가 나온�
 const question = ref('')
 const messages = ref([]) // { mine: true, text } 또는 { mine: false, text, items, itemsExcluded }
 const sending = ref(false)
-let previous = null
+const recent = []
+
+function chatContext() {
+  const previous = recent.at(-1)
+  const context = { locale: locale.value }
+  if (previous) {
+    context.previousQuestion = previous.question
+    context.previousItemIds = previous.itemIds
+    if (recent.length > 1) context.history = recent.slice(0, -1)
+  }
+  return context
+}
+
 const failure = ref(null) // { message, canRetry }
 const remaining = ref(null) // 답을 받아야 알 수 있다
 
@@ -125,15 +137,29 @@ function answerParts(answer, items) {
   return parts
 }
 
-async function loadCard(item) {
+async function loadCard(item, reply, turn) {
   try {
     const detail = await fetchItem(item.id)
     item.images = detail.images
     item.status = detail.status
+    if (detail.status === 'AVAILABLE' && !detail.availableFrom) return
   } catch (cause) {
     // 일시적인 조회 실패 때는 물품 상세로 이동할 수 있도록 둔다.
-    item.unavailable = [403, 404, 410].includes(cause.response?.status)
+    if (![403, 404, 410].includes(cause.response?.status)) return
   }
+  // 서버 검증 직후 상세 조회 시점에 다시 재고가 바뀐 경우도 같은 방식으로 처리한다.
+  reply.items = reply.items.filter(other => other.id !== item.id)
+  turn.itemIds = reply.items.map(other => other.id)
+  reply.parts = answerParts(reply.items.length
+    ? t('chat.stillAvailable', { names: reply.items.map(other => other.name).join(', ') })
+    : t('chat.excluded'), reply.items)
+  reply.itemsExcluded = true
+}
+
+// "장우산은 대여 중" 같은 공개 재고 안내만으로 내 대여를 조회하지 않는다.
+function needsRentalLink(question, answer) {
+  const personal = /반납|내 대여|빌린|빌렸|빌리고|연체|기한|due|return|my (rentals|loans)|borrowed|返却|借りて|归还|借用中|到期/i
+  return personal.test(question) || /내 대여|반납 신청|반납 기한|연체|my loans|自分の貸出|我的借用/i.test(answer)
 }
 
 // AI가 생성한 주소 대신 로그인한 회원의 조회 결과만 링크로 만든다.
@@ -141,7 +167,7 @@ async function loadRentalLinks(reply, text) {
   try {
     const { items } = await fetchMyRentals({ progress: 'UNRETURNED', size: 50 })
     if (leaving.signal.aborted) return
-    // 질문이나 답변에 나온 이름만 연결한다. 동명이거나 대상을 못 찾으면 목록 링크만 남긴다.
+    // 답변이 실제로 다룬 이름만 연결한다. 동명이거나 대상을 못 찾으면 목록 링크만 남긴다.
     const names = items.map(item => item.itemName)
     reply.rentals = items.filter(({ itemName }) =>
       itemName && text.includes(itemName) && names.indexOf(itemName) === names.lastIndexOf(itemName)
@@ -175,18 +201,19 @@ async function ask(message) {
   target.value.focus()
   scrollToEnd()
   try {
-    const data = await askChat(message, leaving.signal, previous)
+    const data = await askChat(message, leaving.signal, chatContext())
     const items = data.items ?? []
-    previous = { previousQuestion: message, previousItemIds: items.map(item => item.id) }
+    const turn = { question: message, itemIds: items.map(item => item.id) }
+    recent.push(turn)
+    if (recent.length > 5) recent.shift()
     messages.value.push({
       mine: false, parts: answerParts(data.answer, items),
       items, itemsExcluded: data.itemsExcluded,
-      rentalLink: /반납|내 대여|대여 중|대여중|빌린|연체|due|return|my (rentals|loans)|borrowed|返却|貸出中|借りて|归还|借用中|到期/i
-        .test(message + ' ' + data.answer),
+      rentalLink: needsRentalLink(message, data.answer),
     })
     const reply = messages.value.at(-1)
-    reply.items.forEach(loadCard)
-    if (reply.rentalLink) loadRentalLinks(reply, message + ' ' + data.answer)
+    reply.items.forEach(item => loadCard(item, reply, turn))
+    if (reply.rentalLink) loadRentalLinks(reply, data.answer)
     remaining.value = data.remainingToday
   } catch (error) {
     if (leaving.signal.aborted) return
@@ -260,11 +287,10 @@ function onEnter(event) {
       <div v-for="(message, index) in messages" :key="index" class="message" :class="{ mine: message.mine }">
         <AppLogo v-if="!message.mine" class="speaker" />
         <p v-if="message.mine" class="text">{{ message.text }}</p>
-        <p v-else class="text"><template v-for="(part, i) in message.parts" :key="i"><strong v-if="part.bold">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template></p>
+        <p v-else class="text" :class="{ excluded: message.itemsExcluded }"><template v-for="(part, i) in message.parts" :key="i"><strong v-if="part.bold">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template></p>
         <ul v-if="message.items?.length" class="items">
           <li v-for="item in message.items" :key="item.id">
-            <span v-if="item.unavailable">{{ item.name }} · {{ $t('rental.unavailable') }}</span>
-            <RouterLink v-else :to="{ name: 'item-detail', params: { id: item.id } }" @click="onItemClick">
+            <RouterLink :to="{ name: 'item-detail', params: { id: item.id } }" @click="onItemClick">
               <ItemPicture class="thumb" :item="item" :url="item.images?.[0]?.url" alt="" />
               <div>
                 <b>{{ item.name }}</b>
@@ -286,7 +312,6 @@ function onEnter(event) {
         <RouterLink v-if="message.rentalLink" class="jump" :to="{ name: 'rentals' }" @click="onItemClick">
           {{ $t('ui.rentals') }} ↗
         </RouterLink>
-        <p v-if="message.itemsExcluded" class="excluded">{{ $t('chat.excluded') }}</p>
       </div>
 
       <p v-if="sending" class="waiting muted">
@@ -500,10 +525,8 @@ h2 {
   font-size: 13px;
 }
 
-.excluded {
-  margin-top: 8px;
+.text.excluded {
   color: var(--color-warning);
-  font-size: 13px;
 }
 
 .waiting {

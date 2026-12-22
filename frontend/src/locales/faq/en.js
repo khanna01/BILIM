@@ -9,7 +9,7 @@ export default {
       },
       search: {
         q: 'How do I find an item?',
-        a: 'In “Items”, search by name or code or narrow the list by category and availability.',
+        a: 'In “Items”, search by part of a name or code, or filter by category and availability.',
       },
       categories: {
         q: 'What categories are there?',
@@ -25,7 +25,7 @@ export default {
       },
       guide: {
         q: 'Where can I see what is included and what to be careful about?',
-        a: 'See “About this item” on the item details page. If it is empty, please ask an admin.',
+        a: 'Open an item in “Items” to see its description and photos.',
       },
       reserve: {
         q: 'Can I reserve an item someone else has borrowed?',
@@ -226,7 +226,7 @@ export default {
       },
       display: {
         q: 'Where do I change the language or use dark mode?',
-        a: 'Choose the language and theme in “Display settings” at the top of the page.',
+        a: 'Open “Display settings” at the top to change the theme or choose 한국어, English, 日本語 or 简体中文.',
       },
     },
   },
