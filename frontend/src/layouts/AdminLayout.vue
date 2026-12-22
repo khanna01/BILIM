@@ -1,8 +1,8 @@
 <script setup>
-import { ref, watch } from 'vue'
-import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import LogoutButton from '@/components/common/LogoutButton.vue'
+import { watch } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import AppLogo from '@/components/common/AppLogo.vue'
-import BaseButton from '@/components/common/BaseButton.vue'
 import DisplaySettings from '@/components/common/DisplaySettings.vue'
 import { useAdminCountsStore } from '@/stores/adminCounts'
 import { useAuthStore } from '@/stores/auth'
@@ -10,8 +10,6 @@ import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
 const counts = useAdminCountsStore()
 const route = useRoute()
-const router = useRouter()
-const loggingOut = ref(false)
 
 const menus = [
   { path: '/admin', label: 'page.adminDashboard' },
@@ -30,34 +28,30 @@ function isActive(path) {
   return path === '/admin' ? route.path === path : route.path.startsWith(path)
 }
 
-async function logout() {
-  loggingOut.value = true
-  await auth.logout()
-  router.push({ name: 'login' })
-}
 </script>
 
 <template>
   <header class="topbar">
-    <RouterLink to="/admin"><AppLogo /></RouterLink>
+    <RouterLink to="/admin" class="brand-link"><AppLogo /></RouterLink>
     <span class="role">{{ $t('nav.adminRole') }}</span>
-    <span v-if="auth.user" class="user muted">{{ auth.user.name }}</span>
-    <DisplaySettings />
-    <BaseButton :loading="loggingOut" @click="logout">{{ $t('nav.logout') }}</BaseButton>
+    <div class="util">
+      <span v-if="auth.user" class="user muted">{{ auth.user.name }}</span>
+      <DisplaySettings />
+      <LogoutButton />
+    </div>
   </header>
   <div class="workspace">
     <nav :aria-label="$t('nav.admin')">
-      <p class="muted">WORKSPACE</p>
       <RouterLink
         v-for="menu in menus"
         :key="menu.path"
         :to="menu.path"
         :class="{ active: isActive(menu.path) }"
       >
-        {{ $t(menu.label) }}
-        <template v-if="menu.path === '/admin/returns' && counts.pendingReturns">
+        <span>{{ $t(menu.label) }}</span>
+        <span v-if="menu.path === '/admin/returns' && counts.pendingReturns" class="count-badge">
           {{ counts.pendingReturns }}
-        </template>
+        </span>
       </RouterLink>
     </nav>
     <main>
@@ -68,26 +62,50 @@ async function logout() {
 
 <style scoped>
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 84px;
-  padding: 12px 28px;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 24px;
   border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.brand-link {
+  display: flex;
+  flex: none;
+  align-items: center;
 }
 
 .role {
-  padding: 3px 9px;
+  flex: none;
+  padding: 3px 8px;
   border-radius: var(--radius-sm);
   background: var(--color-gray-soft);
   color: var(--color-gray);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.util {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.util > :not(.user) {
+  flex: none;
 }
 
 .user {
   min-width: 0;
-  margin-left: auto;
   overflow: hidden;
   font-size: 13px;
   text-overflow: ellipsis;
@@ -96,78 +114,118 @@ async function logout() {
 
 .workspace {
   display: grid;
-  grid-template-columns: 164px minmax(0, 1fr);
-  min-height: calc(100vh - 85px);
+  grid-template-columns: 216px minmax(0, 1fr);
+  min-height: calc(100vh - 60px);
 }
 
 nav {
+  position: sticky;
+  top: 60px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 24px 12px;
+  gap: 4px;
+  height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 16px 12px;
   border-right: 1px solid var(--color-border);
   background: var(--color-sidebar);
 }
 
-nav p {
-  padding: 0 14px 8px;
-  font-size: 12px;
-}
-
 nav a {
-  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
   border-radius: var(--radius);
+  color: var(--color-muted);
   font-size: 14px;
+  font-weight: 500;
   white-space: nowrap;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
 }
 
 nav a:hover {
-  background: var(--color-primary-soft);
+  background: var(--color-surface-soft);
+  color: var(--color-text);
 }
 
 nav a.active {
   background: var(--color-primary-soft);
   color: var(--color-on-primary-soft);
+  font-weight: 600;
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--color-primary);
+  color: var(--color-on-accent);
+  font-size: 11px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 main {
   width: 100%;
   max-width: 1200px;
-  padding: 34px 32px 56px;
+  padding: 32px 32px 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav a {
+    transition: none;
+  }
 }
 
 @media (max-width: 720px) {
   .topbar {
     /* 언어에 따라 버튼 글자가 길어져 한 줄에 안 들어가면 다음 줄 오른쪽에 놓는다 */
     flex-wrap: wrap;
-    justify-content: flex-end;
     gap: 10px;
-    min-height: 64px;
+    min-height: 56px;
     padding: 10px 16px;
+  }
+
+  .util {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
   }
 
   .workspace {
     display: block;
+    min-height: 0;
   }
 
-  /* 메뉴를 위로 올리고 한 줄에 세 개씩 놓는다 */
   nav {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: static;
+    height: auto;
     gap: 4px;
-    padding: 8px 12px;
+    padding: 6px 10px 10px;
     border-right: 0;
     border-bottom: 1px solid var(--color-border);
   }
 
   nav a {
-    padding: 8px 4px;
+    justify-content: center;
+    padding: 6px 2px;
+    gap: 3px;
+    font-size: 13px;
+    min-height: 42px;
+    white-space: normal;
+    overflow-wrap: anywhere;
     text-align: center;
-  }
-
-  nav p {
-    display: none;
   }
 
   main {

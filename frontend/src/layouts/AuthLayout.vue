@@ -1,4 +1,5 @@
 <script setup>
+import AppLogo from '@/components/common/AppLogo.vue'
 import DisplaySettings from '@/components/common/DisplaySettings.vue'
 
 // 로그인·회원가입·비밀번호 찾기의 공통 배경(S01, S02). 넓은 화면은 좌우, 좁은 화면은 위아래로 놓는다.
@@ -11,17 +12,20 @@ defineProps({
 <template>
   <div class="auth">
     <section class="intro">
-      <p class="brand">{{ $t('app.name') }}</p>
-      <p class="slogan">
-        <span>{{ $t('auth.slogan1') }}</span> <span>{{ $t('auth.slogan2') }}</span>
-        <span>{{ $t('auth.slogan3') }}</span>
-      </p>
-      <p class="description">{{ $t('auth.intro') }}</p>
+      <div class="brand">
+        <AppLogo />
+      </div>
+      <div class="intro-copy">
+        <p class="slogan">
+          <span>{{ $t('auth.slogan1') }}</span> <span>{{ $t('auth.slogan2') }}</span>
+          <span>{{ $t('auth.slogan3') }}</span>
+        </p>
+      </div>
     </section>
     <main>
       <div class="form">
         <h1>{{ title }}</h1>
-        <p class="muted">{{ description }}</p>
+        <p v-if="description" class="muted">{{ description }}</p>
         <slot />
       </div>
     </main>
@@ -33,30 +37,34 @@ defineProps({
 .auth {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(380px, 47vw, 500px);
+  grid-template-columns: minmax(0, 1fr) clamp(400px, 46vw, 560px);
   min-height: 100vh;
 }
 
 .intro {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  padding: clamp(36px, 5vw, 72px);
-  background: linear-gradient(150deg, var(--color-intro-from), var(--color-intro-to));
-  color: #fff;
+  justify-content: space-between;
+  gap: 48px;
+  padding: clamp(32px, 4.5vw, 56px);
+  background: linear-gradient(150deg, light-dark(#7d42a1, #4b2562), light-dark(#54286f, #311542));
+  color: white;
 }
 
 .brand {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+}
+
+.intro-copy {
+  max-width: 540px;
 }
 
 .slogan {
-  margin-block: 24px;
-  font-size: clamp(30px, 4.2vw, 56px);
+  margin-bottom: 18px;
+  font-size: clamp(30px, 3.8vw, 48px);
   font-weight: 700;
-  line-height: 1.26;
+  line-height: 1.24;
   letter-spacing: -0.035em;
 }
 
@@ -65,14 +73,18 @@ defineProps({
 }
 
 .description {
-  color: rgb(255 255 255 / 82%);
+  max-width: 44ch;
+  color: var(--color-muted);
+  font-size: 15px;
+  line-height: 1.65;
 }
 
 main {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 72px clamp(36px, 4vw, 56px) 48px;
+  padding: 72px clamp(32px, 4vw, 56px) 48px;
+  background: var(--color-surface);
 }
 
 .form {
@@ -82,36 +94,42 @@ main {
 
 .corner {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 20px;
+  right: 20px;
 }
 
 h1 {
   margin-bottom: 6px;
-  font-size: 30px;
+  font-size: 28px;
 }
 
-/* 좁은 화면은 색 면 없이 옅은 바탕 위에 흰 상자를 놓는다 */
+.form > .muted {
+  font-size: 14px;
+}
+
+/* 좁은 화면은 위쪽에 브랜드와 문구를 간결히 두고 아래에 폼 카드를 쌓는다 */
 @media (max-width: 720px) {
   .auth {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    padding: 28px 16px 40px;
+    gap: 20px;
+    padding: 24px 16px 40px;
+    background: var(--color-page);
   }
+
+  .brand :deep(.logo) { width: 129px; height: 45px; }
 
   .intro {
-    padding: 0 4px 22px;
+    color: var(--color-text);
+    gap: 16px;
+    padding: 4px 4px 0;
+    border-right: 0;
     background: none;
-    color: inherit;
-  }
-
-  .brand {
-    color: var(--color-primary);
   }
 
   .slogan {
-    margin-block: 10px 0;
-    font-size: 26px;
+    margin-bottom: 8px;
+    font-size: 24px;
     line-height: 1.3;
   }
 
@@ -120,43 +138,40 @@ h1 {
     display: inline-block;
   }
 
-  .description {
-    display: none;
-  }
 
   main {
     padding: 0;
+    background: none;
   }
 
   .form {
     max-width: none;
-    padding: 26px 20px;
-    border-radius: 20px;
+    padding: 24px 20px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
     background: var(--color-surface);
-    box-shadow: 0 0 0 1px var(--color-panel-line);
-  }
-
-  .form :deep(.input) {
-    min-height: 50px;
-    padding-inline: 18px;
-    background-color: var(--color-chip);
-  }
-
-  .form :deep(.input:not([aria-invalid='true'])) {
-    border-color: light-dark(transparent, var(--color-field));
-  }
-
-  .form :deep(.button.block) {
-    min-height: 54px;
-    border-radius: 99px;
+    box-shadow: var(--shadow-sm);
   }
 
   .corner {
-    top: 22px;
+    top: 20px;
+    right: 16px;
   }
 
   h1 {
-    font-size: 24px;
+    font-size: 22px;
   }
+}
+
+@media (min-width: 721px) {
+  .brand :deep(.logo) { color: white; width: 218px; height: 76px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .form { animation: reveal 180ms ease-out; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(5px); } }
+}
+@media (max-width: 720px) {
+  .form :deep(.button.block) { min-height: 54px; border-radius: 99px; }
+  .form :deep(input.input) { min-height: 50px; }
 }
 </style>

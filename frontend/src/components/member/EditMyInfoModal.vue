@@ -135,13 +135,10 @@ async function submit() {
           autofocus
         />
       </FormField>
-      <FormField
-        v-slot="field"
-        :label="$t('myInfo.emailReadonly')"
-        :hint="$t('myInfo.emailHint')"
-      >
-        <input :value="user.email" v-bind="field" class="input" type="email" readonly />
-      </FormField>
+      <div>
+        <small class="muted">{{ $t('myInfo.emailReadonly') }}</small>
+        <p>{{ user.email }}</p>
+      </div>
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
     </form>
     <template #footer>

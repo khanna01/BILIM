@@ -3,62 +3,69 @@
   /* light-dark(라이트, 다크)는 color-scheme에 맞는 쪽을 고른다. 여기서는 기기 설정을 따른다(자동). */
   color-scheme: light dark;
 
-  --color-primary: light-dark(#723a94, #cba3e8);
-  --color-primary-dark: light-dark(#5b2c78, #d5b5ed); /* 주요 버튼에 마우스를 올렸을 때 */
-  --color-primary-soft: light-dark(#efe4f5, #54406b);
-  --color-on-primary-soft: light-dark(#5b2c78, #f1e2fd);
-  --color-on-accent: light-dark(#ffffff, #241030); /* primary 배경 위의 글자 */
-  --color-ink: light-dark(#2f2538, #5a4478); /* 고른 버튼과 현재 쪽 */
-  --color-on-ink: light-dark(#ffffff, #f6ecff);
+  /* Brand accent: restrained purple only for primary CTAs, active indicators, and focus rings */
+  --color-primary: light-dark(#723a94, #c49be6);
+  --color-primary-dark: light-dark(#5b2c78, #d4b5f0); /* 주요 버튼에 마우스를 올렸을 때 */
+  --color-primary-soft: light-dark(#f4ecf9, #2b2135);
+  --color-on-primary-soft: light-dark(#5b2c78, #ead9fa);
+  --color-on-accent: light-dark(#ffffff, #1a0d24); /* primary 배경 위의 글자 */
 
-  --color-text: light-dark(#201b25, #f4f1f7);
-  --color-muted: light-dark(#635a6b, #c9c2d3);
-  --color-placeholder: light-dark(#756c7d, #aca3b9);
-  --color-disabled: light-dark(#a097a8, #857b94);
-  --color-border: light-dark(#e3dee7, #62586f); /* 구분선과 상자 */
-  --color-field: light-dark(#8c8296, #958ba6); /* 입력칸과 보조 버튼의 테두리 */
-  --color-page: light-dark(#ffffff, #121016); /* 화면 바탕. 그 위에 surface 상자를 놓는다 */
-  --color-surface: light-dark(#ffffff, #292433);
-  --color-surface-soft: light-dark(#f5f0f8, #3d364a);
-  --color-surface-raised: light-dark(#ffffff, #383145); /* 화면 위에 뜨는 모달과 메뉴 */
-  --color-raised-soft: light-dark(#f5f0f8, #4d445e); /* 모달과 메뉴 안의 옅은 바탕 */
-  --color-raised-border: light-dark(#e3dee7, #958ba6);
-  --color-panel-line: light-dark(transparent, #453d4f); /* 어두운 바탕에서 상자의 가장자리 */
-  --color-table-head: light-dark(#f7f4f9, #332d3f);
-  --color-chip: light-dark(#f5f0f8, #3d364a);
-  --color-sidebar: light-dark(#f5f0f8, #292433);
-  --color-backdrop: light-dark(rgb(32 27 37 / 55%), rgb(0 0 0 / 65%));
-  --color-danger: light-dark(#b42318, #ff9a9e);
+  /* Achromatic neutral palette */
+  --color-ink: light-dark(#18181b, #f4f4f5); /* 고른 버튼과 현재 쪽 */
+  --color-on-ink: light-dark(#ffffff, #111214);
+
+  --color-text: light-dark(#18181b, #f4f4f5);
+  --color-muted: light-dark(#63636c, #a1a1aa);
+  --color-placeholder: light-dark(#76767f, #7c7c86);
+  --color-disabled: light-dark(#a1a1aa, #63636c);
+  --color-border: light-dark(#e4e4e7, #2c2e33); /* 구분선과 상자 */
+  --color-field: light-dark(#b4b4bd, #4a4d55); /* 입력칸 테두리 */
+  --color-field-hover: light-dark(#8b8b96, #666a75);
+  --color-page: light-dark(#fafafa, #0f1012); /* 화면 바탕. 그 위에 surface 상자를 놓는다 */
+  --color-surface: light-dark(#ffffff, #17181c);
+  --color-surface-soft: light-dark(#f4f4f5, #212328);
+  --color-surface-raised: light-dark(#ffffff, #1e2025); /* 화면 위에 뜨는 모달과 메뉴 */
+  --color-raised-soft: light-dark(#f4f4f5, #292c33); /* 모달과 메뉴 안의 옅은 바탕 */
+  --color-raised-border: light-dark(#e4e4e7, #353841);
+  --color-panel-line: light-dark(#e4e4e7, #2c2e33); /* 상자의 가장자리 */
+  --color-table-head: light-dark(#f8f8f9, #1c1e23);
+  --color-chip: light-dark(#f4f4f5, #23252b);
+  --color-sidebar: light-dark(#ffffff, #141518);
+  --color-backdrop: light-dark(rgb(15 16 18 / 48%), rgb(0 0 0 / 68%));
+  --color-danger: light-dark(#c62828, #f87171);
 
   /* 상태 배지: 배경(-soft)과 글자. 뜻이 있는 색이라 주 색을 따라 바꾸지 않는다 */
-  --color-green-soft: light-dark(#dff4eb, #173f31);
-  --color-green: light-dark(#17753a, #7fe0a8);
-  --color-blue-soft: light-dark(#e6efff, #1f3659);
-  --color-blue: light-dark(#24509a, #abc8ff);
-  --color-orange-soft: light-dark(#fff0d9, #46320f);
-  --color-orange: light-dark(#85500d, #f3c583);
-  --color-red-soft: light-dark(#ffebe9, #512521);
-  --color-red: light-dark(#a92a22, #ffb3ab);
-  --color-gray-soft: light-dark(#ece9ef, #473f55);
-  --color-gray: light-dark(#4b4452, #dcd6e4);
+  --color-green-soft: light-dark(#e6f4ea, #143326);
+  --color-green: light-dark(#166534, #6ee7b7);
+  --color-blue-soft: light-dark(#e8f0fe, #172a45);
+  --color-blue: light-dark(#1d4ed8, #93c5fd);
+  --color-orange-soft: light-dark(#fff3e0, #38250e);
+  --color-orange: light-dark(#9a3412, #fdba74);
+  --color-red-soft: light-dark(#fef2f2, #381d1d);
+  --color-red: light-dark(#b91c1c, #fca5a5);
+  --color-gray-soft: light-dark(#ececef, #2b2d34);
+  --color-gray: light-dark(#52525b, #d4d4d8);
 
   /* 안내 상자 */
-  --color-info-soft: light-dark(#ede5f3, #3d364a);
-  --color-info: light-dark(#4f4359, #e6e0ec);
-  --color-warning-soft: light-dark(#fff5e6, #3a2b10);
-  --color-warning: light-dark(#7a490c, #f3cb91);
-  --color-danger-soft: light-dark(#ffefed, #44211e);
-  --color-on-danger-soft: light-dark(#a12820, #ffb8b0);
+  --color-info-soft: light-dark(#f4f4f6, #22242a);
+  --color-info: light-dark(#3f3f46, #e4e4e7);
+  --color-warning-soft: light-dark(#fff5e6, #332610);
+  --color-warning: light-dark(#854d0e, #fcd34d);
+  --color-danger-soft: light-dark(#fef2f2, #381d1d);
+  --color-on-danger-soft: light-dark(#b91c1c, #fca5a5);
 
-  /* 로그인 왼쪽 면(위에서 아래로)과 물품 사진의 뒤판 */
-  --color-intro-from: light-dark(#7d42a1, #4b2562);
-  --color-intro-to: light-dark(#54286f, #311542);
-  --color-picture: light-dark(#f5f0f8, #3d364a);
+  /* 로그인 왼쪽 면(중립 차콜)과 물품 사진의 뒤판 */
+  --color-intro-from: light-dark(#18181b, #141518);
+  --color-intro-to: light-dark(#27272a, #1d1f24);
+  --color-picture: light-dark(#f3f3f5, #202227);
 
-  /* 넓은 화면은 각지게, 좁은 화면은 둥글게(아래 720px) */
-  --radius-sm: 3px;
-  --radius: 4px;
-  --radius-lg: 8px;
+  /* 통합된 모서리, 그림자, 전환 곡선 */
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: light-dark(0 1px 2px rgb(0 0 0 / 5%), 0 1px 2px rgb(0 0 0 / 30%));
+  --shadow-md: light-dark(0 8px 24px rgb(0 0 0 / 10%), 0 10px 28px rgb(0 0 0 / 45%));
+  --ease: 150ms cubic-bezier(0.2, 0, 0, 1);
 
   --content-width: 1120px;
 }
@@ -153,6 +160,27 @@ textarea {
   border: 1px solid var(--color-field);
   border-radius: var(--radius);
   background-color: var(--color-surface);
+  transition:
+    border-color var(--ease),
+    background-color var(--ease),
+    box-shadow var(--ease);
+}
+
+.input:hover:not(:disabled, :read-only) {
+  border-color: var(--color-field-hover);
+}
+
+.input:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-primary) 20%, transparent);
+}
+
+@media (forced-colors: active) {
+  .input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
 }
 
 /* 기기마다 다른 화살표 대신 같은 모양을 그린다 */
@@ -194,6 +222,7 @@ textarea.input {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .muted {
@@ -230,14 +259,86 @@ textarea.input {
   gap: 12px;
 }
 
+/* 창 안의 스크롤은 유지하고 마지막 창이 닫히면 페이지 스크롤을 다시 허용한다. */
+:root:has(dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* 챗봇은 화면을 덮는 너비에서만 배경을 고정한다. */
+@media (max-width: 720px) {
+  :root:has(.chat-panel) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
+/* Top-layer <dialog> entry/exit animation (kept top-level for @starting-style) */
+dialog {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    transform: scale(0.97);
+  }
+}
+
+dialog[open] {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    transform: scale(1);
+  }
+
+  @starting-style {
+    dialog[open] {
+      transform: scale(0.97);
+    }
+  }
+}
+
+dialog::backdrop {
+  background-color: rgb(0 0 0 / 0%);
+  transition-property: background-color, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  transition-behavior: allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background-color: var(--color-backdrop, rgb(15 16 18 / 48%));
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    background-color: rgb(0 0 0 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    transition-duration: 100ms;
+  }
+}
+
 @media (max-width: 720px) {
   :root {
-    --radius-sm: 6px;
     --radius: 12px;
     --radius-lg: 16px;
-
-    /* 흰 상자가 도드라지게 바탕을 옅게 칠한다 */
-    --color-page: light-dark(#f4f2f6, #121016);
   }
 
   .card {
@@ -251,5 +352,28 @@ textarea.input {
   /* iOS는 글자가 16px보다 작은 입력칸을 누르면 화면을 확대한다 */
   .input {
     font-size: 16px;
+  }
+}
+
+.detail-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+}
+
+.item-editor {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1024px) {
+  .item-editor {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .item-editor:has(> form) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { fetchAdminItems } from '@/api/adminItems'
 import ItemCell from '@/components/admin/ItemCell.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -27,7 +27,7 @@ const columns = computed(() => [
   { key: 'item', label: t('adminItem.itemAndCode') },
   { key: 'categoryName', label: t('item.category') },
   { key: 'status', label: t('adminTable.status') },
-  { key: 'action', label: t('adminTable.manage') },
+  { key: 'action', label: t('adminTable.manage'), width: '1%' },
 ])
 
 const { data, loading, error, run } = useAsync(fetchAdminItems)
@@ -86,11 +86,19 @@ const emptyText = computed(() =>
       @retry="load"
     >
       <BaseTable :columns="columns" :rows="data?.items ?? []">
-        <template #cell-item="{ row }"><ItemCell :name="row.name" :code="row.managementCode" /></template>
+        <template #cell-item="{ row }">
+          <RouterLink
+            :to="{ name: 'admin-item-detail', params: { id: row.id } }"
+            class="row-link"
+          >
+            <ItemCell :name="row.name" :code="row.managementCode" />
+          </RouterLink>
+        </template>
         <template #cell-categoryName="{ row }">{{ categoryLabel(row.categoryName) }}</template>
         <template #cell-status="{ row }"><StatusBadge kind="item" :value="row.status" /></template>
         <template #cell-action="{ row }">
           <BaseButton
+            variant="ghost"
             size="sm"
             :to="{ name: 'admin-item-detail', params: { id: row.id } }"
             :aria-label="$t('adminItem.editOf', { name: row.name })"
@@ -109,3 +117,18 @@ const emptyText = computed(() =>
     />
   </div>
 </template>
+
+<style scoped>
+.row-link {
+  display: inline-block;
+  border-radius: var(--radius-sm);
+  transition: color var(--ease);
+}
+
+.row-link:hover :deep(b),
+.row-link:focus-visible :deep(b) {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+</style>

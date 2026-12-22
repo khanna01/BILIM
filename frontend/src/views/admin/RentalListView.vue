@@ -76,7 +76,7 @@ const emptyText = computed(() =>
       :empty-text="emptyText"
       @retry="load"
     >
-      <RentalTable :rentals="data?.items ?? []" />
+      <RentalTable :returned="progress === 'RETURNED'" :rentals="data?.items ?? []" />
     </AsyncState>
     <BasePagination
       v-if="data && !error"

@@ -5,11 +5,12 @@ const selected = defineModel({ type: [String, Number], default: null })
 defineProps({
   options: { type: Array, required: true }, // [{ value, label }]
   label: { type: String, required: true }, // 화면에는 보이지 않고 스크린리더가 읽는다
+  variant: { type: String, default: 'tabs' }, // tabs | segmented
 })
 </script>
 
 <template>
-  <div class="chips" role="group" :aria-label="label">
+  <div class="chips" :class="variant" role="group" :aria-label="label">
     <button
       v-for="option in options"
       :key="option.value"
@@ -18,58 +19,96 @@ defineProps({
       :aria-pressed="option.value === selected"
       @click="selected = option.value"
     >
-      {{ option.label }}
+      <slot :option="option">{{ option.label }}</slot>
     </button>
   </div>
 </template>
 
 <style scoped>
-.chips {
+.tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 22px;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--color-border);
 }
 
-button {
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs button {
+  position: relative;
+  flex: none;
   min-height: 40px;
-  padding: 0;
+  padding: 0 12px;
   border: 0;
   border-bottom: 2px solid transparent;
-  background: none;
+  margin-bottom: -1px;
+  background: transparent;
   color: var(--color-muted);
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    color var(--ease),
+    background-color var(--ease),
+    border-color var(--ease);
 }
 
-button:hover {
+.tabs button:hover {
   color: var(--color-text);
+  background: var(--color-surface-soft);
 }
 
-button.selected {
+.tabs button.selected {
   border-bottom-color: var(--color-primary);
   color: var(--color-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
-/* 손가락으로 누르기 쉬운 알약 모양 */
-@media (max-width: 720px) {
-  .chips {
-    gap: 8px;
-  }
+.tabs button.selected:hover {
+  background: transparent;
+}
 
-  button {
-    padding: 6px 16px;
-    border: 0;
-    border-radius: 99px;
-    background: var(--color-surface);
-    box-shadow: inset 0 0 0 1px var(--color-panel-line);
-    font-weight: 600;
-  }
+.segmented {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-soft);
+}
 
-  button.selected {
-    background: var(--color-ink);
-    box-shadow: none;
-    color: var(--color-on-ink);
-  }
+.segmented button {
+  flex: 1 0 auto;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--ease),
+    background-color var(--ease),
+    box-shadow var(--ease);
+}
+
+.segmented button:hover {
+  color: var(--color-text);
+}
+
+.segmented button.selected {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
 }
 </style>

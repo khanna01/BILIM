@@ -1,4 +1,5 @@
 <script setup>
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toApiError } from '@/api/errors'
@@ -60,11 +61,10 @@ async function submit() {
         />
       </FormField>
       <FormField v-slot="field" :label="$t('auth.password')">
-        <input
+        <PasswordInput
           v-model="form.password"
           v-bind="field"
           class="input"
-          type="password"
           :placeholder="$t('auth.passwordPlaceholder')"
           autocomplete="current-password"
           required

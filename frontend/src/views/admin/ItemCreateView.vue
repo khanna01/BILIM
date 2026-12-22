@@ -117,28 +117,29 @@ async function uploadPhotos(itemId) {
     </PageHeader>
 
     <form ref="formElement" class="stack" novalidate @submit.prevent="submit">
-      <section class="card stack" aria-labelledby="photo-title">
-        <div>
-          <h2 id="photo-title">{{ $t('photo.title') }}</h2>
-          <p class="muted">{{ $t('itemCreate.photoHint') }}</p>
-        </div>
-        <NewItemPhotos v-model="photos" :disabled="submitting || drafting">
-          <BaseButton
-            :loading="drafting"
-            :disabled="photos.length === 0 || submitting"
-            @click="fillDraft"
-          >
-            {{ $t('itemCreate.draft') }}
-          </BaseButton>
-        </NewItemPhotos>
-        <div role="status">
-          <p v-if="drafting" class="muted">{{ $t('itemCreate.drafting') }}</p>
-          <NoticeBox v-if="draftNotice" :tone="draftNotice.tone">{{ draftNotice.text }}</NoticeBox>
-        </div>
-      </section>
+      <div class="item-editor">
+        <section class="card stack" aria-labelledby="photo-title">
+          <div>
+            <h2 id="photo-title">{{ $t('photo.title') }}</h2>
+            <p class="muted">{{ $t('itemCreate.photoHint') }}</p>
+          </div>
+          <NewItemPhotos v-model="photos" :disabled="submitting || drafting">
+            <BaseButton
+              :loading="drafting"
+              :disabled="photos.length === 0 || submitting"
+              @click="fillDraft"
+            >
+              {{ $t('itemCreate.draft') }}
+            </BaseButton>
+          </NewItemPhotos>
+          <div role="status">
+            <p v-if="drafting" class="muted">{{ $t('itemCreate.drafting') }}</p>
+            <NoticeBox v-if="draftNotice" :tone="draftNotice.tone">{{ draftNotice.text }}</NoticeBox>
+          </div>
+        </section>
 
-      <ItemFields v-model="form" :errors="errors" />
-
+        <ItemFields v-model="form" :errors="errors" />
+      </div>
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
       <div class="actions">
         <BaseButton :disabled="submitting" :to="{ name: 'admin-items' }">{{ $t('common.cancel') }}</BaseButton>

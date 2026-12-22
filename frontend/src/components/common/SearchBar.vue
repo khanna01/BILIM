@@ -31,7 +31,9 @@ defineEmits(['search'])
 }
 
 .search :slotted(select) {
-  width: 110px;
+  width: auto;
+  min-width: 120px;
+  max-width: 200px;
   flex: none;
 }
 

@@ -1,4 +1,5 @@
 <script setup>
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { reactive, ref, useTemplateRef } from 'vue'
 import { toApiError } from '@/api/errors'
 import { changePassword } from '@/api/members'
@@ -74,31 +75,28 @@ async function submit() {
     <form id="change-password" ref="formElement" class="stack" novalidate @submit.prevent="submit">
       <NoticeBox>{{ $t('changePassword.notice') }}</NoticeBox>
       <FormField v-slot="field" :label="$t('changePassword.current')" :error="errors.currentPassword">
-        <input
+        <PasswordInput
           v-model="form.currentPassword"
           v-bind="field"
           class="input"
-          type="password"
           autocomplete="current-password"
           autofocus
         />
       </FormField>
-      <FormField v-slot="field" :label="$t('changePassword.new')" :error="errors.newPassword">
-        <input
+      <FormField v-slot="field" :label="$t('changePassword.new') + ' · ' + $t('auth.passwordRule')" :error="errors.newPassword">
+        <PasswordInput
           v-model="form.newPassword"
           v-bind="field"
           class="input"
-          type="password"
-          :placeholder="$t('auth.passwordRule')"
+          :placeholder="$t('auth.passwordPlaceholder')"
           autocomplete="new-password"
         />
       </FormField>
       <FormField v-slot="field" :label="$t('changePassword.newConfirm')" :error="errors.newPasswordConfirm">
-        <input
+        <PasswordInput
           v-model="form.newPasswordConfirm"
           v-bind="field"
           class="input"
-          type="password"
           autocomplete="new-password"
         />
       </FormField>

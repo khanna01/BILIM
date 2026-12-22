@@ -1,4 +1,5 @@
 <script setup>
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { ref, useTemplateRef } from 'vue'
 import { toApiError } from '@/api/errors'
 import { withdraw } from '@/api/members'
@@ -78,11 +79,10 @@ async function submit() {
         </GoogleButton>
       </template>
       <FormField v-else v-slot="field" :label="$t('changePassword.current')" :error="passwordError">
-        <input
+        <PasswordInput
           v-model="password"
           v-bind="field"
           class="input"
-          type="password"
           autocomplete="current-password"
           autofocus
         />
@@ -91,7 +91,7 @@ async function submit() {
     </form>
     <template #footer>
       <BaseButton :disabled="submitting" @click="emit('close')">{{ $t('common.cancel') }}</BaseButton>
-      <BaseButton v-if="hasPassword" type="submit" form="withdraw" variant="danger" :loading="submitting">
+      <BaseButton v-if="hasPassword" type="submit" form="withdraw" class="confirm-withdraw" variant="danger" :loading="submitting">
         {{ $t('withdraw.submit') }}
       </BaseButton>
     </template>
@@ -103,4 +103,5 @@ ul {
   padding-left: 18px;
   list-style: disc;
 }
+.confirm-withdraw { border-color: var(--color-danger); }
 </style>

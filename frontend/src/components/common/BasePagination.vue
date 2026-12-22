@@ -56,7 +56,11 @@ button {
   border: 0;
   border-radius: var(--radius);
   background: transparent;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition:
+    background-color var(--ease),
+    color var(--ease);
 }
 
 button:hover:not(:disabled, .current) {
@@ -71,5 +75,6 @@ button:disabled {
 .current {
   background: var(--color-ink);
   color: var(--color-on-ink);
+  font-weight: 600;
 }
 </style>

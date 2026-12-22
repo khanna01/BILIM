@@ -96,36 +96,37 @@ const timeline = computed(() => [
     <AsyncState :loading="loading" :error="error" @retry="load">
       <template v-if="rental">
         <RentalStatusBadges :rental="rental" />
-        <section class="card stack">
-          <h2>{{ rental.itemName }}</h2>
-          <InfoList :items="info" />
-          <p class="links">
-            <RouterLink :to="{ name: 'admin-member-detail', params: { id: rental.memberId } }">
-              {{ $t('adminRental.viewMember', { name: rental.memberName }) }}
-            </RouterLink>
-            <RouterLink :to="{ name: 'admin-item-detail', params: { id: rental.itemId } }">
-              {{ $t('adminRental.viewItem') }}
-            </RouterLink>
-          </p>
-        </section>
+        <div class="detail-columns">
+          <section class="card stack">
+            <h2>{{ rental.itemName }}</h2>
+            <p class="links">
+              <RouterLink :to="{ name: 'admin-member-detail', params: { id: rental.memberId } }">
+                {{ $t('adminRental.viewMember', { name: rental.memberName }) }}
+              </RouterLink>
+              <RouterLink :to="{ name: 'admin-item-detail', params: { id: rental.itemId } }">
+                {{ $t('adminRental.viewItem') }}
+              </RouterLink>
+            </p>
+            <InfoList :items="info" />
+          </section>
 
-        <section class="card stack">
-          <h3>{{ $t('adminRental.timeline') }}</h3>
-          <ol>
-            <li v-for="(event, index) in timeline" :key="index">
-              <b>{{ event.title }}</b>
-              <p class="muted">{{ formatDateTime(event.at) }}</p>
-              <p v-if="event.text" class="muted">{{ event.text }}</p>
-            </li>
-          </ol>
-        </section>
-
+          <section class="card stack">
+            <h3>{{ $t('adminRental.timeline') }}</h3>
+            <ol class="timeline">
+              <li v-for="(event, index) in timeline" :key="index">
+                <b>{{ event.title }}</b>
+                <p class="timestamp muted">{{ formatDateTime(event.at) }}</p>
+                <p v-if="event.text" class="muted">{{ event.text }}</p>
+              </li>
+            </ol>
+          </section>
+        </div>
         <section v-if="rental.adminNotes.length" class="card stack">
           <h3>{{ $t('adminRental.notes') }}</h3>
           <ul class="stack">
             <li v-for="(note, index) in rental.adminNotes" :key="index">
               <p class="note">{{ note.body }}</p>
-              <p class="muted">{{ formatDateTime(note.createdAt) }}</p>
+              <p class="timestamp muted">{{ formatDateTime(note.createdAt) }}</p>
             </li>
           </ul>
           <p class="muted">{{ $t('adminRental.notesHint') }}</p>
@@ -155,22 +156,70 @@ h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  color: var(--color-primary);
   font-size: 14px;
-  text-decoration: underline;
 }
 
-ol {
+.links a {
+  color: var(--color-primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--color-primary) 45%, transparent);
+  text-underline-offset: 3px;
+  transition:
+    color var(--ease),
+    text-decoration-color var(--ease);
+}
+
+.links a:hover {
+  color: var(--color-primary-dark);
+  text-decoration-color: currentColor;
+}
+
+.timeline {
   display: flex;
   flex-direction: column;
   gap: 18px;
   margin: 0;
-  padding: 0 0 0 18px;
-  border-left: 2px solid var(--color-border);
+  padding: 0;
   list-style: none;
 }
 
-ol p,
+.timeline li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-field);
+}
+
+.timeline li:last-child::before {
+  background: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 17px;
+  bottom: -18px;
+  left: 4px;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.timestamp {
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline p,
 ul p:not(.note) {
   font-size: 13px;
 }

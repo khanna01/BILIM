@@ -141,17 +141,19 @@ async function save() {
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <template v-if="item">
-        <form ref="formElement" class="stack" novalidate @submit.prevent="save">
-          <ItemFields v-model="form" :errors="errors" editing />
-          <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
-          <div class="actions">
-            <BaseButton :disabled="saving" @click="resetForm">{{ $t('adminItem.reset') }}</BaseButton>
-            <BaseButton type="submit" variant="primary" :loading="saving">
-              {{ $t('adminItem.save') }}
-            </BaseButton>
-          </div>
-        </form>
-        <ItemPhotoManager :item="item" @changed="refreshItem" />
+        <div class="item-editor">
+          <form ref="formElement" class="stack" novalidate @submit.prevent="save">
+            <ItemFields v-model="form" :errors="errors" editing />
+            <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
+            <div class="actions">
+              <BaseButton :disabled="saving" @click="resetForm">{{ $t('adminItem.reset') }}</BaseButton>
+              <BaseButton type="submit" variant="primary" :loading="saving">
+                {{ $t('adminItem.save') }}
+              </BaseButton>
+            </div>
+          </form>
+          <ItemPhotoManager :item="item" @changed="refreshItem" />
+        </div>
         <ItemOpenTimeManager v-if="item.status !== 'DISPOSED'" :item="item" @updated="applyItem" />
         <ItemStatusManager :item="item" @updated="onStatusChanged" @stale="onStatusStale" />
       </template>

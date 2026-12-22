@@ -2,6 +2,17 @@
 import faq from './faq/en.js'
 
 export default {
+  ui: {
+    logoutConfirm: 'Log out?',
+    registeredEmail: 'Registered email',
+    open: 'Applications open',
+    limit: 'One timed-release item per person.',
+    blocked: 'You can apply again after your return is confirmed.',
+    apply: 'Apply for {period}',
+    reviewing: 'Awaiting admin review',
+    rentals: 'My rentals',
+    checkError: 'Could not check eligibility. Retrying…',
+  },
   app: { name: 'BILIM' },
   language: { label: 'Display language', auto: 'Auto (device)' },
   display: {
@@ -103,6 +114,8 @@ export default {
     email: 'Email',
     emailPlaceholder: 'Enter your email',
     emailInvalid: 'Enter a valid email address.',
+    showPassword: 'Show',
+    hidePassword: 'Hide',
     password: 'Password',
     passwordPlaceholder: 'Enter your password',
     passwordConfirm: 'Confirm password',
@@ -208,6 +221,7 @@ export default {
     clearFilter: 'Clear filters',
     detail: 'View details',
     detailOf: 'View details of {name}',
+    totalCount: '{n} item | {n} items',
   },
 
   itemDetail: {
@@ -267,6 +281,7 @@ export default {
     confirmNotice: 'You can borrow right away without approval. Please confirm when you receive the item.',
     confirm: 'Confirm loan',
     description: 'Check the items you borrowed and when they are due.',
+    pendingSubset: 'Of these, pending return',
     unreturned: 'Not returned',
     overdueNow: 'Overdue now',
     filter: 'Loan filter',
@@ -292,7 +307,7 @@ export default {
     lostReason: 'The item you borrowed was marked as lost, so your return request was rejected. If you find it, tell an admin first and then request a return again.',
     returnTitle: 'Request return',
     returnGuide: 'Bring back the item with all its parts before you request a return.',
-    message: 'Message',
+    message: 'Message (optional)',
     messagePlaceholder: 'If something is wrong with the item, describe it here.',
     returnNotice: 'The loan continues until an admin has checked the item. If you request a return by the due time, you will not be overdue even if the check takes longer.',
     submitReturn: 'Request return',
@@ -405,7 +420,7 @@ export default {
     initialStatus: 'Initial status',
     descriptionPlaceholder: 'Included parts and things to watch out for',
     reset: 'Undo changes',
-    save: 'Save changes',
+    save: 'Save item details',
     saved: 'Your changes were saved.',
     created: 'The item was added.',
     createdWithoutPhoto:
@@ -525,7 +540,7 @@ export default {
     empty: 'There are no requests with the status “{status}”.',
     notice:
       'While a request is pending, the item is still on loan. If an item comes back damaged, complete the return with “Has a problem”.',
-    review: 'Review',
+    review: 'Review return',
     confirmTitle: 'Review return request',
     memberAndDue: '{name} / Due {date}',
     requestedAt: 'Requested {date}',

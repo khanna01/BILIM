@@ -2,6 +2,17 @@
 import faq from './faq/ja.js'
 
 export default {
+  ui: {
+    logoutConfirm: 'ログアウトしますか？',
+    registeredEmail: '登録したメールアドレス',
+    open: '先着順で受付中',
+    limit: '先着順の物品は1人1点までです。',
+    blocked: '返却が完了すると再度申し込めます。',
+    apply: '{period}の貸出を申し込む',
+    reviewing: '管理者が確認中',
+    rentals: '自分の貸出一覧',
+    checkError: '申込資格を再確認しています。',
+  },
   app: { name: 'BILIM' },
   language: { label: '表示言語', auto: '自動（端末の設定）' },
   display: {
@@ -103,6 +114,8 @@ export default {
     email: 'メールアドレス',
     emailPlaceholder: 'メールアドレスを入力',
     emailInvalid: 'メールアドレスの形式が正しくありません。',
+    showPassword: '表示',
+    hidePassword: '隠す',
     password: 'パスワード',
     passwordPlaceholder: 'パスワードを入力',
     passwordConfirm: 'パスワード（確認）',
@@ -205,6 +218,7 @@ export default {
     clearFilter: '条件をクリア',
     detail: '詳細を見る',
     detailOf: '{name}の詳細を見る',
+    totalCount: '全{n}件',
   },
 
   itemDetail: {
@@ -259,6 +273,7 @@ export default {
     confirmNotice: '承認なしですぐに借りられます。備品を受け取るときに確定してください。',
     confirm: '貸出を確定',
     description: '借りた備品と返却期限を確認できます。',
+    pendingSubset: 'うち返却確認待ち',
     unreturned: '未返却',
     overdueNow: '現在の延滞',
     filter: '貸出の区分',
@@ -284,7 +299,7 @@ export default {
     lostReason: '借りている備品が紛失として処理されたため、返却申請は却下されました。備品が見つかったら、管理者に知らせてからもう一度申請してください。',
     returnTitle: '返却申請',
     returnGuide: '備品と付属品をすべて持ってきてから申請してください。',
-    message: '連絡事項',
+    message: '連絡事項（任意）',
     messagePlaceholder: '備品に異常がある場合は入力してください。',
     returnNotice: '管理者が確認するまでは貸出が続きます。期限内に申請すれば、確認が遅れても延滞にはなりません。',
     submitReturn: '申請する',
@@ -395,7 +410,7 @@ export default {
     initialStatus: '初期状態',
     descriptionPlaceholder: '付属品と使用時の注意事項',
     reset: '入力を元に戻す',
-    save: '変更を保存',
+    save: '基本情報を保存',
     saved: '変更内容を保存しました。',
     created: '備品を登録しました。',
     createdWithoutPhoto:
@@ -514,7 +529,7 @@ export default {
     empty: '「{status}」の申請はありません。',
     notice:
       '確認待ちの間、備品は貸出中のままです。破損して戻った備品は「異常あり」で返却を完了してください。',
-    review: '確認',
+    review: '返却確認',
     confirmTitle: '返却申請の確認',
     memberAndDue: '{name} / 返却期限 {date}',
     requestedAt: '申請 {date}',

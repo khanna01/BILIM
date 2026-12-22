@@ -8,8 +8,20 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import RentalBadges from '@/components/rental/RentalBadges.vue'
 import ReturnRequestModal from '@/components/rental/ReturnRequestModal.vue'
 import { useAsync } from '@/composables/useAsync'
-import { t } from '@/i18n'
-import { formatDateTime } from '@/utils/datetime'
+import { locale, t } from '@/i18n'
+import { serverNow } from '@/utils/serverClock'
+import { formatDateTime, parseUtc } from '@/utils/datetime'
+
+// 한국의 날짜 경계를 기준으로 오늘·내일을 표시한다.
+function relativeDue(value) {
+  const date = parseUtc(value)
+  if (!date) return ''
+  const day = ms => Math.floor((ms + 9 * 3600000) / 86400000)
+  const offset = day(date.getTime()) - day(serverNow())
+  const label = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(offset, 'day')
+  const time = new Intl.DateTimeFormat(locale.value, { timeZone: 'Asia/Seoul', timeStyle: 'short' }).format(date)
+  return label + ' ' + time
+}
 
 const props = defineProps({
   id: { type: String, required: true }, // 주소의 /rentals/:id
@@ -57,35 +69,47 @@ function onRequested() {
 
 <template>
   <div class="stack">
-    <PageHeader :title="$t('page.rentalDetail')" :description="$t('rental.number', { id })">
+    <PageHeader class="rental-header" :title="$t('page.rentalDetail')" :description="$t('rental.number', { id })">
       <BaseButton :to="{ name: 'rentals' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <div v-if="rental" class="stack">
-        <RentalBadges :rental="rental" />
-        <section class="card">
-          <h2>{{ rental.itemName }}</h2>
-          <InfoList
-            :items="[
-              { label: $t('item.managementCode'), value: rental.managementCode },
-              { label: $t('rental.period'), value: $t('unit.days', rental.rentalDays) },
-              { label: $t('rental.rentedAt'), value: formatDateTime(rental.rentedAt) },
-              { label: $t('rental.dueAt'), value: formatDateTime(rental.dueAt) },
-              { label: $t('rental.returnedAt'), value: formatDateTime(rental.returnedAt) },
-            ]"
-          />
-        </section>
-        <section class="card">
-          <h3>{{ $t('rental.timeline') }}</h3>
-          <ol>
-            <li v-for="(step, index) in history" :key="index">
-              <b>{{ step.title }}</b>
-              <p class="muted">{{ formatDateTime(step.at) }}</p>
-              <p v-if="step.note" class="note muted">{{ step.note }}</p>
-            </li>
-          </ol>
-        </section>
+        <div class="detail-columns">
+          <section class="card">
+            <div class="item-heading"><h2>{{ rental.itemName }}</h2><RentalBadges :rental="rental" /></div>
+            <InfoList
+              :items="[
+                { label: $t('item.managementCode'), value: rental.managementCode },
+                { label: $t('rental.period'), value: $t('unit.days', rental.rentalDays) },
+                { label: $t('rental.rentedAt'), value: formatDateTime(rental.rentedAt) },
+              ]"
+            />
+            <div class="deadline">
+              <span>{{ $t('rental.dueAt') }}</span>
+              <strong>{{ formatDateTime(rental.dueAt) }}</strong>
+              <small v-if="!rental.returnedAt">{{ relativeDue(rental.dueAt) }}</small>
+            </div>
+            <InfoList v-if="rental.returnedAt"
+              :items="[{ label: $t('rental.returnedAt'), value: formatDateTime(rental.returnedAt) }]" />
+          </section>
+          <section class="card">
+            <h3>{{ $t('rental.timeline') }}</h3>
+            <ol class="timeline">
+              <li
+                v-for="(step, index) in history"
+                :key="index"
+                :class="{ current: index === history.length - 1 }"
+              >
+                <b>{{ step.title }}</b>
+                <p class="timestamp muted">
+                  <time :datetime="step.at">{{ formatDateTime(step.at) }}</time>
+                </p>
+                <p v-if="step.note" class="note muted">{{ step.note }}</p>
+              </li>
+            </ol>
+          </section>
+        </div>
         <div v-if="!rental.returnedAt && !rental.returnPending" class="actions">
           <BaseButton variant="primary" @click="returning = true">
             {{ $t('rental.requestReturn') }}
@@ -114,20 +138,77 @@ h3 {
   font-size: 15px;
 }
 
-ol {
+.timeline {
   display: grid;
-  gap: 18px;
+  gap: 0;
   margin: 0;
-  padding: 2px 0 2px 20px;
-  border-left: 2px solid var(--color-border);
+  padding: 2px 0;
   list-style: none;
 }
 
-li p {
+.timeline li {
+  position: relative;
+  padding: 0 0 22px 26px;
+}
+
+.timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.timeline li::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-field);
+  border-radius: 50%;
+  background: var(--color-surface);
+  z-index: 1;
+}
+
+.timeline li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: -6px;
+  left: 4px;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.timeline li.current::before {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.timeline b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.timeline li p {
+  margin-top: 2px;
   font-size: 13px;
 }
 
+.timestamp {
+  font-variant-numeric: tabular-nums;
+}
+
 .note {
+  margin-top: 4px;
   white-space: pre-line;
 }
+
+.rental-header :deep(div), .item-heading, .deadline {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+}
+.item-heading { justify-content: space-between; margin-bottom: 16px; }
+.deadline { margin: 10px 0; font-size: 14px; }
+.deadline span { min-width: 114px; color: var(--color-muted); }
+.deadline small { color: var(--color-primary); }
+@media (max-width: 720px) { .actions :deep(.button) { width: 100%; } }
 </style>

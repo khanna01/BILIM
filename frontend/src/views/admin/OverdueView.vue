@@ -9,7 +9,6 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import BaseTable from '@/components/common/BaseTable.vue'
 import FilterChips from '@/components/common/FilterChips.vue'
-import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import StatCard from '@/components/common/StatCard.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -60,25 +59,28 @@ const emptyText = computed(() =>
 
 <template>
   <div class="stack">
-    <PageHeader
-      :title="$t('page.adminOverdue')"
-      :description="tab === 'attention' ? $t('attention.title') : $t('adminOverdue.description')"
-    />
-    <div v-if="tab !== 'attention'" class="grid-3">
-      <StatCard :label="$t('adminTable.overdueRentals')" :value="summary?.overdueRentalCount" />
-      <StatCard
-        :label="$t('adminTable.overdueMembers')"
-        :value="summary?.overdueMemberCount"
-        :unit="$t('unit.people')"
-      />
-      <StatCard :label="$t('adminOverdue.pendingOverdue')" :value="summary?.overduePendingCount" />
-    </div>
+    <PageHeader :title="$t('page.adminOverdue')" />
     <FilterChips
       :label="$t('adminOverdue.type')"
       :model-value="tab"
       :options="tabs"
       @update:model-value="router.push({ query: { tab: $event } })"
     />
+    <p class="muted">{{ tab === 'attention' ? $t('attention.title') : $t('adminOverdue.description') }}</p>
+    <div v-if="tab !== 'attention'" class="grid-3">
+      <StatCard
+        :label="$t('adminTable.overdueRentals')"
+        :value="summary?.overdueRentalCount"
+        :alert="(summary?.overdueRentalCount ?? 0) > 0"
+      />
+      <StatCard
+        :label="$t('adminTable.overdueMembers')"
+        :value="summary?.overdueMemberCount"
+        :unit="$t('unit.people')"
+        :alert="(summary?.overdueMemberCount ?? 0) > 0"
+      />
+      <StatCard :label="$t('adminOverdue.pendingOverdue')" :value="summary?.overduePendingCount" />
+    </div>
     <RentalAttentionTable v-if="tab === 'attention'" :type="type" :page="page" />
     <template v-else>
       <AsyncState
@@ -121,13 +123,18 @@ const emptyText = computed(() =>
         :total="data.total"
         @update:page="router.push({ query: { ...$route.query, page: $event } })"
       />
-      <NoticeBox>{{ $t('adminOverdue.notice') }}</NoticeBox>
+      <p class="footnote muted">{{ $t('adminOverdue.notice') }}</p>
     </template>
   </div>
 </template>
 
 <style scoped>
 .email {
+  font-size: 13px;
+}
+
+.footnote {
+  padding-top: 4px;
   font-size: 13px;
 }
 </style>
