@@ -30,6 +30,7 @@ const cards = [
         :class="summary[card.key] > 0 && (card.type === 'OVERDUE' ? 'late' : 'soon')"
       >
         <StatCard :label="$t(card.label)" :value="summary[card.key]" />
+        <span v-if="linked" aria-hidden="true">›</span>
       </component>
     </div>
     <p class="muted">{{ $t('attention.notice') }}</p>
@@ -50,47 +51,39 @@ const cards = [
 }
 
 .cards > * {
-  display: block;
-  border: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 14px;
   border-radius: var(--radius-lg);
-  transition:
-    border-color var(--ease),
-    background-color var(--ease),
-    box-shadow var(--ease);
+  background: var(--color-surface-soft);
+  transition: background-color var(--ease);
 }
 
-/* 숫자 카드 자체의 테두리·바탕을 비워 바깥의 옅은 강조 상자와 겹치지 않게 한다 */
 .cards .stat {
+  padding-right: 0;
   border: 0;
   background: none;
   box-shadow: none;
+  overflow-wrap: anywhere;
 }
 
-.late {
+.cards span {
+  font-size: 24px;
+  color: var(--color-muted);
+}
+
+.cards .late {
   color: var(--color-danger);
-  border-color: color-mix(in oklab, var(--color-danger) 28%, var(--color-border));
-  background: color-mix(in oklab, var(--color-danger-soft) 60%, var(--color-surface));
-}
-
-.soon {
-  color: var(--color-warning);
-  border-color: color-mix(in oklab, var(--color-warning) 28%, var(--color-border));
-  background: color-mix(in oklab, var(--color-warning-soft) 60%, var(--color-surface));
-}
-
-a {
-  cursor: pointer;
-}
-
-a.late:hover {
-  border-color: color-mix(in oklab, var(--color-danger) 50%, var(--color-border));
   background: var(--color-danger-soft);
-  box-shadow: var(--shadow-sm);
 }
 
-a.soon:hover {
-  border-color: color-mix(in oklab, var(--color-warning) 50%, var(--color-border));
-  background: var(--color-warning-soft);
-  box-shadow: var(--shadow-sm);
+.cards .soon {
+  color: var(--color-on-primary-soft);
+  background: var(--color-primary-soft);
+}
+
+.cards a:hover {
+  box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 </style>

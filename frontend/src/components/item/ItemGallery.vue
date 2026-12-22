@@ -79,7 +79,10 @@ function move(step) {
 <style scoped>
 .gallery {
   position: relative;
-  min-height: 560px;
+}
+
+.photo :deep(img) {
+  object-fit: contain;
 }
 
 .track {
@@ -153,13 +156,6 @@ function move(step) {
 @media (prefers-reduced-motion: no-preference) {
   .track {
     scroll-behavior: smooth;
-  }
-}
-
-@media (max-width: 720px) {
-  .gallery {
-    min-height: 0;
-    aspect-ratio: 4 / 3;
   }
 }
 

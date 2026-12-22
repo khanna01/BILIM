@@ -46,7 +46,6 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
           <h1>{{ item.name }}</h1>
           <p class="meta">
             <span>{{ categoryLabel(item.categoryName) }}</span>
-            <span class="sep" aria-hidden="true">·</span>
             <span class="code">{{ item.managementCode }}</span>
           </p>
           <ItemStatusText v-if="!item.availableFrom" class="status" :value="item.status" />
@@ -91,10 +90,6 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
   .overview.placeholder {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
-
-  .placeholder .gallery {
-    min-height: 0;
-  }
 }
 
 .overview {
@@ -116,19 +111,24 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 
 .meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
   margin-bottom: 6px;
   color: var(--color-muted);
   font-size: 13px;
 }
 
-.sep {
-  opacity: 0.6;
+.meta > :first-child {
+  flex: none;
+  max-width: 40%;
+  overflow-wrap: anywhere;
 }
 
 .code {
+  border-inline-start: 1px solid var(--color-border);
+  padding-inline-start: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -152,7 +152,6 @@ h1 {
 .rental {
   display: grid;
   gap: 14px;
-  margin-top: auto;
   padding-top: 22px;
 }
 
@@ -165,6 +164,13 @@ h1 {
   min-height: 52px;
 }
 
+@container detail (656px < width <= 820px) {
+  /* 44px 버튼 7개와 간격, 양옆 여백을 확보한다. */
+  .overview {
+    grid-template-columns: minmax(0, 1fr) minmax(378px, 1fr);
+  }
+  .summary { padding: 20px; }
+}
 
 @container detail (max-width: 656px) {
   .overview,
@@ -173,18 +179,15 @@ h1 {
   }
 
   .overview .gallery {
-    min-height: 0;
     aspect-ratio: 4 / 3;
   }
-}
 
-@container detail (max-width: 656px) {
   .overview.placeholder .gallery { height: 150px; aspect-ratio: auto; }
 }
 @media (max-width: 720px) {
   .summary { padding: 18px; }
   h1 { font-size: 22px; }
-  .rental { margin-top: 0; padding-top: 16px; }
+  .rental { padding-top: 16px; }
   .timed .description { order: 1; }
 }
 </style>

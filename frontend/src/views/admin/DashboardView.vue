@@ -72,6 +72,26 @@ const itemSegments = computed(() =>
 
     <ResultNotice :message="message" />
 
+    <section class="card attention-panel" aria-labelledby="attention-title">
+      <div class="section-head attention-head">
+        <h2 id="attention-title" class="attention-title">{{ $t('attention.title') }}</h2>
+        <BaseButton
+          size="sm"
+          :to="{ name: 'admin-overdue', query: { tab: 'attention' } }"
+          :aria-label="$t('attention.viewAll')"
+        >
+          {{ $t('dashboard.viewAll') }}
+        </BaseButton>
+      </div>
+      <AsyncState
+        :loading="attention.loading.value"
+        :error="attention.error.value"
+        @retry="load"
+      >
+        <RentalAttentionSummary v-if="attention.data.value" :summary="attention.data.value" linked />
+      </AsyncState>
+    </section>
+
     <AsyncState :loading="summary.loading.value" :error="summary.error.value" @retry="load">
       <template v-if="summary.data.value">
         <div class="grid-3">
@@ -142,7 +162,6 @@ const itemSegments = computed(() =>
       <div class="section-head">
         <h2 id="pending-title">{{ $t('dashboard.pendingTitle') }}</h2>
         <BaseButton
-          variant="ghost"
           size="sm"
           :to="{ name: 'admin-returns' }"
           :aria-label="$t('dashboard.viewAllReturns')"
@@ -159,32 +178,10 @@ const itemSegments = computed(() =>
       </AsyncState>
     </section>
 
-    <section class="attention-panel" aria-labelledby="attention-title">
-      <div class="section-head attention-head">
-        <h2 id="attention-title" class="attention-title">{{ $t('attention.title') }}</h2>
-        <BaseButton
-          variant="ghost"
-          size="sm"
-          :to="{ name: 'admin-overdue', query: { tab: 'attention' } }"
-          :aria-label="$t('attention.viewAll')"
-        >
-          {{ $t('dashboard.viewAll') }}
-        </BaseButton>
-      </div>
-      <AsyncState
-        :loading="attention.loading.value"
-        :error="attention.error.value"
-        @retry="load"
-      >
-        <RentalAttentionSummary v-if="attention.data.value" :summary="attention.data.value" linked />
-      </AsyncState>
-    </section>
-
     <section class="stack" aria-labelledby="overdue-title">
       <div class="section-head">
         <h2 id="overdue-title">{{ $t('dashboard.overdueTitle') }}</h2>
         <BaseButton
-          variant="ghost"
           size="sm"
           :to="{ name: 'admin-overdue' }"
           :aria-label="$t('dashboard.viewAllOverdue')"
@@ -301,9 +298,7 @@ const itemSegments = computed(() =>
   display: grid;
   gap: 12px;
   padding: 18px 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface-soft);
+  border-color: color-mix(in oklab, var(--color-primary) 30%, var(--color-border));
 }
 
 .section-head {
@@ -323,7 +318,19 @@ h2 {
 }
 
 .attention-title {
-  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-wrap: balance;
+}
+
+.attention-title::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 1em;
+  background: var(--color-primary);
+  border-radius: 99px;
 }
 
 @media (prefers-reduced-motion: reduce) {

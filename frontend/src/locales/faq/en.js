@@ -123,7 +123,7 @@ export default {
       },
       cancel: {
         q: 'Can I cancel a return request?',
-        a: 'You cannot cancel it on the website. If you made the request by mistake, please tell an admin.',
+        a: 'Before an admin processes your request, select Cancel return request in your current rentals and confirm. The deadline stays the same. If it has passed, the rental becomes overdue immediately.',
       },
       finished: {
         q: 'How do I know the return is complete?',

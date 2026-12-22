@@ -64,7 +64,7 @@ page는 1 이상, size는 1~100이며 유효하지 않은 조건은 400입니다
     "rentalId": 42, "itemId": 3, "itemName": "우산", "managementCode": "A3",
     "rentedAt": "2026-12-15T03:00:00", "dueAt": "2026-12-17T03:00:00",
     "returnEffectiveAt": null, "returnedAt": null,
-    "returnPending": true, "overdue": true, "returnedLate": false, "overdueSeconds": 600
+    "returnPending": true, "pendingReturnRequestId": 42, "overdue": true, "returnedLate": false, "overdueSeconds": 600
   }],
   "page": 1, "size": 10, "total": 1
 }
@@ -86,9 +86,16 @@ page는 1 이상, size는 1~100이며 유효하지 않은 조건은 400입니다
 | 권한 | 요청 | 성공 |
 |---|---|---|
 | 회원 | `POST /api/v1/rentals/{rentalId}/return-requests` | 201 |
+| 회원 | `PATCH /api/v1/rentals/{rentalId}/return-requests/{requestId}/cancel` | 204 |
 | 관리자 | `PATCH /api/v1/admin/return-requests/{requestId}/complete` | 200 |
 | 회원 | `GET /api/v1/rentals/{rentalId}` | 200 |
 | 관리자 | `GET /api/v1/admin/rentals/{rentalId}` | 200 |
+
+### 회원 반납 신청 취소
+
+내 대여 목록의 `pendingReturnRequestId`를 신청 번호로 사용합니다. 대기 중인 신청이 없으면 값은 null입니다. 요청 본문은 없으며 본인의 대기 중인 신청만 취소할 수 있습니다. 타인의 대여는 403, 이미 처리됐거나 해당 대여의 대기 신청과 번호가 다르면 409를 반환합니다.
+
+취소 시 신청은 `CANCELLED`로 기록됩니다. 대여와 반납 기한을 유지하고 기한이 지났다면 즉시 연체로 표시합니다. 재신청하면 새 신청 번호가 발급됩니다.
 
 ### 회원 반납 신청
 
