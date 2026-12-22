@@ -448,9 +448,8 @@ export default {
   },
 
   photo: {
-    reorder: 'Drag a photo or select its position. On touchscreens, hold for 0.4 seconds before dragging.',
     position: 'Change position of photo {number}',
-    drop: 'Drop photos here or paste from the clipboard.',
+    drop: 'Drop or paste photos here. Drag to reorder.',
     title: 'Photos',
     hint: 'The first photo is the main photo. Changes are saved right away.',
     empty: 'There are no photos.',

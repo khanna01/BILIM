@@ -62,7 +62,6 @@ onUnmounted(() => photos.value.forEach(({ url }) => URL.revokeObjectURL(url)))
 <template>
   <div class="stack drop" @dragover.prevent @drop.prevent="append([...$event.dataTransfer.files])">
     <p class="muted">{{ $t('photo.drop') }}</p>
-    <p v-if="photos.length > 1" class="muted">{{ $t('photo.reorder') }}</p>
     <PhotoGrid v-slot="{ photo, number }" :photos="photos" reorderable @move="move"
                :can-add="photos.length < MAX_PHOTOS" :disabled="disabled" @add="input.click()">
       <select
