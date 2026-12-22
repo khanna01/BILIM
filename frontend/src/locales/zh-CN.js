@@ -431,7 +431,8 @@ export default {
 
   photo: {
     position: '更改第 {number} 张照片的顺序',
-    drop: '将照片拖放或粘贴到此处。拖动照片可调整顺序。',
+    drop: '拖放或按 {key} + V',
+    reorder: '拖动照片可调整顺序。',
     title: '照片',
     hint: '第一张照片为主图。修改后会立即保存。',
     empty: '还没有照片。',

@@ -9,6 +9,7 @@ const props = defineProps({
   photos: { type: Array, required: true }, // [{ id, url }]
 })
 const emit = defineEmits(['add', 'move'])
+const pasteKey = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
 const enabled = computed(() => props.reorderable && !props.disabled && props.photos.length > 1)
 const drag = ref(null)
 let start = null
@@ -66,7 +67,7 @@ function finish(event) {
 </script>
 
 <template>
-  <ul v-if="photos.length">
+  <ul v-if="photos.length || (reorderable && canAdd)">
     <li v-for="(photo, index) in photos" :key="photo.id" :data-photo-index="index"
         :class="{ movable: enabled, moving: drag?.index === index, target: drag?.target === index }">
       <img
@@ -81,8 +82,14 @@ function finish(event) {
       <span v-if="index === 0" class="main">{{ $t('photo.main') }}</span>
       <div class="buttons"><slot :photo="photo" :number="index + 1" /></div>
     </li>
-    <li v-if="canAdd">
-      <button type="button" class="add" :aria-label="$t('photo.add')" :disabled="disabled" @click="$emit('add')">+</button>
+    <li v-if="canAdd" :class="{ empty: !photos.length }">
+      <button type="button" class="add" :aria-label="$t('photo.add')" :disabled="disabled" @click="$emit('add')">
+        <span aria-hidden="true">+</span>
+        <template v-if="!photos.length">
+          <span class="desktop-hint">{{ $t('photo.drop', { key: pasteKey }) }}</span>
+          <span class="touch-hint">{{ $t('photo.add') }}</span>
+        </template>
+      </button>
     </li>
   </ul>
   <Teleport to="body">
@@ -114,6 +121,31 @@ li {
   font-size: 30px;
   cursor: pointer;
 }
+.empty {
+  width: 100%;
+  max-width: none;
+}
+
+.empty .add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.desktop-hint, .touch-hint {
+  font-size: 14px;
+  color: var(--color-on-primary-soft);
+}
+
+.touch-hint { display: none; }
+@media (pointer: coarse) {
+  .desktop-hint { display: none; }
+  .touch-hint { display: inline; }
+}
+
 .buttons :deep(.remove) {
   position: absolute;
   top: 4px;

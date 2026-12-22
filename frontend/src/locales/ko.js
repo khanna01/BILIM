@@ -446,7 +446,8 @@ export default {
 
   photo: {
     position: '사진 {number} 순서 변경',
-    drop: '사진을 끌어 놓거나 붙여넣으세요. 드래그해서 순서를 변경할 수 있습니다.',
+    drop: 'Drag & Drop or {key} + V',
+    reorder: '드래그해서 순서를 변경할 수 있습니다.',
     title: '사진',
     hint: '첫 번째 사진이 대표 사진입니다. 바꾸면 바로 저장됩니다.',
     empty: '등록된 사진이 없습니다.',

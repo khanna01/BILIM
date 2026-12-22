@@ -449,7 +449,8 @@ export default {
 
   photo: {
     position: 'Change position of photo {number}',
-    drop: 'Drop or paste photos here. Drag to reorder.',
+    drop: 'Drag & Drop or {key} + V',
+    reorder: 'Drag to reorder.',
     title: 'Photos',
     hint: 'The first photo is the main photo. Changes are saved right away.',
     empty: 'There are no photos.',
