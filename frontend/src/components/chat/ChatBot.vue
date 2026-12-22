@@ -13,7 +13,7 @@ import ChatFaq from '@/components/chat/ChatFaq.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { categoryLabel } from '@/constants/categories'
-import { locale, t, tm } from '@/i18n'
+import { locale, t } from '@/i18n'
 
 // 회원 화면 오른쪽 아래의 챗봇(사용법 안내, 물품 추천). MemberLayout에 있어 화면을 옮겨도 대화가 남는다.
 // 대화는 이 화면에만 있고 새로고침하면 사라진다. 최근 성공한 질문 최대 5개와 카드 순서만 후속 질문에 첨부한다.
@@ -52,10 +52,10 @@ const waitingIndex = ref(0)
 watch(sending, (active, _, onCleanup) => {
   if (!active) return
   waitingIndex.value = 0
-  const timer = setInterval(() => {
-    waitingIndex.value = (waitingIndex.value + 1) % tm('chat.waiting').length
-  }, 4000)
-  onCleanup(() => clearInterval(timer))
+  const timers = [5000, 12000].map((delay, index) =>
+    setTimeout(() => { waitingIndex.value = index + 1 }, delay),
+  )
+  onCleanup(() => timers.forEach(clearTimeout))
 })
 
 const button = useTemplateRef('button')
@@ -67,6 +67,17 @@ const heading = useTemplateRef('heading')
 
 const mobile = window.matchMedia('(max-width: 720px)')
 const narrow = ref(mobile.matches)
+const expanded = ref(false)
+
+async function toggleSize() {
+  const list = log.value
+  const atEnd = list && list.scrollHeight - list.scrollTop <= list.clientHeight + 2
+  expanded.value = !expanded.value
+  await nextTick()
+  resizeInput()
+  if (atEnd) await scrollToEnd()
+}
+
 function syncWidth() {
   narrow.value = mobile.matches
 }
@@ -110,6 +121,7 @@ watch(panel, async (element, _, onCleanup) => {
 
 async function closePanel() {
   open.value = false
+  expanded.value = false
   await nextTick()
   button.value?.focus({ preventScroll: true })
 }
@@ -280,7 +292,6 @@ function onEnter(event) {
     ref="button"
     type="button"
     class="toggle"
-    :class="{ 'on-detail': ['item-detail', 'rental-detail'].includes($route.name) }"
     :aria-label="$t('chat.open')"
     :title="$t('chat.open')"
     aria-haspopup="dialog"
@@ -298,6 +309,7 @@ function onEnter(event) {
     v-else
     ref="panel"
     class="panel chat-panel"
+    :class="{ expanded: expanded && !narrow }"
     :role="narrow ? undefined : 'dialog'"
     :aria-labelledby="titleId"
     @keydown.esc="onEsc"
@@ -308,6 +320,19 @@ function onEnter(event) {
       <BaseButton v-if="messages.length" size="sm" @click="toggleView">
         {{ showFaq ? $t('chat.toChat') : $t('chat.faq') }}
       </BaseButton>
+      <button
+        v-if="!narrow"
+        type="button"
+        class="resize"
+        :aria-label="expanded ? $t('chat.restore') : $t('chat.expand')"
+        :title="expanded ? $t('chat.restore') : $t('chat.expand')"
+        @click="toggleSize"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path v-if="expanded" d="M20 10h-6V4m0 6 7-7M4 14h6v6m0-6-7 7" />
+          <path v-else d="M14 4h6v6m0-6-7 7M4 14v6h6m-6 0 7-7" />
+        </svg>
+      </button>
       <button type="button" class="close" :aria-label="$t('common.close')" @click="closePanel">✕</button>
     </header>
 
@@ -347,7 +372,7 @@ function onEnter(event) {
 
       <p v-if="sending" class="waiting muted">
         <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span aria-live="off">{{ $tm('chat.waiting')[waitingIndex] }}</span>
+        <span class="ai-wait" aria-live="off">{{ $tm('chat.waiting')[waitingIndex] }}</span>
       </p>
       <NoticeBox v-if="failure" tone="danger">
         <p>{{ failure.message }}</p>
@@ -369,7 +394,7 @@ function onEnter(event) {
         :placeholder="$t('chat.placeholder')"
         @keydown.enter="onEnter"
       ></textarea>
-      <BaseButton type="submit" :aria-label="$t('chat.send')" variant="primary" :disabled="sending || !question.trim()">
+      <BaseButton class="send" type="submit" :aria-label="$t('chat.send')" variant="primary" :disabled="sending || !question.trim()">
         <SendIcon />
       </BaseButton>
     </form>
@@ -398,16 +423,16 @@ function onEnter(event) {
   place-items: center;
   width: 56px;
   height: 56px;
-  border: 0;
+  border: 2px solid var(--color-surface);
   border-radius: 50%;
-  background: var(--color-primary);
+  background: var(--ai-gradient);
   color: var(--color-on-accent);
   cursor: pointer;
   transition: background-color var(--ease);
 }
 
 .toggle:hover {
-  background: var(--color-primary-dark);
+  filter: brightness(1.08);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -448,6 +473,18 @@ svg {
   background: var(--color-surface-raised);
 }
 
+.panel.expanded {
+  width: min(520px, 100vw - 40px);
+  height: min(800px, 100dvh - 40px);
+}
+
+.send.button:disabled {
+  opacity: 1;
+  color: var(--color-muted);
+  background: var(--color-raised-soft);
+  border-color: var(--color-border);
+}
+
 header {
   display: flex;
   align-items: center;
@@ -461,6 +498,7 @@ h2 {
   font-size: 17px;
 }
 
+.resize,
 .close {
   display: grid;
   place-items: center;
@@ -480,6 +518,7 @@ h2 {
     color var(--ease);
 }
 
+.resize:hover,
 .close:hover {
   background: var(--color-raised-soft);
   color: var(--color-text);
@@ -573,13 +612,6 @@ h2 {
 .text strong { font-weight: 700; }
 .dots { display: inline-flex; gap: 4px; }
 .dots i { background: var(--color-primary); width: 6px; height: 6px; border-radius: 50%; }
-@media (prefers-reduced-motion: no-preference) {
-  .dots i { animation: pulse 1s infinite alternate; }
-  .dots i:nth-child(2) { animation-delay: 150ms; }
-  .dots i:nth-child(3) { animation-delay: 300ms; }
-}
-@keyframes pulse { from { opacity: .3; } to { transform: translateY(-3px); } }
-
 .retry {
   margin-top: 10px;
 }
@@ -622,13 +654,6 @@ summary span {
     bottom: 14px;
     width: 48px;
     height: 48px;
-  }
-
-  /* 기한과 대여 버튼을 가리지 않도록 목록 복귀 버튼 맞은편에 둔다. */
-  .toggle.on-detail {
-    position: absolute;
-    inset: 22px 16px auto auto;
-    z-index: 1;
   }
 
   .panel {

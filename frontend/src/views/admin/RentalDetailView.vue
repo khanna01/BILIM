@@ -212,6 +212,10 @@ h3 {
   box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
+.timeline li:last-child > b {
+  color: var(--color-primary);
+}
+
 .timeline li:not(:last-child)::after {
   content: '';
   position: absolute;

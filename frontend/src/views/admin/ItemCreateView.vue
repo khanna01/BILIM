@@ -126,6 +126,7 @@ async function uploadPhotos(itemId) {
           <NewItemPhotos v-model="photos" :disabled="submitting || drafting">
             <BaseButton
               v-if="photos.length"
+              class="draft"
               variant="primary"
               :loading="drafting"
               :disabled="submitting"
@@ -134,8 +135,8 @@ async function uploadPhotos(itemId) {
               <span aria-hidden="true">✦</span> {{ $t('itemCreate.draft') }}
             </BaseButton>
           </NewItemPhotos>
-          <div role="status">
-            <p v-if="drafting" class="analysis">
+          <div role="status" :class="{ silent: !drafting && !draftNotice }">
+            <p v-if="drafting" class="ai-wait">
               <span aria-hidden="true">✦</span> {{ $t('itemCreate.drafting') }}
             </p>
             <NoticeBox v-if="draftNotice" :tone="draftNotice.tone">{{ draftNotice.text }}</NoticeBox>
@@ -156,30 +157,17 @@ async function uploadPhotos(itemId) {
 </template>
 
 <style scoped>
-.analysis {
-  padding: 12px;
-  border-radius: var(--radius);
-  background: var(--color-primary-soft);
-  color: var(--color-on-primary-soft);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .analysis {
-    animation: glow 2s ease-in-out infinite;
-  }
-
-  .analysis span {
-    display: inline-block;
-    animation: sparkle 2s ease-in-out infinite;
-  }
+.silent {
+  position: absolute;
+  clip-path: inset(50%);
 }
 
-@keyframes glow {
-  50% { text-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 50%, transparent); }
+.draft.button:not(:disabled) {
+  background: var(--ai-gradient);
 }
 
-@keyframes sparkle {
-  0%, 100% { transform: scale(0.85); opacity: 0.6; }
-  50% { transform: scale(1.25) rotate(15deg); }
+.draft.button:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 h2 {

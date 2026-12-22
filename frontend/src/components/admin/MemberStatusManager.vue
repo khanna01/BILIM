@@ -108,7 +108,7 @@ async function submit() {
       <h2 id="member-status-title" tabindex="-1">{{ $t('memberStatus.title') }}</h2>
       <p class="muted">{{ $t(description) }}</p>
     </div>
-    <div v-if="available">
+    <div v-if="available" class="actions">
       <BaseButton :variant="available.danger ? 'danger' : 'secondary'" @click="start(available)">
         {{ $t(available.label) }}
       </BaseButton>
@@ -161,10 +161,6 @@ async function submit() {
 </template>
 
 <style scoped>
-section {
-  border-inline-start: 4px solid var(--color-field);
-}
-
 h2 {
   font-size: 16px;
 }

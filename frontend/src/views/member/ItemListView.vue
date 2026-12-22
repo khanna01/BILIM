@@ -96,6 +96,15 @@ const emptyText = computed(() => {
   return hasFilter.value ? t('item.emptyFiltered') : t('item.emptyAll')
 })
 
+const searchBar = ref(null)
+const pinned = ref(false)
+function updatePinned() {
+  const bar = searchBar.value
+  if (!bar) return
+  const style = getComputedStyle(bar)
+  pinned.value = style.position === 'sticky' && bar.getBoundingClientRect().top <= parseFloat(style.top) + 1
+}
+
 const chips = ref(null)
 const moreLeft = ref(false)
 const moreRight = ref(false)
@@ -120,11 +129,19 @@ function revealCategory() {
 watch(() => props.category, revealCategory, { flush: 'post' })
 let observer
 onMounted(() => {
-  observer = new ResizeObserver(revealCategory)
+  window.addEventListener('scroll', updatePinned, { passive: true })
+  observer = new ResizeObserver(() => {
+    revealCategory()
+    updatePinned()
+  })
+  observer.observe(searchBar.value)
   observer.observe(chips.value.$el)
   for (const chip of chips.value.$el.children) observer.observe(chip)
 })
-onUnmounted(() => observer?.disconnect())
+onUnmounted(() => {
+  observer?.disconnect()
+  window.removeEventListener('scroll', updatePinned)
+})
 </script>
 
 <template>
@@ -151,7 +168,7 @@ onUnmounted(() => observer?.disconnect())
       </div>
 
       <div class="results">
-        <div class="search-wrap">
+        <div ref="searchBar" class="search-wrap" :class="{ pinned }">
           <SearchBar
             v-model="keywordInput"
             class="search"
@@ -186,8 +203,10 @@ onUnmounted(() => observer?.disconnect())
               variant="ghost"
               size="sm"
               :to="{ name: 'items', query: listQuery(clearSearch) }"
+              :aria-label="status && !keyword ? $t('itemList.clearStatus', { status: STATUS.item[status].label }) : undefined"
             >
-              {{ $t('itemList.clearFilter') }}
+              <template v-if="status && !keyword">{{ STATUS.item[status].label }} ×</template>
+              <template v-else>{{ status ? $t('itemList.clearFilter') : $t('itemList.clearKeyword') }}</template>
             </BaseButton>
           </div>
           <select
@@ -389,6 +408,11 @@ onUnmounted(() => observer?.disconnect())
 .toolbar {
   justify-content: space-between;
   margin-top: -4px;
+}
+
+.counts :deep(.button) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .counts,
@@ -654,6 +678,10 @@ li:not(.skeleton-card):hover h2 {
     margin: -6px -16px;
     padding: 6px 16px;
     background: var(--color-page);
+  }
+
+  .search-wrap.pinned {
+    box-shadow: 0 1px var(--color-border), 0 5px 10px -5px rgb(0 0 0 / 20%);
   }
 
   .browse :deep(:focus-visible) {

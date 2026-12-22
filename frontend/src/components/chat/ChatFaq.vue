@@ -174,11 +174,9 @@ button:disabled {
   justify-content: space-between;
   gap: 8px;
   border-color: color-mix(in oklab, var(--color-primary) 24%, transparent);
-  background: var(--color-primary-soft);
+  background: linear-gradient(110deg, var(--color-primary-soft), var(--color-surface-raised));
   color: var(--color-on-primary-soft);
 }
-
-
 
 .example-btn:hover:not(:disabled) {
   border-color: color-mix(in oklab, var(--color-primary) 42%, transparent);

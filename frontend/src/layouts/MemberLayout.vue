@@ -117,6 +117,8 @@ nav a.active {
 }
 
 .content {
+  /* 상세 카드 안쪽의 기본 여백에 더해 고정 챗봇과 실행 버튼 사이를 비운다. */
+  --chat-clearance: 32px;
   --button-radius: var(--radius-pill);
   --badge-radius: var(--radius-pill);
   --radius-lg: 20px;
@@ -186,6 +188,7 @@ nav a.active {
   }
 
   .content {
+    --chat-clearance: 40px;
     padding: 24px 16px 92px;
   }
 }

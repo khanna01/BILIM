@@ -32,7 +32,7 @@ defineProps({
           <td
             v-for="column in columns"
             :key="column.key"
-            :class="{ action: column.key === 'action' }"
+            :class="{ action: column.key === 'action', status: column.key === 'status' }"
             :data-label="column.label"
             role="cell"
           >
@@ -146,7 +146,34 @@ tbody tr:last-child td {
     font-size: 13px;
   }
 
+  /* 카드의 마지막 두 칸이 상태와 동작인 경우에만 한 줄을 공유한다. */
+  tr:has(> td.status + td.action:last-child) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+  }
+
+  td { flex: 1 1 100%; min-width: 0; }
+  td.status:has(+ td.action:last-child) {
+    flex-basis: min-content;
+    align-items: center;
+  }
+
+  td.status:has(+ td.action:last-child) > div {
+    min-width: min-content;
+  }
+
+  @media (max-width: 339px) {
+    td.status:has(+ td.action:last-child) {
+      flex-wrap: wrap;
+      row-gap: 5px;
+    }
+  }
+
   td.action {
+    flex: none;
+    margin-inline-start: auto;
     justify-content: flex-end;
   }
 

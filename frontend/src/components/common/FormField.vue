@@ -9,6 +9,7 @@ const props = defineProps({
   label: { type: String, required: true },
   error: { type: String, default: '' },
   hint: { type: String, default: '' },
+  inlineHint: Boolean,
   required: Boolean, // 라벨 옆에 * 표시
 })
 
@@ -24,7 +25,7 @@ const field = computed(() => ({
 </script>
 
 <template>
-  <div class="field">
+  <div class="field" :class="{ inline: inlineHint && hint && !error }">
     <label :for="id">{{ label }}<span v-if="required" aria-hidden="true"> *</span></label>
     <slot v-bind="field" />
     <p v-if="error || hint" :id="messageId" :class="error ? 'error' : 'muted'">{{ error || hint }}</p>
@@ -37,6 +38,15 @@ const field = computed(() => ({
   flex-direction: column;
   gap: 8px;
 }
+
+.field.inline {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+}
+
+.inline > p { grid-area: 1 / 2; text-align: right; }
+.inline > :slotted(*) { grid-column: 1 / -1; min-width: 0; }
 
 label {
   font-size: 14px;

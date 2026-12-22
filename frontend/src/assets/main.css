@@ -5,6 +5,7 @@
   color-scheme: light dark;
 
   /* Brand accent: restrained purple only for primary CTAs, active indicators, and focus rings */
+  --ai-gradient: linear-gradient(115deg, light-dark(#65338b, #d5b2ef), light-dark(#8642aa, #e4bbee) 58%, light-dark(#6443b6, #bdb7ff));
   --color-primary: light-dark(#723a94, #bbb0d1);
   --color-primary-dark: light-dark(#5b2c78, #d1c6e4); /* 주요 버튼에 마우스를 올렸을 때 */
   --color-primary-soft: light-dark(#f4ecf9, #25252e);
@@ -378,4 +379,27 @@ dialog[open]::backdrop {
   .item-editor:has(> form) {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
+}
+
+/* 응답을 기다리는 동안에만 글자 위로 빛이 흐른다. */
+.ai-wait {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+@supports (background-clip: text) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .ai-wait {
+      background: linear-gradient(102deg, var(--color-muted) 34%, var(--color-primary) 45%,
+        light-dark(#9744c5, #f1cbff) 50%, var(--color-primary) 55%, var(--color-muted) 66%)
+        100% 0 / 300% 100% no-repeat;
+      background-clip: text;
+      color: transparent;
+      animation: ai-shimmer 2.3s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes ai-shimmer {
+  to { background-position: 0 0; }
 }

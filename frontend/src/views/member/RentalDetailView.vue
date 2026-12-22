@@ -208,6 +208,10 @@ h3 {
   z-index: 1;
 }
 
+.timeline li:last-child > b {
+  color: var(--color-primary);
+}
+
 .timeline li:not(:last-child)::after {
   content: '';
   position: absolute;
@@ -276,14 +280,13 @@ h3 {
 
 .actions {
   margin-top: 16px;
+  padding-inline-end: var(--chat-clearance);
 }
 
 @media (max-width: 720px) {
-  /* 목록 버튼 옆의 챗봇 자리 */
   .rental-header {
     align-items: flex-start;
     min-height: 48px;
-    padding-right: 60px;
     gap: 8px;
   }
 

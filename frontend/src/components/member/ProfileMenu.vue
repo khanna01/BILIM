@@ -53,6 +53,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
       <ProfileAvatar :name="auth.user.name" :url="auth.user.profileImageUrl" />
     </button>
     <div v-show="open" :id="panelId" class="panel">
+      <strong class="account">{{ $t('nav.userName', { name: auth.user.name }) }}</strong>
       <RouterLink :to="{ name: 'rentals' }" @click="close">{{ $t('page.rentals') }}</RouterLink>
       <!-- edit이 있으면 내 정보 화면이 수정 창을 바로 연다 -->
       <RouterLink :to="{ name: 'me', query: { edit: '1' } }" @click="close">
@@ -127,6 +128,22 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 
 .panel > :deep(:hover) {
   background: var(--color-surface-soft);
+}
+
+.account { display: none; }
+
+@media (max-width: 720px) {
+  .profile { min-width: 0; }
+  .user { display: none; }
+  .toggle { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .panel > .account {
+    display: block;
+    overflow-wrap: anywhere;
+    cursor: default;
+    font-weight: 700;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

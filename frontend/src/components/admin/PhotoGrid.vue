@@ -67,7 +67,7 @@ function finish(event) {
 </script>
 
 <template>
-  <ul v-if="photos.length || (reorderable && canAdd)">
+  <ul v-if="photos.length || canAdd">
     <li v-for="(photo, index) in photos" :key="photo.id" :data-photo-index="index"
         :class="{ movable: enabled, moving: drag?.index === index, target: drag?.target === index }">
       <img

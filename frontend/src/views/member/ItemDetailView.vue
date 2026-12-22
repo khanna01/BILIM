@@ -168,6 +168,10 @@ h1 {
   border-radius: var(--radius);
 }
 
+.rental :deep(.button.block) {
+  max-width: calc(100% - var(--chat-clearance));
+}
+
 .rental :deep(.button.block:not(.apply)) {
   min-height: 52px;
 }
