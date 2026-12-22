@@ -38,3 +38,7 @@ export async function requestReturn(rentalId, { memberMessage }) {
   const { data } = await http.post(`/rentals/${rentalId}/return-requests`, { memberMessage })
   return data
 }
+
+export async function cancelReturn(rentalId, requestId) {
+  await http.patch(`/rentals/${rentalId}/return-requests/${requestId}/cancel`)
+}

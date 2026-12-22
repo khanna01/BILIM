@@ -70,6 +70,13 @@ public class ReturnRequestService {
         return locked;
     }
 
+    public void cancel(Long memberId, Long rentalId, Long requestId) {
+        if (memberId == null) throw new BusinessException(ErrorCode.FORBIDDEN);
+        lockActiveRental(rentalId, memberId);
+        // 대여와 신청 번호를 함께 확인해 재신청 후 도착한 이전 취소 요청을 거절한다.
+        requireOne(requests.cancel(requestId, rentalId, memberId, now()));
+    }
+
     public CompleteReturnResponse complete(Long adminId, Long requestId, CompleteReturnRequest input) {
         validator.requireAdmin(adminId);
         if (input.itemStatus() != ItemStatus.AVAILABLE && input.itemStatus() != ItemStatus.REPAIR) {

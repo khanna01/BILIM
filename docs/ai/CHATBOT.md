@@ -59,7 +59,7 @@ AI의 사용법 답은 [`chat-guide.md`](../../backend/src/main/resources/ai/cha
 | 바뀔 기능 | 사용 안내에서 고칠 문장 | 자주 묻는 질문 |
 |---|---|---|
 | 1인당 대여 개수 제한 | 「개수에는 제한이 없습니다」 | `rental.count` |
-| 반납 신청 취소 | 「반납 신청을 취소하는 기능은 없습니다」 | `return.cancel` |
+| 반납 신청 취소 | 관리자 처리 전 내 대여 → 현재 대여에서 취소 가능. 기한 유지 및 기한 경과 시 연체 안내 | `return.cancel` |
 | 물품 분류 목록 | 없음 | `find.categories` |
 | 챗봇 횟수 제한 | 없음 | `chatbot.limit` |
 
