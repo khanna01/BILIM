@@ -75,7 +75,7 @@ class ChatIntegrationTest {
     }
 
     @Test
-    void aiSeesOnlyRentableItemsWithoutManagementCode() throws Exception {
+    void separatesRentableItemsFromPublicStatusesWithoutManagementCode() throws Exception {
         int available = item("대여가능", ItemStatus.AVAILABLE, null);
         for (ItemStatus hidden : new ItemStatus[]{ItemStatus.RENTED, ItemStatus.REPAIR, ItemStatus.LOST,
                 ItemStatus.DISPOSED}) {
@@ -108,6 +108,18 @@ class ChatIntegrationTest {
         }
         assertEquals(1, seen);
         assertTrue(listed.size() <= 50);
+
+        // 대여 중·수리 중·선착순은 공개 이름과 상태만 보낸다.
+        var statuses = new java.util.HashMap<String, String>();
+        for (JsonNode row : json.readTree(input).path("otherItems")) {
+            String name = row.path("name").asString();
+            if (name.endsWith(tag)) {
+                assertEquals(2, row.size());
+                statuses.put(name, row.path("status").asString());
+            }
+        }
+        assertEquals(java.util.Map.of("RENTED" + tag, "RENTED", "REPAIR" + tag, "REPAIR",
+                "시각오픈전" + tag, "TIMED", "시각오픈뒤" + tag, "TIMED"), statuses);
     }
 
     private long member(String name) {
@@ -116,7 +128,8 @@ class ChatIntegrationTest {
     }
 
     private long rental(long memberId, String name, LocalDateTime dueAt) {
-        int itemId = item(name, ItemStatus.RENTED, null);
+        // 공개 목록의 현재 이름과 대여 당시 이름을 구분해 타인·완료 기록의 노출을 검사한다.
+        int itemId = item("공개물품" + UUID.randomUUID(), ItemStatus.RENTED, null);
         db.update("""
                 INSERT INTO rentals(member_id, item_id, rental_days, item_name_snapshot,
                                     management_code_snapshot, rented_at, due_at)
