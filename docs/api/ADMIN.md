@@ -27,7 +27,7 @@ GET /api/v1/admin/rentals?keyword=우산&progress=UNRETURNED&page=1&size=20
 
 | 요청 값 (모두 선택) | 설명 |
 |---|---|
-| `keyword` | 회원명, 대여 당시 물품명, 대여 당시 관리번호 중 하나에 포함된 글자 |
+| `keyword` | 대여번호와 일치하거나 회원명, 대여 당시 물품명, 대여 당시 관리번호 중 하나에 포함된 글자 |
 | `progress` | `UNRETURNED` 미반납, `RETURNED` 반납 완료. 생략하면 전체 |
 | `itemId` | 해당 물품의 대여만 조회 (물품 상세의 현재·과거 대여) |
 | `memberId` | 해당 회원의 대여만 조회 (회원 상세의 대여 이력) |

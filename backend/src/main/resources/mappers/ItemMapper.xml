@@ -73,13 +73,11 @@
                 status IN ('AVAILABLE', 'RENTED', 'REPAIR')
             </if>
 
-            <!-- 회원은 이름만, 관리자는 이름 또는 관리번호 -->
+            <!-- 회원과 관리자 모두 이름 또는 관리번호로 검색 -->
             <!-- 관리번호 컬럼은 ascii라 한글 검색어와 바로 비교하면 SQL 오류가 나므로 utf8mb4로 바꿔 비교 (대소문자도 무시됨) -->
             <if test="search.keyword != null">
                 AND (name LIKE CONCAT('%', #{search.keyword}, '%')
-                <if test="!search.visibleOnly">
                     OR CONVERT(management_code USING utf8mb4) LIKE CONCAT('%', #{search.keyword}, '%')
-                </if>
                 )
             </if>
             <if test="search.categoryName != null">
@@ -105,7 +103,7 @@
             updated_at
         FROM items
         <include refid="itemSearch"/>
-        ORDER BY id DESC
+        ORDER BY <if test="search.byName">name ASC, </if>id DESC
         LIMIT #{page.size} OFFSET #{page.offset}
     </select>
 

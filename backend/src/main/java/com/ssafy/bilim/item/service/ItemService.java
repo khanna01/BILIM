@@ -115,8 +115,8 @@ public class ItemService {
 
     // 회원용 물품 목록 (LOST, DISPOSED 제외)
     public PageResponse<ItemResponse> getItems(String keyword, String categoryName, ItemStatus status,
-                                               PageQuery page) {
-        return searchItems(new ItemSearch(keyword, categoryName, status, true), page);
+                                               boolean byName, PageQuery page) {
+        return searchItems(new ItemSearch(keyword, categoryName, status, true, byName), page);
     }
 
     // 관리자용 물품 목록 (LOST, DISPOSED 포함 전체 상태)
