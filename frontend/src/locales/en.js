@@ -472,6 +472,9 @@ export default {
   },
 
   itemStatus: {
+    history: 'Item status history',
+    transition: 'Status change',
+    emptyHistory: 'No status changes yet.',
     title: 'Item status',
     description: 'The reason is kept in the admin history.',
     rented: 'This item is on loan. If the member has lost it, mark it as lost. The loan ends only when its return is confirmed.',

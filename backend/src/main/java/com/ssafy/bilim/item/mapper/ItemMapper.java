@@ -3,6 +3,7 @@ package com.ssafy.bilim.item.mapper;
 import com.ssafy.bilim.global.dto.PageQuery;
 import com.ssafy.bilim.item.domain.Item;
 import com.ssafy.bilim.item.domain.ItemStatus;
+import com.ssafy.bilim.item.dto.ItemStatusHistoryResponse;
 import com.ssafy.bilim.item.dto.ItemSearch;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -23,6 +24,11 @@ public interface ItemMapper {
                             @Param("reason") String reason,
                             @Param("actorId") Long actorId,
                             @Param("rentalId") Long rentalId);
+
+    List<ItemStatusHistoryResponse> findStatusHistory(@Param("itemId") Long itemId,
+                                                      @Param("page") PageQuery page);
+
+    long countStatusHistory(@Param("itemId") Long itemId);
 
     Item findById(@Param("id") Long id);
 

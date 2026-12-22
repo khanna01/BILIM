@@ -463,6 +463,9 @@ export default {
   },
 
   itemStatus: {
+    history: '備品の状態履歴',
+    transition: '状態の変更',
+    emptyHistory: '状態の履歴はまだありません。',
     title: '備品の状態管理',
     description: '処理の理由は管理者の履歴に残ります。',
     rented: '貸出中の備品です。会員が紛失した場合は、紛失として処理してください。貸出は、返却を確認するまで終了しません。',

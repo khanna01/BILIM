@@ -469,6 +469,9 @@ export default {
   },
 
   itemStatus: {
+    history: '물품 상태 이력',
+    transition: '상태 변경',
+    emptyHistory: '아직 상태 이력이 없습니다.',
     title: '물품 상태 관리',
     description: '처리 사유는 관리자 이력에 남습니다.',
     rented: '대여 중인 물품입니다. 회원이 잃어버렸다면 분실로 처리하세요. 대여는 반납을 확인해야 끝납니다.',

@@ -454,6 +454,9 @@ export default {
   },
 
   itemStatus: {
+    history: '物品状态记录',
+    transition: '状态变更',
+    emptyHistory: '暂无状态记录。',
     title: '物品状态管理',
     description: '处理原因会保留在管理记录中。',
     rented: '该物品已借出。如果用户将其丢失，请标记为丢失。确认归还后，借用才会结束。',

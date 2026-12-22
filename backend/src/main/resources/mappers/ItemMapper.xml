@@ -48,6 +48,19 @@
         )
     </insert>
 
+    <select id="findStatusHistory" resultType="com.ssafy.bilim.item.dto.ItemStatusHistoryResponse">
+        SELECT h.id, h.from_status, h.to_status, h.reason, m.name AS actor_name, h.created_at
+        FROM item_status_history h
+        JOIN members m ON m.id = h.actor_id
+        WHERE h.item_id = #{itemId}
+        ORDER BY h.created_at DESC, h.id DESC
+        LIMIT #{page.size} OFFSET #{page.offset}
+    </select>
+
+    <select id="countStatusHistory" resultType="long">
+        SELECT COUNT(*) FROM item_status_history WHERE item_id = #{itemId}
+    </select>
+
     <!-- 물품 단건 조회 -->
     <select id="findById" resultType="com.ssafy.bilim.item.domain.Item">
         SELECT

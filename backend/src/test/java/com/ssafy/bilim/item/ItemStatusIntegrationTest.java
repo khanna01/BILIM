@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.bilim.global.exception.BusinessException;
@@ -57,6 +58,34 @@ class ItemStatusIntegrationTest {
         memberId = db.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         db.update("INSERT INTO items(name, management_code) VALUES ('전동드릴', ?)", code);
         itemId = db.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    @Test
+    void adminCanPageThroughRepairsNewestFirst() throws Exception {
+        change(ItemStatus.REPAIR, "배터리 고장");
+        change(ItemStatus.AVAILABLE, "배터리 교체 완료");
+        String path = "/api/v1/admin/items/" + itemId + "/status-history";
+        mvc.perform(get(path).param("size", "1").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].fromStatus").value("REPAIR"))
+                .andExpect(jsonPath("$.items[0].toStatus").value("AVAILABLE"))
+                .andExpect(jsonPath("$.items[0].actorName").value("상태테스트"))
+                .andExpect(jsonPath("$.items[0].createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].reason").value("배터리 교체 완료"));
+        mvc.perform(get(path).param("page", "2").param("size", "1").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].reason").value("배터리 고장"));
+    }
+
+    @Test
+    void statusHistoryIsAdminOnlyAndRequiresExistingItem() throws Exception {
+        String path = "/api/v1/admin/items/{id}/status-history";
+        mvc.perform(get(path, itemId).with(user("member").roles("MEMBER"))).andExpect(status().isForbidden());
+        mvc.perform(get(path, 0).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(get(path, itemId).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
     }
 
     private ItemStatus change(ItemStatus status, String reason) {
