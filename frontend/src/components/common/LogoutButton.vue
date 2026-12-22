@@ -20,8 +20,13 @@ function ask() {
 async function confirm() {
   if (busy.value) return
   busy.value = true
-  await auth.logout()
-  await router.replace({ name: 'login' })
+  try {
+    await auth.logout()
+    open.value = false
+    await router.replace({ name: 'login' })
+  } finally {
+    busy.value = false
+  }
 }
 </script>
 

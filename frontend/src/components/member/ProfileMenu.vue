@@ -98,7 +98,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   box-shadow: var(--shadow-md);
 }
 
-.panel > * {
+.panel > :deep(*) {
   padding: 10px 12px;
   border: 0;
   border-radius: var(--radius);
@@ -112,13 +112,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
     color var(--ease);
 }
 
-.panel > :hover {
+.panel > :deep(:hover) {
   background: var(--color-surface-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .toggle,
-  .panel > * {
+  .panel > :deep(*) {
     transition: none;
   }
 }
