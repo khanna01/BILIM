@@ -4,7 +4,7 @@ import { fetchItem } from '@/api/items'
 import { fetchRental } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BackToListButton from '@/components/member/BackToListButton.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import RentalBadges from '@/components/rental/RentalBadges.vue'
@@ -101,7 +101,9 @@ function onRequested() {
 <template>
   <div class="stack">
     <PageHeader class="rental-header" :title="$t('page.rentalDetail')" :description="$t('rental.number', { id })">
-      <BackToListButton :to="{ name: 'rentals' }" />
+      <template #back>
+        <BackToListButton :to="{ name: 'rentals' }">{{ $t('page.rentals') }}</BackToListButton>
+      </template>
     </PageHeader>
 
     <AsyncState :loading="loading" :error="error" @retry="load">
@@ -147,7 +149,7 @@ function onRequested() {
               </li>
             </ol>
             <div v-if="!rental.returnedAt && !rental.returnPending" class="actions">
-              <BaseButton variant="primary" @click="returning = true">
+              <BaseButton data-avoid-chat variant="primary" @click="returning = true">
                 {{ $t('rental.requestReturn') }}
               </BaseButton>
             </div>
@@ -247,7 +249,15 @@ h3 {
   white-space: pre-line;
 }
 
-.rental-header :deep(div),
+.rental-header :deep(h1),
+.rental-header :deep(p) {
+  display: inline-block;
+}
+
+.rental-header :deep(h1) {
+  margin-inline-end: 8px;
+}
+
 .item-heading {
   display: flex;
   align-items: baseline;
@@ -280,7 +290,6 @@ h3 {
 
 .actions {
   margin-top: 16px;
-  padding-inline-end: var(--chat-clearance);
 }
 
 @media (max-width: 720px) {
@@ -290,9 +299,8 @@ h3 {
     gap: 8px;
   }
 
-  .rental-header :deep(div) {
-    gap: 0;
-    flex-direction: column;
+  .rental-header :deep(h1) {
+    display: block;
   }
 
   .actions :deep(.button) {

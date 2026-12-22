@@ -188,6 +188,21 @@ main {
   }
 }
 
+/* 표가 카드로 바뀌면 상세와 이용 상태 관리 버튼의 크기를 맞춘다. */
+@media (max-width: 920px) {
+  main :deep(td.action .button),
+  main :deep(.member-status > .actions .button) {
+    min-width: 96px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 15px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (max-width: 720px) {
   .topbar {
     /* 언어에 따라 버튼 글자가 길어져 한 줄에 안 들어가면 다음 줄 오른쪽에 놓는다 */

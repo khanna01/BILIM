@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watchPostEffect } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import ChatBot from '@/components/chat/ChatBot.vue'
 import AppLogo from '@/components/common/AppLogo.vue'
@@ -20,6 +20,42 @@ onMounted(() => {
   observer.observe(header.value)
 })
 onUnmounted(() => observer?.disconnect())
+
+// 상세 화면의 신청 버튼은 카드 폭을 그대로 쓴다. 겹칠 때만 챗봇을 버튼 위로 올린다.
+const content = ref(null)
+watchPostEffect((onCleanup) => {
+  if (chatOpen.value || !['item-detail', 'rental-detail'].includes(route.name)) return
+  const main = content.value
+  const chat = main?.querySelector(':scope > .toggle')
+  if (!chat) return
+
+  function placeChat() {
+    // offsetTop은 translate를 적용하기 전의 고정 위치다.
+    const gap = 8
+    const top = chat.offsetTop
+    const bottom = top + chat.offsetHeight
+    const left = chat.offsetLeft
+    let shift = 0
+    for (const button of main.querySelectorAll('[data-avoid-chat].button, [data-avoid-chat] .button.block')) {
+      const rect = button.getBoundingClientRect()
+      if (rect.right + gap > left && rect.bottom + gap > top) {
+        shift = Math.min(shift, rect.top - bottom - gap)
+      }
+    }
+    chat.style.translate = shift < 0 ? `0 ${Math.floor(shift)}px` : ''
+  }
+
+  const resize = new ResizeObserver(placeChat)
+  resize.observe(main)
+  window.addEventListener('resize', placeChat)
+  window.addEventListener('scroll', placeChat, { passive: true })
+  onCleanup(() => {
+    resize.disconnect()
+    window.removeEventListener('resize', placeChat)
+    window.removeEventListener('scroll', placeChat)
+    chat.style.translate = ''
+  })
+})
 
 const menus = [
   { path: '/items', label: 'page.items' },
@@ -47,7 +83,7 @@ const menus = [
       <ProfileMenu />
     </div>
   </header>
-  <main class="content" :class="{ 'chat-open': chatOpen }" :style="{ '--header-height': headerHeight + 'px' }">
+  <main ref="content" class="content" :class="{ 'chat-open': chatOpen }" :style="{ '--header-height': headerHeight + 'px' }">
     <RouterView />
     <ChatBot v-model:open="chatOpen" />
   </main>
@@ -117,8 +153,6 @@ nav a.active {
 }
 
 .content {
-  /* 상세 카드 안쪽의 기본 여백에 더해 고정 챗봇과 실행 버튼 사이를 비운다. */
-  --chat-clearance: 32px;
   --button-radius: var(--radius-pill);
   --badge-radius: var(--radius-pill);
   --radius-lg: 20px;
@@ -188,7 +222,6 @@ nav a.active {
   }
 
   .content {
-    --chat-clearance: 40px;
     padding: 24px 16px 92px;
   }
 }

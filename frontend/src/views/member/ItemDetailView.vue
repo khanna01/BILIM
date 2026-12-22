@@ -1,6 +1,6 @@
 <script setup>
 import { watch } from 'vue'
-import BackToListButton from '@/components/member/BackToListButton.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import { findMyCurrentRental } from '@/api/rentals'
 import { fetchItem } from '@/api/items'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -35,8 +35,8 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 <template>
   <div class="stack detail">
     <div>
-      <BackToListButton v-if="cameFromList" @click="$router.back()" />
-      <BackToListButton v-else :to="{ name: 'items' }" />
+      <BackToListButton v-if="cameFromList" @click="$router.back()">{{ $t('page.items') }}</BackToListButton>
+      <BackToListButton v-else :to="{ name: 'items' }">{{ $t('page.items') }}</BackToListButton>
     </div>
 
     <AsyncState :loading="loading" :error="error" @retry="load">
@@ -53,7 +53,7 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
           </p>
           <p v-if="item.description" class="description">{{ item.description }}</p>
           <p class="limit">{{ $t('itemDetail.maxDays') }} <b>{{ $t('unit.days', 7) }}</b></p>
-          <div class="rental">
+          <div class="rental" data-avoid-chat>
             <RentalQueuePanel v-if="item.availableFrom" :key="item.id" v-model:item="item" />
             <AsyncState
               v-else-if="item.status === 'RENTED'"
@@ -166,10 +166,6 @@ h1 {
 .rental :deep(.input) {
   min-height: 48px;
   border-radius: var(--radius);
-}
-
-.rental :deep(.button.block) {
-  max-width: calc(100% - var(--chat-clearance));
 }
 
 .rental :deep(.button.block:not(.apply)) {

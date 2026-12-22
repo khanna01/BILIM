@@ -14,7 +14,7 @@ export default {
     checkError: 'Could not check eligibility. Retrying…',
   },
   app: { name: 'BILIM' },
-  language: { label: 'Display language', auto: 'Auto (device)' },
+  language: { label: 'Language', auto: 'Auto (device)' },
   display: {
     title: 'Display settings',
     theme: 'Theme',
@@ -32,7 +32,6 @@ export default {
     close: 'Close',
     cancel: 'Cancel',
     save: 'Save',
-    backToList: 'Back to list',
     all: 'All',
     search: 'Search',
     keyword: 'Keyword',
@@ -226,9 +225,6 @@ export default {
     allStatuses: 'Any status',
     seeAll: 'See all items',
     firstPage: 'Go to first page',
-    clearKeyword: 'Clear search',
-    clearFilter: 'Clear search and status',
-    clearStatus: 'Remove {status} filter',
     detail: 'View details',
     detailOf: 'View details of {name}',
     totalCount: '{n} item | {n} items',
@@ -649,7 +645,6 @@ export default {
   // Chatbot at the bottom right of member pages (ChatBot.vue)
   chat: {
     open: 'Open chatbot',
-    title: 'BILIM chatbot',
     intro:
       'Choose a topic to see ready-made answers right away. If you cannot find an answer, or want an item suggestion, type your question below.',
     faq: 'FAQ',

@@ -87,10 +87,7 @@ function changeFilter(changes) {
 // 정해진 시각에 선착순으로 열리는 물품인데 아직 열리지 않았다.
 const isUpcoming = (item) => parseUtc(item.availableFrom) > Date.now()
 
-// 분류는 현재 탐색 범위다. 검색 조건만 지울 때는 선택한 분류를 남긴다.
-const hasSearch = computed(() => Boolean(props.keyword || props.status))
-const hasFilter = computed(() => hasSearch.value || Boolean(props.category))
-const clearSearch = { keyword: '', status: '' }
+const hasFilter = computed(() => Boolean(props.keyword || props.status || props.category))
 const emptyText = computed(() => {
   if (data.value?.total > 0) return t('item.emptyPage') // 마지막 쪽을 넘은 주소
   return hasFilter.value ? t('item.emptyFiltered') : t('item.emptyAll')
@@ -193,22 +190,10 @@ onUnmounted(() => {
         </div>
 
         <div class="toolbar">
-          <div class="counts">
-            <p class="total-count" role="status">
-              <template v-if="data && !loading && !error">{{ $t('itemList.totalCount', data.total) }}</template>
-              <span v-else-if="loading" class="count-placeholder" aria-hidden="true" />
-            </p>
-            <BaseButton
-              v-if="hasSearch"
-              variant="ghost"
-              size="sm"
-              :to="{ name: 'items', query: listQuery(clearSearch) }"
-              :aria-label="status && !keyword ? $t('itemList.clearStatus', { status: STATUS.item[status].label }) : undefined"
-            >
-              <template v-if="status && !keyword">{{ STATUS.item[status].label }} ×</template>
-              <template v-else>{{ status ? $t('itemList.clearFilter') : $t('itemList.clearKeyword') }}</template>
-            </BaseButton>
-          </div>
+          <p class="total-count" role="status">
+            <template v-if="data && !loading && !error">{{ $t('itemList.totalCount', data.total) }}</template>
+            <span v-else-if="loading" class="count-placeholder" aria-hidden="true" />
+          </p>
           <select
             class="input"
             :aria-label="$t('itemList.sort')"
@@ -253,7 +238,7 @@ onUnmounted(() => {
             <BaseButton
               v-else-if="hasFilter"
               size="sm"
-              :to="{ name: 'items', query: listQuery({ ...clearSearch, category: '' }) }"
+              :to="{ name: 'items', query: listQuery({ keyword: '', status: '', category: '' }) }"
             >
               {{ $t('itemList.seeAll') }}
             </BaseButton>
@@ -398,7 +383,6 @@ onUnmounted(() => {
 }
 
 .toolbar,
-.counts,
 .paging {
   display: flex;
   align-items: center;
@@ -410,18 +394,8 @@ onUnmounted(() => {
   margin-top: -4px;
 }
 
-.counts :deep(.button) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.counts,
 .paging {
   flex-wrap: wrap;
-  row-gap: 0;
-}
-
-.paging {
   justify-content: center;
   row-gap: 8px;
   margin-top: 8px;
@@ -760,7 +734,6 @@ li:not(.skeleton-card):hover h2 {
   .search :deep(input.input) { flex: 1 1 0; border-radius: 99px; }
   .search select.input { flex: 0 1 auto; max-width: 39%; padding-right: 28px; font-size: 14px; }
   .search :deep(.button) { flex: none; padding: 8px 13px; }
-  .counts { column-gap: 0; }
 
   .items {
     display: block;

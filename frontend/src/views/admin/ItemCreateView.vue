@@ -5,6 +5,7 @@ import { addItemImages, createItem, draftItem } from '@/api/adminItems'
 import { toApiError } from '@/api/errors'
 import ItemFields from '@/components/admin/ItemFields.vue'
 import NewItemPhotos from '@/components/admin/NewItemPhotos.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -113,7 +114,9 @@ async function uploadPhotos(itemId) {
 <template>
   <div class="stack">
     <PageHeader :title="$t('page.adminItemNew')" :description="$t('itemCreate.description')">
-      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.backToList') }}</BaseButton>
+      <template #back>
+        <BackToListButton :to="{ name: 'admin-items' }">{{ $t('page.adminItems') }}</BackToListButton>
+      </template>
     </PageHeader>
 
     <form ref="formElement" class="stack" novalidate @submit.prevent="submit">

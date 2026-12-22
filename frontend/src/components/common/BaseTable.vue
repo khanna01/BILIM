@@ -32,7 +32,11 @@ defineProps({
           <td
             v-for="column in columns"
             :key="column.key"
-            :class="{ action: column.key === 'action', status: column.key === 'status' }"
+            :class="{
+              action: column.key === 'action',
+              status: column.key === 'status',
+              item: column.key === 'item',
+            }"
             :data-label="column.label"
             role="cell"
           >
@@ -133,20 +137,35 @@ tbody tr:last-child td {
 
   td {
     display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
     align-items: baseline;
-    gap: 12px;
+    gap: 2px 12px;
     padding: 7px 0;
     border: 0;
+    overflow-wrap: anywhere;
   }
 
   td::before {
     content: attr(data-label);
-    flex: 0 0 88px;
+    flex: 0 0 5.25em;
     color: var(--color-muted);
     font-size: 13px;
   }
 
-  /* 카드의 마지막 두 칸이 상태와 동작인 경우에만 한 줄을 공유한다. */
+  td > div {
+    flex: 1 1 9em;
+    min-width: 0;
+  }
+
+  /* 물품명은 카드 제목으로 쓰고, 상태와 동작은 마지막 줄에서 공간을 나눈다. */
+  td.item::before,
+  td.status:has(+ td.action:last-child)::before,
+  td.action::before {
+    content: none;
+  }
+
   tr:has(> td.status + td.action:last-child) {
     display: flex;
     flex-wrap: wrap;
@@ -154,35 +173,38 @@ tbody tr:last-child td {
     column-gap: 8px;
   }
 
-  td { flex: 1 1 100%; min-width: 0; }
   td.status:has(+ td.action:last-child) {
     flex-basis: min-content;
-    align-items: center;
   }
 
-  td.status:has(+ td.action:last-child) > div {
-    min-width: min-content;
-  }
-
-  @media (max-width: 339px) {
-    td.status:has(+ td.action:last-child) {
-      flex-wrap: wrap;
-      row-gap: 5px;
-    }
+  td :deep(.badge) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   td.action {
     flex: none;
+    max-width: 100%;
     margin-inline-start: auto;
-    justify-content: flex-end;
+    text-align: end;
   }
 
-  td.action::before {
-    content: none;
+  td.action > div {
+    flex: 0 1 auto;
+    margin-inline-start: auto;
   }
 
-  td > div {
-    min-width: 0;
+  @media (max-width: 339px) {
+    td.status:has(+ td.action:last-child),
+    td.action {
+      flex-basis: 100%;
+    }
+
+    td.action > div,
+    td.action :deep(.button) {
+      width: 100%;
+    }
   }
 }
 </style>

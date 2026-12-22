@@ -6,6 +6,7 @@ import RentalStatusBadges from '@/components/admin/RentalStatusBadges.vue'
 import ResultNotice from '@/components/admin/ResultNotice.vue'
 import ReturnConfirmModal from '@/components/admin/ReturnConfirmModal.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -87,7 +88,9 @@ const timeline = computed(() => [
       :title="$t('page.rentalDetail')"
       :description="rental ? $t('rental.number', { id: rental.rentalId }) : ''"
     >
-      <BaseButton :to="{ name: 'admin-rentals' }">{{ $t('common.backToList') }}</BaseButton>
+      <template #back>
+        <BackToListButton :to="{ name: 'admin-rentals' }">{{ $t('page.adminRentals') }}</BackToListButton>
+      </template>
     </PageHeader>
     <ResultNotice :message="message" />
 

@@ -70,4 +70,17 @@ const columns = computed(() =>
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+@media (max-width: 920px) {
+  .row-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .row-link small {
+    order: 1;
+    font-size: 13px;
+  }
+}
 </style>

@@ -316,7 +316,7 @@ function onEnter(event) {
     @cancel.prevent="closePanel"
   >
     <header>
-      <h2 ref="heading" :id="titleId" tabindex="-1">{{ $t('chat.title') }}</h2>
+      <h2 ref="heading" :id="titleId" tabindex="-1">{{ $t('chat.bot') }}</h2>
       <BaseButton v-if="messages.length" size="sm" @click="toggleView">
         {{ showFaq ? $t('chat.toChat') : $t('chat.faq') }}
       </BaseButton>
@@ -494,6 +494,8 @@ header {
 }
 
 h2 {
+  border-radius: 4px;
+  outline-offset: 3px;
   margin-right: auto;
   font-size: 17px;
 }

@@ -15,6 +15,7 @@ defineProps({ member: { type: Object, required: true } }) // { role, status }
 <style scoped>
 .badges {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   font-size: 13px;

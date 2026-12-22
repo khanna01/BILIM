@@ -14,7 +14,7 @@ export default {
     checkError: '正在重新检查申请资格。',
   },
   app: { name: 'BILIM' },
-  language: { label: '界面语言', auto: '自动（跟随系统）' },
+  language: { label: '语言', auto: '自动（跟随系统）' },
   display: {
     title: '显示设置',
     theme: '主题',
@@ -32,7 +32,6 @@ export default {
     close: '关闭',
     cancel: '取消',
     save: '保存',
-    backToList: '返回列表',
     all: '全部',
     search: '搜索',
     keyword: '关键词',
@@ -221,9 +220,6 @@ export default {
     allStatuses: '全部状态',
     seeAll: '查看全部物品',
     firstPage: '返回第一页',
-    clearKeyword: '清除搜索词',
-    clearFilter: '清除搜索词和状态',
-    clearStatus: '移除{status}筛选',
     detail: '查看详情',
     detailOf: '查看{name}的详情',
     totalCount: '共 {n} 件',
@@ -628,7 +624,6 @@ export default {
   // 会员页面右下角的聊天机器人(ChatBot.vue)
   chat: {
     open: '打开聊天机器人',
-    title: 'BILIM 聊天机器人',
     intro:
       '选择主题，即可查看预先准备的回答。如果没有您要的答案，或想让我推荐物品，请在下方直接输入。',
     faq: '常见问题',

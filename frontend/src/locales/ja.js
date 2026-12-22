@@ -14,7 +14,7 @@ export default {
     checkError: '申込資格を再確認しています。',
   },
   app: { name: 'BILIM' },
-  language: { label: '表示言語', auto: '自動（端末の設定）' },
+  language: { label: '言語', auto: '自動（端末の設定）' },
   display: {
     title: '表示設定',
     theme: 'テーマ',
@@ -32,7 +32,6 @@ export default {
     close: '閉じる',
     cancel: 'キャンセル',
     save: '保存',
-    backToList: '一覧へ',
     all: 'すべて',
     search: '検索',
     keyword: 'キーワード',
@@ -223,9 +222,6 @@ export default {
     allStatuses: '状態不問',
     seeAll: 'すべての備品を見る',
     firstPage: '最初のページへ',
-    clearKeyword: '検索語を消去',
-    clearFilter: '検索語・状態をリセット',
-    clearStatus: '{status}の絞り込みを解除',
     detail: '詳細を見る',
     detailOf: '{name}の詳細を見る',
     totalCount: '全{n}件',
@@ -638,7 +634,6 @@ export default {
   // 会員画面の右下のチャットボット(ChatBot.vue)
   chat: {
     open: 'チャットボットを開く',
-    title: 'BILIM チャットボット',
     intro:
       'テーマを選ぶと、用意された回答をすぐに見られます。知りたい回答がない場合や、備品をおすすめしてほしい場合は、下に直接入力してください。',
     faq: 'よくある質問',

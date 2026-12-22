@@ -103,7 +103,7 @@ async function submit() {
 </script>
 
 <template>
-  <section class="card stack" aria-labelledby="member-status-title">
+  <section class="card stack member-status" aria-labelledby="member-status-title">
     <div>
       <h2 id="member-status-title" tabindex="-1">{{ $t('memberStatus.title') }}</h2>
       <p class="muted">{{ $t(description) }}</p>
@@ -172,5 +172,16 @@ h3 {
 p,
 .reason {
   overflow-wrap: anywhere;
+}
+@media (max-width: 920px) {
+  .member-status {
+    padding-inline: 16px;
+  }
+
+  @media (max-width: 339px) {
+    .actions :deep(.button) {
+      width: 100%;
+    }
+  }
 }
 </style>

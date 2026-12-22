@@ -8,7 +8,7 @@ defineProps({
 
 <template>
   <b>{{ name }}</b>
-  <span class="code muted">{{ code }}</span>
+  <span class="code muted"><span class="label">{{ $t('item.managementCode') }} · </span>{{ code }}</span>
 </template>
 
 <style scoped>
@@ -16,5 +16,18 @@ defineProps({
   display: block;
   overflow-wrap: anywhere;
   font-size: 13px;
+}
+.label {
+  display: none;
+}
+
+@media (max-width: 920px) {
+  b {
+    font-size: 16px;
+  }
+
+  .label {
+    display: inline;
+  }
 }
 </style>

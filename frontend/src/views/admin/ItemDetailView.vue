@@ -11,6 +11,7 @@ import ItemStatusManager from '@/components/admin/ItemStatusManager.vue'
 import RentalTable from '@/components/admin/RentalTable.vue'
 import ResultNotice from '@/components/admin/ResultNotice.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import BaseTable from '@/components/common/BaseTable.vue'
@@ -163,7 +164,9 @@ async function save() {
       :title="$t('page.adminItemDetail')"
       :description="item ? $t('adminItem.subtitle', { code: item.managementCode }) : ''"
     >
-      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.backToList') }}</BaseButton>
+      <template #back>
+        <BackToListButton :to="{ name: 'admin-items' }">{{ $t('page.adminItems') }}</BackToListButton>
+      </template>
     </PageHeader>
     <ResultNotice :message="message" />
     <NoticeBox v-if="photoFailed && item && !item.images?.length" tone="warning">

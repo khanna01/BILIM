@@ -15,7 +15,7 @@ export default {
     checkError: '신청 자격을 확인하지 못했습니다. 다시 확인하고 있습니다.',
   },
   app: { name: '빌림' },
-  language: { label: '화면 언어', auto: '자동 (기기 설정)' },
+  language: { label: '언어', auto: '자동 (기기 설정)' },
   // 화면 설정 메뉴(DisplaySettings.vue)
   display: {
     title: '화면 설정',
@@ -35,7 +35,6 @@ export default {
     close: '닫기',
     cancel: '취소',
     save: '저장',
-    backToList: '목록',
     all: '전체',
     search: '검색',
     keyword: '검색어',
@@ -229,9 +228,6 @@ export default {
     allStatuses: '모든 상태',
     seeAll: '전체 물품 보기',
     firstPage: '첫 페이지로',
-    clearKeyword: '검색어 지우기',
-    clearFilter: '검색어·상태 초기화',
-    clearStatus: '{status} 필터 해제',
     detail: '상세 보기',
     detailOf: '{name} 상세 보기',
     totalCount: '총 {n}개',
@@ -644,7 +640,6 @@ export default {
   // 회원 화면 오른쪽 아래의 챗봇(ChatBot.vue)
   chat: {
     open: '챗봇 열기',
-    title: '빌림 챗봇',
     intro:
       '주제를 누르면 미리 적어 둔 답을 바로 볼 수 있습니다. 찾는 답이 없거나 물품을 추천받고 싶으면 아래에 직접 적어 주세요.',
     faq: '자주 묻는 질문',
