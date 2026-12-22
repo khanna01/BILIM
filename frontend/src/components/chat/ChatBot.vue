@@ -435,22 +435,6 @@ function onEnter(event) {
   filter: brightness(1.08);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .toggle {
-    transition:
-      background-color var(--ease),
-      transform var(--ease);
-  }
-
-  .toggle:hover {
-    transform: scale(1.04);
-  }
-
-  .toggle:active {
-    transform: scale(0.96);
-  }
-}
-
 svg {
   fill: none;
   stroke: currentColor;

@@ -1,4 +1,5 @@
 <script setup>
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import SendIcon from './SendIcon.vue'
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { t, tm } from '@/i18n'
@@ -39,7 +40,7 @@ async function closeTopic() {
   <div class="faq">
     <!-- 긴 목록을 내려도 주제 목록으로 돌아갈 수 있게 스크롤 밖에 둔다 -->
     <div v-if="topic" class="head">
-      <button type="button" @click="closeTopic">← {{ $t('chat.toTopics') }}</button>
+      <BackToListButton @click="closeTopic">{{ $t('chat.toTopics') }}</BackToListButton>
       <h3 ref="heading" tabindex="-1">{{ topics[topic].title }}</h3>
     </div>
 
@@ -91,12 +92,6 @@ async function closeTopic() {
   font-size: 14px;
 }
 
-.head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .body {
   display: grid;
   align-content: start;
@@ -121,7 +116,7 @@ h3 {
   gap: 8px;
 }
 
-button {
+:where(.body) button {
   width: 100%;
   min-height: 44px;
   padding: 9px 13px;
@@ -181,27 +176,6 @@ button:disabled {
 .example-btn:hover:not(:disabled) {
   border-color: color-mix(in oklab, var(--color-primary) 42%, transparent);
   background: color-mix(in oklab, var(--color-primary-soft) 88%, var(--color-primary) 12%);
-}
-
-
-
-.head button {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: 4px;
-  width: auto;
-  min-height: 36px;
-  padding: 6px 10px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-muted);
-  font-weight: 600;
-}
-
-.head button:hover:not(:disabled) {
-  background: var(--color-surface-soft);
-  color: var(--color-text);
 }
 
 details {

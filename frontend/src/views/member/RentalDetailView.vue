@@ -149,7 +149,7 @@ function onRequested() {
               </li>
             </ol>
             <div v-if="!rental.returnedAt && !rental.returnPending" class="actions">
-              <BaseButton data-avoid-chat variant="primary" @click="returning = true">
+              <BaseButton variant="primary" @click="returning = true">
                 {{ $t('rental.requestReturn') }}
               </BaseButton>
             </div>

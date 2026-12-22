@@ -53,7 +53,7 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
           </p>
           <p v-if="item.description" class="description">{{ item.description }}</p>
           <p class="limit">{{ $t('itemDetail.maxDays') }} <b>{{ $t('unit.days', 7) }}</b></p>
-          <div class="rental" data-avoid-chat>
+          <div class="rental">
             <RentalQueuePanel v-if="item.availableFrom" :key="item.id" v-model:item="item" />
             <AsyncState
               v-else-if="item.status === 'RENTED'"
