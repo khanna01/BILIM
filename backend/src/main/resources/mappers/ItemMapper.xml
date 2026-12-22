@@ -116,7 +116,12 @@
             updated_at
         FROM items
         <include refid="itemSearch"/>
-        ORDER BY <if test="search.byName">name ASC, </if>id DESC
+        ORDER BY
+        <if test="search.visibleOnly">
+            CASE status WHEN 'AVAILABLE' THEN 0 WHEN 'RENTED' THEN 1 ELSE 2 END,
+        </if>
+        <if test="search.byName">name ASC,</if>
+        id DESC
         LIMIT #{page.size} OFFSET #{page.offset}
     </select>
 
