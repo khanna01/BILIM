@@ -65,7 +65,6 @@ async function submit() {
           v-model="form.password"
           v-bind="field"
           class="input"
-          :placeholder="$t('auth.passwordPlaceholder')"
           autocomplete="current-password"
           required
         />

@@ -76,7 +76,7 @@ const emptyText = computed(() =>
       :empty-text="emptyText"
       @retry="load"
     >
-      <BaseTable :columns="columns" :rows="data?.items ?? []">
+      <BaseTable class="members" :columns="columns" :rows="data?.items ?? []">
         <template #cell-name="{ row }">
           <RouterLink
             :to="{ name: 'admin-member-detail', params: { id: row.id } }"
@@ -85,6 +85,10 @@ const emptyText = computed(() =>
             {{ row.name }}
           </RouterLink>
           <p class="email muted">{{ row.email }}</p>
+        </template>
+        <template #cell-overdueRentalCount="{ row }">
+          <strong v-if="row.overdueRentalCount > 0" class="overdue">{{ row.overdueRentalCount }}</strong>
+          <template v-else>{{ row.overdueRentalCount ?? '-' }}</template>
         </template>
         <template #cell-status="{ row }"><MemberBadges :member="row" /></template>
         <template #cell-action="{ row }">
@@ -125,5 +129,15 @@ const emptyText = computed(() =>
 .email {
   overflow-wrap: anywhere;
   font-size: 13px;
+}
+
+.overdue {
+  color: var(--color-danger);
+}
+
+@media (max-width: 920px) {
+  .members :deep(td) {
+    padding-block: 4px;
+  }
 }
 </style>

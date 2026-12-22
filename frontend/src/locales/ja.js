@@ -73,7 +73,6 @@ export default {
     adminRole: '管理者',
     userName: '{name}さん',
     profileMenu: '{name}さんのメニュー',
-    loanStatus: '貸出状況',
     logout: 'ログアウト',
   },
 
@@ -117,7 +116,6 @@ export default {
     showPassword: '表示',
     hidePassword: '隠す',
     password: 'パスワード',
-    passwordPlaceholder: 'パスワードを入力',
     passwordConfirm: 'パスワード（確認）',
     passwordRule: '8文字以上20文字以下',
     passwordLength: 'パスワードは8文字以上20文字以下で入力してください。',
@@ -221,6 +219,8 @@ export default {
     description: '備品をみんなで使い、期限までに返却してください。',
     status: '貸出状態',
     allStatuses: '状態不問',
+    seeAll: 'すべての備品を見る',
+    firstPage: '最初のページへ',
     clearFilter: '条件をクリア',
     detail: '詳細を見る',
     detailOf: '{name}の詳細を見る',
@@ -398,6 +398,7 @@ export default {
   },
 
   dashboard: {
+    current: '現在の貸出・返却状況',
     title: '今日の概要',
     description: '{date} · 優先して確認が必要な業務です。',
     returnPending: '返却申請の確認待ち',
@@ -524,7 +525,6 @@ export default {
   adminRental: {
     description: '現在の貸出と過去の利用記録を確認できます。',
     keyword: '会員名、備品名、管理番号または貸出番号',
-    subtitle: '貸出番号 {id} · {name}',
     unknownMember: '会員 {id}',
     period: '貸出期間',
     rentedAt: '貸出日時',
@@ -670,7 +670,7 @@ export default {
   },
   serverError: {
     title: 'サーバーに接続できません',
-    description: 'しばらくしてからもう一度お試しください。ログイン状態は維持されます。',
+    description: 'しばらくしてからもう一度お試しください。',
   },
   placeholder: '準備中の画面です。',
   leaveConfirm: '保存していない内容があります。このページを離れますか？',

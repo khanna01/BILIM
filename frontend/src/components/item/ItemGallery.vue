@@ -143,11 +143,13 @@ function move(step) {
 
 .count {
   position: absolute;
-  right: 12px;
+  left: 50%;
+  translate: -50% 0;
   bottom: 12px;
+  pointer-events: none;
   padding: 2px 10px;
   border-radius: 99px;
-  background: rgb(0 0 0 / 58%);
+  background: rgb(0 0 0 / 66%);
   color: #fff;
   font-size: 13px;
   font-variant-numeric: tabular-nums;

@@ -73,7 +73,6 @@ export default {
     adminRole: '管理员',
     userName: '{name}',
     profileMenu: '{name}的菜单',
-    loanStatus: '借用情况',
     logout: '退出登录',
   },
 
@@ -117,7 +116,6 @@ export default {
     showPassword: '显示',
     hidePassword: '隐藏',
     password: '密码',
-    passwordPlaceholder: '请输入密码',
     passwordConfirm: '确认密码',
     passwordRule: '8至20个字符',
     passwordLength: '密码长度须为8至20个字符。',
@@ -219,6 +217,8 @@ export default {
     description: '共同使用我们空间的物品，并请按时归还。',
     status: '借用状态',
     allStatuses: '全部状态',
+    seeAll: '查看全部物品',
+    firstPage: '返回第一页',
     clearFilter: '清除条件',
     detail: '查看详情',
     detailOf: '查看{name}的详情',
@@ -392,6 +392,7 @@ export default {
   },
 
   dashboard: {
+    current: '当前借还情况',
     title: '今日管理概览',
     description: '{date} · 以下事项需要优先处理。',
     returnPending: '待确认的归还申请',
@@ -515,7 +516,6 @@ export default {
   adminRental: {
     description: '查看当前借用和历史记录。',
     keyword: '用户姓名、物品名称、物品编号或借用编号',
-    subtitle: '借用编号 {id} · {name}',
     unknownMember: '用户 {id}',
     period: '借用时长',
     rentedAt: '借出时间',
@@ -660,7 +660,7 @@ export default {
   },
   serverError: {
     title: '无法连接到服务器',
-    description: '请稍后重试。您仍处于登录状态。',
+    description: '请稍后重试。',
   },
   placeholder: '该页面正在准备中。',
   leaveConfirm: '有未保存的内容，确定要离开吗？',

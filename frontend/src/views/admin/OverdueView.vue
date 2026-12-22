@@ -61,6 +61,7 @@ const emptyText = computed(() =>
   <div class="stack">
     <PageHeader :title="$t('page.adminOverdue')" />
     <FilterChips
+      class="overdue-tabs"
       :label="$t('adminOverdue.type')"
       :model-value="tab"
       :options="tabs"
@@ -129,6 +130,16 @@ const emptyText = computed(() =>
 </template>
 
 <style scoped>
+@media (max-width: 720px) {
+  .overdue-tabs :deep(button) {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 4px;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
 .email {
   font-size: 13px;
 }

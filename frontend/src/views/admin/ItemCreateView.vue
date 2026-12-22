@@ -125,9 +125,10 @@ async function uploadPhotos(itemId) {
           </div>
           <NewItemPhotos v-model="photos" :disabled="submitting || drafting">
             <BaseButton
+              v-if="photos.length"
               variant="primary"
               :loading="drafting"
-              :disabled="photos.length === 0 || submitting"
+              :disabled="submitting"
               @click="fillDraft"
             >
               <span aria-hidden="true">✦</span> {{ $t('itemCreate.draft') }}

@@ -61,6 +61,7 @@ const cards = [
 }
 
 .cards .stat {
+  align-self: stretch;
   padding-right: 0;
   border: 0;
   background: none;

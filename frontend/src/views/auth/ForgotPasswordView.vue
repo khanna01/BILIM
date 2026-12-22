@@ -33,7 +33,7 @@ async function submit() {
   <AuthLayout :title="$t('forgotPassword.title')" description="">
     <form class="stack" @submit.prevent="submit">
       <!-- 서버는 가입 여부를 알려 주지 않으므로 안내도 「가입된 이메일이라면」으로 한다 -->
-      <div role="status">
+      <div role="status" :class="{ waiting: !requested }">
         <NoticeBox v-if="requested">{{ $t('forgotPassword.requested') }}</NoticeBox>
       </div>
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
@@ -56,7 +56,7 @@ async function submit() {
           {{ $t('forgotPassword.submit') }}
         </BaseButton>
         <BaseButton v-else block @click="requested = false">{{ $t('resetPassword.again') }}</BaseButton>
-        <RouterLink :to="{ name: 'login' }">{{ $t('forgotPassword.toLogin') }}</RouterLink>
+        <RouterLink class="text-link" :to="{ name: 'login' }">{{ $t('forgotPassword.toLogin') }}</RouterLink>
       </div>
     </form>
   </AuthLayout>
@@ -67,9 +67,22 @@ form {
   margin-top: 24px;
 }
 
+/* 안내가 없을 때도 스크린 리더가 변경을 감지할 수 있도록 영역은 유지한다. */
+.waiting {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .buttons {
   display: grid;
   gap: 14px;
 }
-.buttons a { text-align: center; color: var(--color-primary); }
+
+.buttons a {
+  justify-self: center;
+  padding: 8px;
+}
 </style>

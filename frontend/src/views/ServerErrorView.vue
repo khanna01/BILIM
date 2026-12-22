@@ -1,5 +1,6 @@
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
+import AppLogo from '@/components/common/AppLogo.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { safeRedirect } from '@/utils/redirect'
 
@@ -14,6 +15,7 @@ function retry() {
 
 <template>
   <main class="message" role="alert">
+    <AppLogo />
     <h1>{{ $t('serverError.title') }}</h1>
     <p class="muted">{{ $t('serverError.description') }}</p>
     <BaseButton variant="primary" @click="retry">{{ $t('common.retry') }}</BaseButton>
@@ -28,5 +30,15 @@ function retry() {
   gap: 12px;
   padding: 20vh 20px;
   text-align: center;
+}
+
+h1 {
+  margin-top: 12px;
+  font-size: clamp(22px, 4vw, 28px);
+  text-wrap: balance;
+}
+
+.message :deep(.button) {
+  margin-top: 12px;
 }
 </style>

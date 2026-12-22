@@ -73,7 +73,6 @@ export default {
     adminRole: 'Admin',
     userName: '{name}',
     profileMenu: 'Menu for {name}',
-    loanStatus: 'Loan status',
     logout: 'Log out',
   },
 
@@ -117,7 +116,6 @@ export default {
     showPassword: 'Show',
     hidePassword: 'Hide',
     password: 'Password',
-    passwordPlaceholder: 'Enter your password',
     passwordConfirm: 'Confirm password',
     passwordRule: '8 to 20 characters',
     passwordLength: 'Password must be 8 to 20 characters long.',
@@ -224,6 +222,8 @@ export default {
     description: 'Share the items in our space and return them on time.',
     status: 'Availability',
     allStatuses: 'Any status',
+    seeAll: 'See all items',
+    firstPage: 'Go to first page',
     clearFilter: 'Clear filters',
     detail: 'View details',
     detailOf: 'View details of {name}',
@@ -408,6 +408,7 @@ export default {
   },
 
   dashboard: {
+    current: 'Current loans and returns',
     title: "Today's overview",
     description: '{date} · Tasks that need your attention first.',
     returnPending: 'Pending returns',
@@ -535,7 +536,6 @@ export default {
   adminRental: {
     description: 'Check current loans and past records.',
     keyword: 'Member, item, code or rental ID',
-    subtitle: 'Loan no. {id} · {name}',
     unknownMember: 'Member {id}',
     period: 'Loan period',
     rentedAt: 'Borrowed',
@@ -681,7 +681,7 @@ export default {
   },
   serverError: {
     title: 'Cannot reach the server',
-    description: 'Please try again in a moment. You are still logged in.',
+    description: 'Please try again in a moment.',
   },
   placeholder: 'This page is not ready yet.',
   leaveConfirm: 'You have unsaved changes. Leave this page?',

@@ -33,6 +33,16 @@ defineProps({
     box-shadow var(--ease);
 }
 
+.stat:not(.plain) {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 같은 줄에서 라벨이 여러 줄이어도 건수는 아래에 맞춘다. */
+.stat:not(.plain) .label {
+  margin-bottom: auto;
+}
+
 .tinted {
   background: var(--color-surface-soft);
 }
@@ -46,6 +56,11 @@ defineProps({
 .unit {
   color: var(--color-muted);
   font-size: 13px;
+}
+
+.stat > p:last-child {
+  flex: none;
+  white-space: nowrap;
 }
 
 .unit {

@@ -99,14 +99,12 @@ function onRequested() {
               <span>{{ rental.itemName }}</span>
               <span class="code">{{ rental.managementCode }}</span>
             </h2>
-            <p v-if="!rental.returnedAt" class="date muted">
-              {{ $t('rental.dueAt') }} {{ formatDateTime(rental.dueAt) }}
+            <p class="date muted">
+              {{ $t(rental.returnedAt ? 'rental.returnedAt' : 'rental.dueAt') }}
+              {{ formatDateTime(rental.returnedAt || rental.dueAt) }}
             </p>
           </div>
           <div class="actions">
-            <p v-if="rental.returnedAt" class="date muted">
-              {{ $t('rental.returnedAt') }} {{ formatDateTime(rental.returnedAt) }}
-            </p>
             <BaseButton
               :to="{ name: 'rental-detail', params: { id: rental.rentalId } }"
               :aria-label="$t('rental.detailOf', { name: rental.itemName })"
@@ -221,15 +219,19 @@ h2 {
   }
 
   .actions {
-    justify-content: stretch;
-  }
-
-  .actions .date {
-    width: 100%;
+    align-items: stretch;
+    justify-content: flex-start;
   }
 
   .actions > :deep(.button) {
     flex: 1;
+    white-space: normal;
+    padding-inline: 10px;
+  }
+
+  /* 신청과 취소 문구 길이가 달라도 상세 열은 같은 폭으로 유지한다. */
+  .actions > :deep(.button:first-child) {
+    flex: 0 0 38%;
   }
 }
 

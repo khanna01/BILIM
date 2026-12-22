@@ -29,7 +29,13 @@ defineProps({
       </thead>
       <tbody role="rowgroup">
         <tr v-for="row in rows" :key="row[rowKey]" role="row">
-          <td v-for="column in columns" :key="column.key" :data-label="column.label" role="cell">
+          <td
+            v-for="column in columns"
+            :key="column.key"
+            :class="{ action: column.key === 'action' }"
+            :data-label="column.label"
+            role="cell"
+          >
             <div>
               <slot :name="`cell-${column.key}`" :row="row">{{ row[column.key] ?? '-' }}</slot>
             </div>
@@ -84,8 +90,8 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 
-/* 좁은 화면에서는 한 줄을 카드 한 장으로 바꾸고, 열 이름을 칸 왼쪽에 붙인다. */
-@media (max-width: 720px) {
+/* 관리자 메뉴와 여백이 280px을 차지해 표가 640px 이하가 되면 행을 카드로 바꾼다. */
+@media (max-width: 920px) {
   .table-wrap {
     overflow-x: visible;
     border: 0;
@@ -138,6 +144,14 @@ tbody tr:last-child td {
     flex: 0 0 88px;
     color: var(--color-muted);
     font-size: 13px;
+  }
+
+  td.action {
+    justify-content: flex-end;
+  }
+
+  td.action::before {
+    content: none;
   }
 
   td > div {

@@ -83,11 +83,11 @@ function finish(event) {
       <div class="buttons"><slot :photo="photo" :number="index + 1" /></div>
     </li>
     <li v-if="canAdd" :class="{ empty: !photos.length }">
-      <button type="button" class="add" :aria-label="$t('photo.add')" :disabled="disabled" @click="$emit('add')">
+      <button type="button" class="add" :aria-label="photos.length ? $t('photo.add') : $t('photo.choose')" :disabled="disabled" @click="$emit('add')">
         <span aria-hidden="true">+</span>
         <template v-if="!photos.length">
+          <span class="choose">{{ $t('photo.choose') }}</span>
           <span class="desktop-hint">{{ $t('photo.drop', { key: pasteKey }) }}</span>
-          <span class="touch-hint">{{ $t('photo.add') }}</span>
         </template>
       </button>
     </li>
@@ -135,15 +135,19 @@ li {
   border-color: var(--color-primary);
 }
 
-.desktop-hint, .touch-hint {
-  font-size: 14px;
+.choose {
   color: var(--color-on-primary-soft);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.touch-hint { display: none; }
+.desktop-hint {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
 @media (pointer: coarse) {
   .desktop-hint { display: none; }
-  .touch-hint { display: inline; }
 }
 
 .buttons :deep(.remove) {

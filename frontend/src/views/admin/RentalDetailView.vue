@@ -85,9 +85,7 @@ const timeline = computed(() => [
   <div class="stack">
     <PageHeader
       :title="$t('page.rentalDetail')"
-      :description="
-        rental ? $t('adminRental.subtitle', { id: rental.rentalId, name: rental.memberName }) : ''
-      "
+      :description="rental ? $t('rental.number', { id: rental.rentalId }) : ''"
     >
       <BaseButton :to="{ name: 'admin-rentals' }">{{ $t('common.backToList') }}</BaseButton>
     </PageHeader>
@@ -95,10 +93,12 @@ const timeline = computed(() => [
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <template v-if="rental">
-        <RentalStatusBadges :rental="rental" />
         <div class="detail-columns">
           <section class="card stack">
-            <h2>{{ rental.itemName }}</h2>
+            <div class="item-heading">
+              <h2>{{ rental.itemName }}</h2>
+              <RentalStatusBadges :rental="rental" />
+            </div>
             <p class="links">
               <RouterLink :to="{ name: 'admin-member-detail', params: { id: rental.memberId } }">
                 {{ $t('adminRental.viewMember', { name: rental.memberName }) }}
@@ -144,6 +144,13 @@ const timeline = computed(() => [
 </template>
 
 <style scoped>
+.item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 h2 {
   font-size: 20px;
 }

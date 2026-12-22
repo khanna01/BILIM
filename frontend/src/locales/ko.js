@@ -77,7 +77,6 @@ export default {
     adminRole: '관리자',
     userName: '{name} 님',
     profileMenu: '{name} 님의 메뉴',
-    loanStatus: '대여 현황',
     logout: '로그아웃',
   },
 
@@ -122,7 +121,6 @@ export default {
     showPassword: '표시',
     hidePassword: '숨김',
     password: '비밀번호',
-    passwordPlaceholder: '비밀번호를 입력하세요',
     passwordConfirm: '비밀번호 확인',
     passwordRule: '8~20자',
     passwordLength: '비밀번호는 8자 이상 20자 이하로 입력해주세요.',
@@ -227,6 +225,8 @@ export default {
     description: '우리 공간의 물품을 함께 사용하고, 정해진 시간에 돌려주세요.',
     status: '대여 상태',
     allStatuses: '모든 상태',
+    seeAll: '전체 물품 보기',
+    firstPage: '첫 페이지로',
     clearFilter: '조건 지우기',
     detail: '상세 보기',
     detailOf: '{name} 상세 보기',
@@ -405,6 +405,7 @@ export default {
   },
 
   dashboard: {
+    current: '현재 대여·반납 현황',
     title: '오늘의 관리 현황',
     description: '{date} · 먼저 확인이 필요한 업무입니다.',
     returnPending: '반납 신청 대기',
@@ -530,7 +531,6 @@ export default {
   adminRental: {
     description: '현재 대여와 과거 이용 기록을 확인하세요.',
     keyword: '회원명, 물품명, 관리번호 또는 대여번호',
-    subtitle: '대여번호 {id} · {name}',
     unknownMember: '회원 {id}',
     period: '선택 기간',
     rentedAt: '대여 일시',
@@ -676,7 +676,7 @@ export default {
   },
   serverError: {
     title: '서버에 연결할 수 없습니다',
-    description: '잠시 후 다시 시도해 주세요. 로그인 상태는 그대로 유지됩니다.',
+    description: '잠시 후 다시 시도해 주세요.',
   },
   placeholder: '준비 중인 화면입니다.',
   leaveConfirm: '저장하지 않은 내용이 있습니다. 나갈까요?',

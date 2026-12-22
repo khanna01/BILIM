@@ -134,7 +134,7 @@ async function submit() {
 <template>
   <section class="card stack" aria-labelledby="status-title">
     <div>
-      <h2 id="status-title">{{ $t('itemStatus.title') }}</h2>
+      <h2 id="status-title" tabindex="-1">{{ $t('itemStatus.title') }}</h2>
       <p v-if="!rentalLoading && !rentalError" class="muted">{{ $t(description) }}</p>
     </div>
     <AsyncState :loading="rentalLoading" :error="rentalError" @retry="loadRental">

@@ -86,12 +86,11 @@ async function submit() {
           maxlength="254"
         />
       </FormField>
-      <FormField v-slot="field" :label="$t('auth.password') + ' · ' + $t('auth.passwordRule')" :error="errors.password">
+      <FormField v-slot="field" :label="$t('auth.password')" :hint="$t('auth.passwordRule')" :error="errors.password">
         <PasswordInput
           v-model="form.password"
           v-bind="field"
           class="input"
-          :placeholder="$t('auth.passwordPlaceholder')"
           autocomplete="new-password"
         />
       </FormField>

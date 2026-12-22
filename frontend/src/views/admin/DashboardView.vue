@@ -94,32 +94,35 @@ const itemSegments = computed(() =>
 
     <AsyncState :loading="summary.loading.value" :error="summary.error.value" @retry="load">
       <template v-if="summary.data.value">
-        <div class="grid-3">
-          <RouterLink :to="{ name: 'admin-returns' }" class="stat-link">
-            <StatCard
-              :label="$t('dashboard.returnPending')"
-              :value="summary.data.value.returnPendingCount"
-              interactive
-            />
-          </RouterLink>
-          <RouterLink :to="{ name: 'admin-overdue' }" class="stat-link">
-            <StatCard
-              :label="$t('adminTable.overdueRentals')"
-              :value="summary.data.value.overdueRentalCount"
-              :alert="summary.data.value.overdueRentalCount > 0"
-              interactive
-            />
-          </RouterLink>
-          <RouterLink :to="{ name: 'admin-overdue', query: { tab: 'members' } }" class="stat-link">
-            <StatCard
-              :label="$t('adminTable.overdueMembers')"
-              :value="summary.data.value.overdueMemberCount"
-              :unit="$t('unit.people')"
-              :alert="summary.data.value.overdueMemberCount > 0"
-              interactive
-            />
-          </RouterLink>
-        </div>
+        <section class="current-summary" aria-labelledby="current-title">
+          <h2 id="current-title">{{ $t('dashboard.current') }}</h2>
+          <div class="grid-3">
+            <RouterLink :to="{ name: 'admin-returns' }" class="stat-link">
+              <StatCard
+                :label="$t('dashboard.returnPending')"
+                :value="summary.data.value.returnPendingCount"
+                interactive
+              />
+            </RouterLink>
+            <RouterLink :to="{ name: 'admin-overdue' }" class="stat-link">
+              <StatCard
+                :label="$t('adminTable.overdueRentals')"
+                :value="summary.data.value.overdueRentalCount"
+                :alert="summary.data.value.overdueRentalCount > 0"
+                interactive
+              />
+            </RouterLink>
+            <RouterLink :to="{ name: 'admin-overdue', query: { tab: 'members' } }" class="stat-link">
+              <StatCard
+                :label="$t('adminTable.overdueMembers')"
+                :value="summary.data.value.overdueMemberCount"
+                :unit="$t('unit.people')"
+                :alert="summary.data.value.overdueMemberCount > 0"
+                interactive
+              />
+            </RouterLink>
+          </div>
+        </section>
 
         <section class="card item-overview" aria-labelledby="item-overview-title">
           <div class="overview-head">
@@ -203,8 +206,13 @@ const itemSegments = computed(() =>
 </template>
 
 <style scoped>
+.current-summary {
+  display: grid;
+  gap: 12px;
+}
+
 .stat-link {
-  display: block;
+  display: grid;
   border-radius: var(--radius-lg);
 }
 

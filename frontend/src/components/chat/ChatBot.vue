@@ -63,31 +63,60 @@ const panel = useTemplateRef('panel')
 const input = useTemplateRef('input')
 const log = useTemplateRef('log')
 const titleId = useId()
+const heading = useTemplateRef('heading')
 
-const isNarrow = () => window.matchMedia('(max-width: 720px)').matches
+const mobile = window.matchMedia('(max-width: 720px)')
+const narrow = ref(mobile.matches)
+function syncWidth() {
+  narrow.value = mobile.matches
+}
+mobile.addEventListener('change', syncWidth)
 
 // 로그아웃 등으로 화면이 사라지면 기다리던 요청을 끊는다.
 const leaving = new AbortController()
-onBeforeUnmount(() => leaving.abort())
+onBeforeUnmount(() => {
+  leaving.abort()
+  mobile.removeEventListener('change', syncWidth)
+})
 
-async function openPanel() {
-  open.value = true
+// 창을 열거나 기기를 돌려 창 종류가 바뀌면 모바일에서만 배경 조작과 초점 이동을 막는다.
+watch(panel, async (element, _, onCleanup) => {
+  if (!element) return
+  if (narrow.value) {
+    element.showModal()
+    // 글자판이 올라와도 입력란과 닫기 버튼을 보이는 영역 안에 둔다.
+    const viewport = window.visualViewport
+    if (viewport) {
+      const fit = () => {
+        element.style.top = viewport.offsetTop + 'px'
+        element.style.height = viewport.height + 'px'
+      }
+      fit()
+      viewport.addEventListener('resize', fit)
+      viewport.addEventListener('scroll', fit)
+      onCleanup(() => {
+        viewport.removeEventListener('resize', fit)
+        viewport.removeEventListener('scroll', fit)
+      })
+    }
+  }
   await scrollToEnd()
+  if (panel.value !== element) return
   resizeInput()
-  // 좁은 화면에서는 휴대폰 글자판이 예시 질문을 가리지 않게 창에만 초점을 준다.
-  const target = isNarrow() ? panel : input
-  target.value.focus()
-}
+  // 좁은 화면에서는 휴대폰 글자판이 예시 질문을 가리지 않게 제목에 초점을 준다.
+  const target = narrow.value ? heading : input
+  target.value?.focus({ preventScroll: true })
+}, { flush: 'post' })
 
 async function closePanel() {
   open.value = false
   await nextTick()
-  button.value.focus()
+  button.value?.focus({ preventScroll: true })
 }
 
 // 좁은 화면은 창이 화면을 덮으므로 물품 상세로 갈 때 닫는다.
 function onItemClick() {
-  if (isNarrow()) open.value = false
+  if (narrow.value) open.value = false
 }
 
 function toggleView() {
@@ -197,8 +226,8 @@ async function ask(message) {
   failure.value = null
   sending.value = true
   // 방금 누른 예시 질문이나 다시 시도 버튼은 사라지므로 초점을 옮겨 둔다.
-  const target = isNarrow() ? panel : input
-  target.value.focus()
+  const target = narrow.value ? heading : input
+  target.value?.focus({ preventScroll: true })
   scrollToEnd()
   try {
     const data = await askChat(message, leaving.signal, chatContext())
@@ -251,10 +280,11 @@ function onEnter(event) {
     ref="button"
     type="button"
     class="toggle"
+    :class="{ 'on-detail': ['item-detail', 'rental-detail'].includes($route.name) }"
     :aria-label="$t('chat.open')"
     :title="$t('chat.open')"
     aria-haspopup="dialog"
-    @click="openPanel"
+    @click="open = true"
   >
     <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
       <path d="M4 5h16v11H10l-5 4v-4H4z" />
@@ -262,18 +292,19 @@ function onEnter(event) {
     </svg>
   </button>
 
-  <!-- 화면을 막지 않는 창이라 물품 상세를 보면서 대화를 이어 갈 수 있다 -->
-  <section
+  <!-- 넓은 화면에서는 물품 상세를 보면서 대화를 이어 갈 수 있다. -->
+  <component
+    :is="narrow ? 'dialog' : 'section'"
     v-else
     ref="panel"
     class="panel chat-panel"
-    role="dialog"
-    tabindex="-1"
+    :role="narrow ? undefined : 'dialog'"
     :aria-labelledby="titleId"
     @keydown.esc="onEsc"
+    @cancel.prevent="closePanel"
   >
     <header>
-      <h2 :id="titleId">{{ $t('chat.title') }}</h2>
+      <h2 ref="heading" :id="titleId" tabindex="-1">{{ $t('chat.title') }}</h2>
       <BaseButton v-if="messages.length" size="sm" @click="toggleView">
         {{ showFaq ? $t('chat.toChat') : $t('chat.faq') }}
       </BaseButton>
@@ -349,7 +380,7 @@ function onEnter(event) {
       </details>
       <strong v-if="remaining !== null" class="remaining">{{ $t('chat.remaining', remaining) }}</strong>
     </div>
-  </section>
+  </component>
 </template>
 
 <style scoped>
@@ -593,11 +624,29 @@ summary span {
     height: 48px;
   }
 
-  .panel {
-    overflow-wrap: anywhere;
-    inset: 8px;
-    width: auto;
-    height: auto;
+  /* 기한과 대여 버튼을 가리지 않도록 목록 복귀 버튼 맞은편에 둔다. */
+  .toggle.on-detail {
+    position: absolute;
+    inset: 22px 16px auto auto;
+    z-index: 1;
   }
+
+  .panel {
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    border: 0;
+    border-radius: 0;
+    overflow-wrap: anywhere;
+    color: inherit;
+  }
+
+  .close { width: 44px; height: 44px; }
+  textarea.input { font-size: 16px; }
 }
 </style>

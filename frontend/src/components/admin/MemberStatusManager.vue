@@ -105,7 +105,7 @@ async function submit() {
 <template>
   <section class="card stack" aria-labelledby="member-status-title">
     <div>
-      <h2 id="member-status-title">{{ $t('memberStatus.title') }}</h2>
+      <h2 id="member-status-title" tabindex="-1">{{ $t('memberStatus.title') }}</h2>
       <p class="muted">{{ $t(description) }}</p>
     </div>
     <div v-if="available">
@@ -161,6 +161,10 @@ async function submit() {
 </template>
 
 <style scoped>
+section {
+  border-inline-start: 4px solid var(--color-field);
+}
+
 h2 {
   font-size: 16px;
 }

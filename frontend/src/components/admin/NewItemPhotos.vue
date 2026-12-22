@@ -87,7 +87,7 @@ onUnmounted(() => photos.value.forEach(({ url }) => URL.revokeObjectURL(url)))
     <NoticeBox v-if="problem" tone="danger">{{ problem }}</NoticeBox>
     <div class="row">
       <input ref="input" type="file" hidden multiple :accept="PHOTO_ACCEPT" @change="add" />
-      <BaseButton :disabled="disabled || photos.length >= MAX_PHOTOS" @click="input.click()">
+      <BaseButton v-if="photos.length" :disabled="disabled || photos.length >= MAX_PHOTOS" @click="input.click()">
         {{ $t('photo.choose') }}
       </BaseButton>
       <slot />
@@ -98,9 +98,7 @@ onUnmounted(() => photos.value.forEach(({ url }) => URL.revokeObjectURL(url)))
 
 <style scoped>
 .drop {
-  padding: 12px;
-  border: 1px dashed var(--color-field);
-  border-radius: var(--radius);
+  gap: 12px;
   font-size: 14px;
 }
 .position {
