@@ -2,7 +2,6 @@
 import MemberSkeleton from '@/components/common/MemberSkeleton.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { fetchItem } from '@/api/items'
 import { fetchMyRentals } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -32,7 +31,6 @@ const tabs = computed(() => [
 
 const { data, loading, error, run } = useAsync(fetchMyRentals)
 const summaryKey = ref(0)
-const visibleItems = ref(new Set())
 
 function load() {
   summaryKey.value++
@@ -52,26 +50,6 @@ watch(props, () => {
   cancelling.value = null
   load()
 }, { immediate: true })
-
-// 반납 후 분실·폐기된 물품은 회원에게 보이지 않는다.
-watch(data, async (page, _, onCleanup) => {
-  let active = true
-  onCleanup(() => { active = false })
-  visibleItems.value = new Set()
-  if (!page?.items?.length) return
-  const ids = [...new Set(page.items.map(row => row.itemId).filter(Boolean))]
-  async function checkItem(id) {
-    try {
-      const item = await fetchItem(id)
-      if (active && item?.id === id) visibleItems.value.add(id)
-    } catch {
-      // 물품을 조회하지 못해도 대여 기록은 그대로 보여 준다.
-    }
-  }
-  for (let index = 0; active && index < ids.length; index += 3) {
-    await Promise.all(ids.slice(index, index + 3).map(checkItem))
-  }
-})
 
 const returning = ref(null) // 반납 신청 창에 띄운 대여
 
@@ -118,12 +96,7 @@ function onRequested() {
               <small v-if="rental.returnPending">{{ $t('ui.reviewing') }}</small>
             </div>
             <h2>
-              <RouterLink v-if="visibleItems.has(rental.itemId)" class="shortcut"
-                :to="{ name: 'item-detail', params: { id: rental.itemId } }"
-                :aria-label="$t('itemList.detailOf', { name: rental.itemName })">
-                {{ rental.itemName }} <span aria-hidden="true">↗</span>
-              </RouterLink>
-              <span v-else>{{ rental.itemName }}</span>
+              <span>{{ rental.itemName }}</span>
               <span class="code">{{ rental.managementCode }}</span>
             </h2>
             <p v-if="!rental.returnedAt" class="date muted">
@@ -260,13 +233,13 @@ h2 {
   }
 }
 
-.info { position: relative; }
-.badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-right: 44px; }
-.shortcut:hover { text-decoration: underline; }
-.shortcut span {
-  display: grid; place-items: center; position: absolute; right: 0; top: -10px;
-  width: 44px; height: 44px; font-size: 20px; color: var(--color-primary);
+.badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
+
 @media (max-width: 720px) {
   .progress { border: 0; gap: 6px; }
   .progress :deep(button) { border: 0; margin: 0; border-radius: 99px; padding-inline: 16px; }

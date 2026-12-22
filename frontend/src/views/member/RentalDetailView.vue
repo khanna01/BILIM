@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { fetchItem } from '@/api/items'
 import { fetchRental } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -30,6 +31,23 @@ const props = defineProps({
 const { data: rental, loading, error, run } = useAsync(fetchRental)
 const load = () => run(props.id)
 watch(() => props.id, load, { immediate: true })
+
+// 물품이 비공개이거나 조회에 실패해도 대여 기록은 그대로 보여 준다.
+const canViewItem = ref(false)
+watch(rental, async (detail, _, onCleanup) => {
+  canViewItem.value = false
+  if (!detail?.itemId) return
+  let active = true
+  onCleanup(() => { active = false })
+  try {
+    const item = await fetchItem(detail.itemId)
+    if (active && item?.id === detail.itemId && !['LOST', 'DISPOSED'].includes(item.status)) {
+      canViewItem.value = true
+    }
+  } catch {
+    // 물품명만 표시한다.
+  }
+})
 
 const returning = ref(false)
 
@@ -77,7 +95,20 @@ function onRequested() {
       <div v-if="rental" class="stack">
         <div class="detail-columns">
           <section class="card">
-            <div class="item-heading"><h2>{{ rental.itemName }}</h2><RentalBadges :rental="rental" /></div>
+            <div class="item-heading">
+              <h2>
+                <RouterLink
+                  v-if="canViewItem"
+                  class="shortcut"
+                  :to="{ name: 'item-detail', params: { id: rental.itemId } }"
+                  :aria-label="$t('itemList.detailOf', { name: rental.itemName })"
+                >
+                  {{ rental.itemName }}<span aria-hidden="true">&nbsp;↗</span>
+                </RouterLink>
+                <template v-else>{{ rental.itemName }}</template>
+              </h2>
+              <RentalBadges :rental="rental" />
+            </div>
             <InfoList
               :items="[
                 { label: $t('item.managementCode'), value: rental.managementCode },
@@ -132,6 +163,9 @@ h2 {
   margin-bottom: 14px;
   font-size: 19px;
 }
+
+.shortcut span { color: var(--color-primary); }
+.shortcut:hover, .shortcut:focus-visible { text-decoration: underline; }
 
 h3 {
   margin-bottom: 16px;

@@ -129,8 +129,7 @@ nav a.active {
 
 @media (min-width: 960px) {
   .content.chat-open {
-    --catalog-columns: 2;
-    margin-right: 408px;
+    --catalog-columns: 3;
   }
 }
 

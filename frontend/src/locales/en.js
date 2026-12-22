@@ -448,7 +448,7 @@ export default {
     photoHint:
       'The first photo is the main photo. Once you choose a photo, AI can draft the name, category and description.',
     draft: 'Draft with AI',
-    drafting: 'Looking at the first photo. This can take more than 30 seconds.',
+    drafting: 'Looking at the first photo.',
     draftFilled: 'AI filled in the empty fields. It can be wrong, so please check and correct it. If a value is marked [확인] (“check”), please verify it and remove the mark.',
     draftNothing: 'There was nothing new to fill in, so your input was left as it is.',
     draftFailed: '{error} Your input is still here, so you can fill in the rest yourself.',
@@ -457,7 +457,9 @@ export default {
   },
 
   photo: {
-    drop: 'Drop photos here or paste from the clipboard.',
+    position: 'Change position of photo {number}',
+    drop: 'Drag & Drop or {key} + V',
+    reorder: 'Drag to reorder.',
     title: 'Photos',
     hint: 'The first photo is the main photo. Changes are saved right away.',
     empty: 'There are no photos.',
