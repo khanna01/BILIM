@@ -117,6 +117,8 @@ h1 {
     background: var(--color-page);
   }
 
+  .brand :deep(.logo) { width: 129px; height: 45px; }
+
   .intro {
     color: var(--color-text);
     gap: 16px;
@@ -162,7 +164,7 @@ h1 {
 }
 
 @media (min-width: 721px) {
-  .brand :deep(.logo) { color: white; --color-primary: white; --color-on-accent: #663082; }
+  .brand :deep(.logo) { color: white; width: 218px; height: 76px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .form { animation: reveal 180ms ease-out; }

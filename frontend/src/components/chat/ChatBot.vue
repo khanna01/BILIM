@@ -414,13 +414,6 @@ h2 {
   width: 50px;
   height: auto;
   margin-bottom: 2px;
-  font-size: 12px;
-}
-
-.mine .speaker {
-  width: 50px;
-  height: auto;
-  text-align: right;
 }
 
 .text {
