@@ -58,9 +58,14 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
             <span class="code">{{ item.managementCode }}</span>
           </p>
           <div v-if="item.original" class="translation">
-            <span v-if="!showOriginal">{{ $t(item.manual ? 'translation.manual' : 'translation.READY') }}</span>
-            <button type="button" @click="showOriginal = !showOriginal">
-              {{ $t(showOriginal ? 'translation.back' : 'translation.original') }}
+            <!-- 두 문구를 같은 칸에 겹쳐 긴 쪽의 폭을 유지한다. 숨긴 문구는 읽지 않는다. -->
+            <span v-if="!item.manual" class="switch-text" aria-live="polite">
+              <span :aria-hidden="showOriginal">{{ $t('translation.READY') }}</span>
+              <span :aria-hidden="!showOriginal">{{ $t('translation.base') }}</span>
+            </span>
+            <button class="switch-text" type="button" @click="showOriginal = !showOriginal">
+              <span :aria-hidden="showOriginal">{{ $t('translation.original') }}</span>
+              <span :aria-hidden="!showOriginal">{{ $t('translation.back') }}</span>
             </button>
           </div>
           <p v-if="display.description" class="description">{{ display.description }}</p>
@@ -97,6 +102,9 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 <style scoped>
 h1, .description { overflow-wrap: anywhere; }
 .translation { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--color-muted); font-size: 14px; }
+.switch-text { display: inline-grid; min-width: 0; text-align: start; }
+.switch-text > span { grid-area: 1 / 1; }
+.switch-text > [aria-hidden="true"] { visibility: hidden; }
 .translation button { border: 0; background: transparent; cursor: pointer; color: var(--color-primary); font-weight: 600; padding-block: 10px; text-decoration: underline; }
 
 .detail {
