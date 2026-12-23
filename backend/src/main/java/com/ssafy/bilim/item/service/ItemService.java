@@ -50,6 +50,7 @@ public class ItemService {
     private final ItemImageMapper itemImageMapper;
     private final MemberMapper memberMapper;
     private final ReturnRequestMapper returnRequestMapper;
+    private final TranslationStore translations;
 
     // 물품 등록 (actorId: 등록을 처리한 관리자 id)
     @Transactional
@@ -73,6 +74,8 @@ public class ItemService {
                 request.getManagementCode(),
                 request.getStatus()
         );
+
+        item.setSourceLocale(request.getSourceLocale());
 
         // 4. 물품 저장 (동시 등록으로 UNIQUE 발생 시에도 중복 오류로 응답)
         try {
@@ -99,13 +102,14 @@ public class ItemService {
             throw new IllegalStateException("물품 이력 기록에 실패했습니다.");
         }
 
+        translations.enqueue(item);
         // 6. 등록 결과 응답 반환 (사진은 등록 뒤 별도 API로 추가)
         return ItemResponse.from(item, List.of());
     }
 
     // 회원용 물품 상세 (LOST 및 DISPOSED는 404)
-    public ItemResponse getItem(Long id) {
-        Item item = itemMapper.findById(id);
+    public ItemResponse getItem(Long id, String locale) {
+        Item item = itemMapper.localized(id, locale);
 
         if (item == null || item.getStatus().isHiddenFromMember()) {
             throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
@@ -116,8 +120,8 @@ public class ItemService {
 
     // 회원용 물품 목록 (LOST, DISPOSED 제외)
     public PageResponse<ItemResponse> getItems(String keyword, String categoryName, ItemStatus status,
-                                               boolean byName, PageQuery page) {
-        return searchItems(new ItemSearch(keyword, categoryName, status, true, byName), page);
+                                               boolean byName, PageQuery page, String locale) {
+        return searchItems(new ItemSearch(keyword, categoryName, status, true, byName, locale), page);
     }
 
     // 관리자용 물품 목록 (LOST, DISPOSED 포함 전체 상태)
@@ -147,6 +151,8 @@ public class ItemService {
     // 물품 정보 수정
     @Transactional
     public ItemResponse update(Long id, UpdateItemRequest request) {
+        Item before = itemMapper.findByIdForUpdate(id);
+        if (before == null) throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
         int result = itemMapper.updateInfo(
                 id,
                 request.getName(),
@@ -158,8 +164,9 @@ public class ItemService {
             throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
         }
 
-        // 수정된 값을 DB에서 다시 읽어 응답
-        return toResponse(itemMapper.findById(id));
+        Item updated = itemMapper.findById(id);
+        if (updated.getSourceVersion() != before.getSourceVersion()) translations.enqueue(updated);
+        return toResponse(updated);
     }
 
     // 물품 상태 변경 (수리·분실)

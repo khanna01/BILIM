@@ -30,7 +30,12 @@ public class RentalQueryService {
     private final RentalMapper rentals;
 
     public PageResponse<MyRentalResponse> memberRentals(Long memberId, RentalProgress progress, PageQuery page) {
-        var items = rentals.findMyRentals(memberId, progress, page, LocalDateTime.now(ZoneOffset.UTC));
+        return memberRentals(memberId, progress, page, null);
+    }
+
+    public PageResponse<MyRentalResponse> memberRentals(Long memberId, RentalProgress progress, PageQuery page,
+                                                        String locale) {
+        var items = rentals.findLocalizedRentals(memberId, progress, page, LocalDateTime.now(ZoneOffset.UTC), locale);
         return PageResponse.of(items, page, rentals.countMyRentals(memberId, progress));
     }
 

@@ -16,7 +16,7 @@ import { isItemFormChanged, toItemForm, validateItemForm } from '@/utils/itemFor
 
 const router = useRouter()
 const formElement = useTemplateRef('formElement')
-const form = ref(toItemForm())
+const form = ref({ ...toItemForm(), sourceLocale: 'ko' })
 const photos = ref([])
 const errors = ref({})
 const errorMessage = ref('')
@@ -24,7 +24,7 @@ const submitting = ref(false)
 
 let registered = false // 등록에 성공해 상세로 옮길 때는 나갈지 묻지 않는다
 useLeaveGuard(
-  () => !registered && (photos.value.length > 0 || isItemFormChanged(form.value, toItemForm())),
+  () => !registered && (form.value.sourceLocale !== 'ko' || photos.value.length > 0 || isItemFormChanged(form.value, toItemForm())),
 )
 
 // 등록이나 AI 응답을 기다리다 다른 화면으로 갔으면 결과로 화면을 바꾸지 않는다.

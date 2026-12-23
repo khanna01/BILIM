@@ -5,6 +5,8 @@ import { toApiError } from '@/api/errors'
 import { createRental } from '@/api/rentals'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
+import OverdueHint from './OverdueHint.vue'
+import { useAuthStore } from '@/stores/auth'
 import RentalPeriod from './RentalPeriod.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
@@ -15,6 +17,7 @@ import { formatDateTime } from '@/utils/datetime'
 const props = defineProps({
   item: { type: Object, required: true },
 })
+const auth = useAuthStore()
 const router = useRouter()
 
 const DAY = 24 * 60 * 60 * 1000
@@ -53,7 +56,8 @@ async function submit() {
   <div class="rental-form">
     <template v-if="available">
       <RentalPeriod v-model="rentalDays" />
-      <BaseButton variant="primary" block @click="openConfirm">{{ $t('rental.borrow') }}</BaseButton>
+      <OverdueHint v-if="auth.user?.overdue" />
+      <BaseButton variant="primary" block :disabled="auth.user?.overdue || auth.user?.status === 'SUSPENDED'" @click="openConfirm">{{ $t('rental.borrow') }}</BaseButton>
     </template>
     <BaseButton v-else block disabled>{{ $t('rental.unavailable') }}</BaseButton>
 

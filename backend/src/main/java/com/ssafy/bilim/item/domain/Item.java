@@ -10,6 +10,12 @@ import java.time.LocalDateTime;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Item {
     private Long id;
+    @lombok.Setter
+    private String sourceLocale = "ko";
+    private long sourceVersion = 1;
+    private String translatedName;
+    private String translatedDescription;
+    private boolean manual;
     private String name;
     private String categoryName;
     private String description;

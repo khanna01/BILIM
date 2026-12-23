@@ -2,6 +2,40 @@
 import faq from './faq/ja.js'
 
 export default {
+  translation: {
+    languages: { ko: '韓国語', 'zh-CN': '中国語', ja: '日本語', en: '英語' },
+    progress: {
+      PENDING: '{lang}の翻訳を生成中…',
+      READY: '{lang}の翻訳が完了しました',
+      FAILED: '{lang}の翻訳に失敗しました。言語タブから再試行してください。',
+      REVIEW: '{lang}の修正を保持しています。再確認してください。',
+      UNAVAILABLE: '{lang}の翻訳状況を取得できませんでした。',
+      STALE: '原文が変更されました。再読み込みして{lang}の翻訳を確認してください。',
+    },
+    enter: '手入力',
+    original: '原文を見る',
+    back: '翻訳を見る',
+    source: '原文の言語',
+    edit: '編集言語',
+    base: '原文',
+    title: '{lang}の翻訳を編集',
+    save: '{lang}の翻訳を保存',
+    saveBase: '原文を保存',
+    EMPTY: '翻訳なし',
+    READY: 'AI 自動翻訳',
+    PENDING: '原文から自動翻訳しています',
+    resume: 'このまま保存すると、次回の原文変更から自動翻訳します。',
+    protect: '修正を保存すると、原文が変わってもこの翻訳は上書きされません。',
+    FAILED: '翻訳できませんでした。再試行するか直接入力してください。',
+    REVIEW: '原文変更・要確認',
+    manual: '管理者確認済み',
+    generate: 'AI 翻訳を生成',
+    redo: 'AI で再翻訳',
+    draft: 'AI 翻訳案・未保存',
+    overwrite: '入力内容を新しい AI 翻訳案に置き換えます。保存するまで既存の翻訳は変わりません。',
+    conflict: '原文または翻訳が変更されました。入力内容をコピーして再読み込みしてください。',
+    snapshot: '貸出時の名称',
+  },
   ui: {
     logoutConfirm: 'ログアウトしますか？',
     registeredEmail: '登録したメールアドレス',
@@ -321,6 +355,7 @@ export default {
   },
 
   myInfo: {
+    overdueHint: '延滞中の物品を返却してからお申し込みください。',
     description: 'アカウント情報と利用状態を確認できます。',
     joinedAt: '登録日',
     role: '権限',

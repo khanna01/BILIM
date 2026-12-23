@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import TranslationProgress from '@/components/admin/TranslationProgress.vue'
 import { fetchAdminItem, fetchItemStatusHistory, updateItem } from '@/api/adminItems'
 import { fetchAdminRentals } from '@/api/adminRentals'
 import { toApiError } from '@/api/errors'
@@ -21,7 +22,8 @@ import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { useAsync } from '@/composables/useAsync'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
-import { t } from '@/i18n'
+import TranslationEditor from '@/components/admin/TranslationEditor.vue'
+import { t, LANGUAGES, locale } from '@/i18n'
 import { useAdminCountsStore } from '@/stores/adminCounts'
 import { focusFirstInvalid } from '@/utils/focus'
 import { isItemFormChanged, toItemForm, validateItemForm } from '@/utils/itemForm'
@@ -55,7 +57,24 @@ const saving = ref(false)
 const photoFailed = ref(false) // 등록하면서 사진만 올리지 못했다
 
 // 사진과 상태는 누르는 즉시 저장되므로 입력칸만 비교한다.
-useLeaveGuard(() => item.value !== null && isItemFormChanged(form.value, toItemForm(item.value)))
+const target = ref(locale.value)
+const savedVersion = ref(null)
+
+const editor = useTemplateRef('editor')
+const original = computed(() => target.value === item.value?.sourceLocale)
+const label = computed(() => LANGUAGES.find(lang => lang.value === target.value)?.label)
+const changed = () => original.value
+  ? item.value !== null && isItemFormChanged(form.value, toItemForm(item.value))
+  : !!editor.value?.dirty
+useLeaveGuard(changed)
+
+function switchLanguage(next) {
+  if (next === target.value || saving.value || editor.value?.busy) return
+  if (changed() && !window.confirm(t('leaveConfirm'))) return
+  resetForm()
+  message.value = ''
+  target.value = next
+}
 
 async function load() {
   await run(props.id)
@@ -64,7 +83,7 @@ async function load() {
 
 function retry() {
   // 이력만 실패했다면 편집 중인 물품의 입력값은 보존한다.
-  if (!item.value || !isItemFormChanged(form.value, toItemForm(item.value))) load()
+  if (!item.value || !changed()) load()
   loadRentals()
   loadHistory()
 }
@@ -91,6 +110,8 @@ function resetForm() {
 watch(
   () => props.id,
   () => {
+    savedVersion.value = props.created ? 1 : null
+    target.value = locale.value
     item.value = null
     message.value = props.created === 'done' ? t('adminItem.created') : ''
     photoFailed.value = props.created === 'photo-failed'
@@ -149,7 +170,10 @@ async function save() {
 
   saving.value = true
   try {
-    applyItem(await updateItem(props.id, form.value), t('adminItem.saved'))
+    const updated = await updateItem(props.id, form.value)
+    if (updated.id !== item.value?.id) return
+    if (updated.sourceVersion !== item.value.sourceVersion) savedVersion.value = updated.sourceVersion
+    applyItem(updated, t('adminItem.saved'))
   } catch (cause) {
     errorMessage.value = toApiError(cause).message
   } finally {
@@ -161,7 +185,9 @@ async function save() {
 <template>
   <div class="stack">
     <PageHeader
-      :title="$t('page.adminItemDetail')"
+      :title="!item ? $t('page.adminItemDetail') : original
+        ? $t('page.adminItemDetail') + ' · ' + $t('translation.base')
+        : $t('translation.title', { lang: label })"
       :description="item ? $t('adminItem.subtitle', { code: item.managementCode }) : ''"
     >
       <template #back>
@@ -175,14 +201,26 @@ async function save() {
 
     <AsyncState :loading="loading" :error="error" @retry="retry">
       <template v-if="item">
+        <div class="languages" role="group" :aria-label="$t('translation.edit')">
+          <BaseButton v-for="lang in LANGUAGES" :key="lang.value" size="sm"
+            :variant="target === lang.value ? 'primary' : 'secondary'"
+            :aria-pressed="target === lang.value" :disabled="saving || editor?.busy"
+            @click="switchLanguage(lang.value)">
+            {{ lang.label }}{{ lang.value === item.sourceLocale ? ' · ' + $t('translation.base') : '' }}
+          </BaseButton>
+        </div>
+        <TranslationProgress v-if="original" :key="item.id + '-' + item.sourceVersion"
+          :item="item" :just-saved="savedVersion === item.sourceVersion" />
         <div class="item-editor">
-          <form ref="formElement" class="stack" novalidate @submit.prevent="save">
+          <TranslationEditor v-if="!original" ref="editor" :key="item.id + target"
+            :target="target" :label="label" :item="item" />
+          <form v-else ref="formElement" class="stack" novalidate @submit.prevent="save">
             <ItemFields v-model="form" :errors="errors" editing />
             <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
             <div class="actions">
               <BaseButton :disabled="saving" @click="resetForm">{{ $t('adminItem.reset') }}</BaseButton>
               <BaseButton type="submit" variant="primary" :loading="saving">
-                {{ $t('adminItem.save') }}
+                {{ $t('translation.saveBase') }}
               </BaseButton>
             </div>
           </form>
@@ -255,5 +293,13 @@ async function save() {
 
 h2 {
   font-size: 16px;
+}
+</style>
+
+<style scoped>
+.languages { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 540px) {
+  .languages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .languages .button { min-height: 44px; }
 }
 </style>

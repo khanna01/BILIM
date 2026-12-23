@@ -2,6 +2,40 @@
 import faq from './faq/zh-CN.js'
 
 export default {
+  translation: {
+    languages: { ko: '韩语', 'zh-CN': '中文', ja: '日语', en: '英语' },
+    progress: {
+      PENDING: '正在生成{lang}译文…',
+      READY: '{lang}翻译已完成',
+      FAILED: '{lang}翻译失败，请切换到该语言后重试。',
+      REVIEW: '已保留{lang}修改，请复核。',
+      UNAVAILABLE: '无法获取{lang}翻译状态。',
+      STALE: '原文已变更，请刷新后查看{lang}译文。',
+    },
+    enter: '手动输入',
+    original: '查看原文',
+    back: '查看译文',
+    source: '原文语言',
+    edit: '编辑语言',
+    base: '原文',
+    title: '编辑{lang}翻译',
+    save: '保存{lang}翻译',
+    saveBase: '保存原文',
+    EMPTY: '暂无翻译',
+    READY: 'AI 自动翻译',
+    PENDING: '正在根据原文自动翻译',
+    resume: '直接保存此草稿后，下次原文更改时将自动翻译。',
+    protect: '保存修改后，原文更改时不会覆盖此译文。',
+    FAILED: '翻译失败，请重试或手动输入。',
+    REVIEW: '原文已更改，请复核',
+    manual: '管理员已确认',
+    generate: '生成 AI 翻译',
+    redo: 'AI 重新翻译',
+    draft: 'AI 翻译草稿 · 未保存',
+    overwrite: '新的 AI 草稿将替换当前输入。保存前，已有译文保持不变。',
+    conflict: '原文或译文已更改。请复制输入内容后刷新页面。',
+    snapshot: '借用时名称',
+  },
   ui: {
     logoutConfirm: '确定要退出登录吗？',
     registeredEmail: '注册邮箱',
@@ -318,6 +352,7 @@ export default {
   },
 
   myInfo: {
+    overdueHint: '请先归还逾期物品再借用。',
     description: '查看您的账号信息和使用状态。',
     joinedAt: '注册日期',
     role: '身份',

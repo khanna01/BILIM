@@ -35,7 +35,9 @@ watch(() => props.id, load, { immediate: true })
 
 // 물품이 비공개이거나 조회에 실패해도 대여 기록은 그대로 보여 준다.
 const canViewItem = ref(false)
-watch(rental, async (detail, _, onCleanup) => {
+const translatedName = ref('')
+watch([rental, locale], async ([detail], _, onCleanup) => {
+  translatedName.value = ''
   canViewItem.value = false
   if (!detail?.itemId) return
   let active = true
@@ -43,6 +45,7 @@ watch(rental, async (detail, _, onCleanup) => {
   try {
     const item = await fetchItem(detail.itemId)
     if (active && item?.id === detail.itemId && !['LOST', 'DISPOSED'].includes(item.status)) {
+      translatedName.value = item.original ? item.name : ''
       canViewItem.value = true
     }
   } catch {
@@ -116,11 +119,12 @@ function onRequested() {
                   v-if="canViewItem"
                   class="shortcut"
                   :to="{ name: 'item-detail', params: { id: rental.itemId } }"
-                  :aria-label="$t('itemList.detailOf', { name: rental.itemName })"
+                  :aria-label="$t('itemList.detailOf', { name: translatedName || rental.itemName })"
                 >
-                  {{ rental.itemName }}<span aria-hidden="true">&nbsp;↗</span>
+                  {{ translatedName || rental.itemName }}<span aria-hidden="true">&nbsp;↗</span>
                 </RouterLink>
                 <template v-else>{{ rental.itemName }}</template>
+                <small v-if="translatedName">{{ $t('translation.snapshot') }} · {{ rental.itemName }}</small>
               </h2>
               <RentalBadges :rental="rental" />
             </div>
@@ -168,6 +172,15 @@ function onRequested() {
 </template>
 
 <style scoped>
+h2 small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
 h2 {
   font-size: 19px;
 }

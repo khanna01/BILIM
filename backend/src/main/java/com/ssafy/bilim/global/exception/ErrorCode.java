@@ -37,6 +37,7 @@ public enum ErrorCode {
     GOOGLE_NOT_CONFIGURED(HttpStatus.SERVICE_UNAVAILABLE, "구글 로그인을 아직 쓸 수 없습니다."),
 
     // 물품
+    TRANSLATION_CONFLICT(HttpStatus.CONFLICT, "원문 또는 번역이 변경되었습니다. 다시 확인해 주세요."),
     INVALID_ITEM_STATUS(HttpStatus.BAD_REQUEST, "등록할 수 없는 물품 상태입니다."),
     DUPLICATE_MANAGEMENT_CODE(HttpStatus.CONFLICT, "이미 등록된 관리번호입니다."),
     ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "물품을 찾을 수 없습니다."),

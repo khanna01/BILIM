@@ -1,5 +1,6 @@
 <script setup>
-import { watch } from 'vue'
+import { locale } from '@/i18n'
+import { watch, computed, ref } from 'vue'
 import BackToListButton from '@/components/common/BackToListButton.vue'
 import { findMyCurrentRental } from '@/api/rentals'
 import { fetchItem } from '@/api/items'
@@ -21,7 +22,12 @@ const props = defineProps({
 const auth = useAuthStore()
 const { data: item, loading, error, run } = useAsync(fetchItem)
 const load = () => run(props.id)
-watch(() => props.id, load, { immediate: true })
+const showOriginal = ref(false)
+const display = computed(() => showOriginal.value && item.value?.original ? item.value.original : item.value)
+watch([() => props.id, locale], () => {
+  showOriginal.value = false
+  load()
+}, { immediate: true })
 
 const current = useAsync(findMyCurrentRental)
 watch(item, (value) => {
@@ -44,14 +50,25 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
         <ItemGallery :key="item.id" :item="item" />
         <div class="summary">
           <div class="heading">
-            <h1>{{ item.name }}</h1>
+            <h1>{{ display.name }}</h1>
             <ItemStatusText v-if="!item.availableFrom" :value="item.status" />
           </div>
           <p class="meta">
             <span>{{ categoryLabel(item.categoryName) }}</span>
             <span class="code">{{ item.managementCode }}</span>
           </p>
-          <p v-if="item.description" class="description">{{ item.description }}</p>
+          <div v-if="item.original" class="translation">
+            <!-- 두 문구를 같은 칸에 겹쳐 긴 쪽의 폭을 유지한다. 숨긴 문구는 읽지 않는다. -->
+            <span v-if="!item.manual" class="switch-text" aria-live="polite">
+              <span :aria-hidden="showOriginal">{{ $t('translation.READY') }}</span>
+              <span :aria-hidden="!showOriginal">{{ $t('translation.base') }}</span>
+            </span>
+            <button class="switch-text" type="button" @click="showOriginal = !showOriginal">
+              <span :aria-hidden="showOriginal">{{ $t('translation.original') }}</span>
+              <span :aria-hidden="!showOriginal">{{ $t('translation.back') }}</span>
+            </button>
+          </div>
+          <p v-if="display.description" class="description">{{ display.description }}</p>
           <p class="limit">{{ $t('itemDetail.maxDays') }} <b>{{ $t('unit.days', 7) }}</b></p>
           <div class="rental">
             <RentalQueuePanel v-if="item.availableFrom" :key="item.id" v-model:item="item" />
@@ -73,7 +90,6 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
               <NoticeBox v-if="auth.user?.status === 'SUSPENDED'" tone="warning">
                 {{ $t('myInfo.suspended') }}
               </NoticeBox>
-              <NoticeBox v-if="auth.user?.overdue" tone="warning">{{ $t('myInfo.overdue') }}</NoticeBox>
               <RentalForm :item="item" />
             </template>
           </div>
@@ -84,6 +100,13 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 </template>
 
 <style scoped>
+h1, .description { overflow-wrap: anywhere; }
+.translation { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--color-muted); font-size: 14px; }
+.switch-text { display: inline-grid; min-width: 0; text-align: start; }
+.switch-text > span { grid-area: 1 / 1; }
+.switch-text > [aria-hidden="true"] { visibility: hidden; }
+.translation button { border: 0; background: transparent; cursor: pointer; color: var(--color-primary); font-weight: 600; padding-block: 10px; text-decoration: underline; }
+
 .detail {
   container: detail / inline-size;
 }
@@ -207,6 +230,6 @@ h1 {
   h1 { font-size: 22px; }
   .description, .limit { margin-top: 10px; }
   .rental { padding-top: 12px; }
-  .timed .description { order: 1; }
+  .timed .translation, .timed .description { order: 1; }
 }
 </style>

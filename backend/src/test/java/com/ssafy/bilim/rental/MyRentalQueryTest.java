@@ -32,6 +32,8 @@ class MyRentalQueryTest {
                     item_name_snapshot VARCHAR, management_code_snapshot VARCHAR, rented_at TIMESTAMP,
                     due_at TIMESTAMP, return_effective_at TIMESTAMP, returned_at TIMESTAMP)
                 """);
+        db.execute("CREATE TABLE items(id BIGINT PRIMARY KEY, status VARCHAR, source_version BIGINT)");
+        db.execute("CREATE TABLE item_translations(item_id BIGINT, locale VARCHAR, source_version BIGINT, state VARCHAR, name VARCHAR)");
         db.execute("CREATE TABLE return_requests(id BIGINT, rental_id BIGINT, status VARCHAR, requested_at TIMESTAMP)");
         db.update("INSERT INTO rentals VALUES(1,7,3,'우산','A',?,?,NULL,NULL),(2,8,4,'가방','B',?,?,NULL,NULL)",
                 DUE.minusDays(1), DUE, DUE.minusDays(1), DUE);
@@ -39,6 +41,17 @@ class MyRentalQueryTest {
         factory.setDataSource(source);
         factory.setMapperLocations(new ClassPathResource("mappers/RentalMapper.xml"));
         mapper = new SqlSessionTemplate(factory.getObject()).getMapper(RentalMapper.class);
+    }
+
+    @Test
+    void currentTranslationLeavesRentalSnapshotIntact() {
+        db.update("INSERT INTO items VALUES(3,'RENTED',2)");
+        db.update("INSERT INTO item_translations VALUES(3,'en',2,'READY','Umbrella')");
+        var row = mapper.findLocalizedRentals(7L, UNRETURNED, PAGE, DUE, "en").getFirst();
+        assertEquals("Umbrella", row.translatedName());
+        assertEquals("우산", row.itemName());
+        db.update("UPDATE items SET source_version=3");
+        assertNull(mapper.findLocalizedRentals(7L, UNRETURNED, PAGE, DUE, "en").getFirst().translatedName());
     }
 
     @Test

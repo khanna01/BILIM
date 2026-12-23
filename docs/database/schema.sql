@@ -92,6 +92,8 @@ CREATE TABLE member_status_history (
 
 -- 개별 물품
 CREATE TABLE items (
+  source_locale VARCHAR(5) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'ko',
+  source_version BIGINT NOT NULL DEFAULT 1,
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '내부 식별자; 변경하지 않음',
   name VARCHAR(200) NOT NULL COMMENT '실물 물품명',
   category_name VARCHAR(100) NULL COMMENT '선택 분류명; 미선택은 NULL, 화면에는 미분류 표시',
@@ -109,6 +111,21 @@ CREATE TABLE items (
   KEY ix_items_status (status, id),
   CONSTRAINT ck_item_status CHECK (status IN ('AVAILABLE','RENTED','REPAIR','LOST','DISPOSED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='개별 물품';
+
+CREATE TABLE item_translations (
+  item_id BIGINT UNSIGNED NOT NULL,
+  locale VARCHAR(5) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  name VARCHAR(200) NULL,
+  description TEXT NULL,
+  source_version BIGINT NOT NULL,
+  revision BIGINT NOT NULL DEFAULT 1,
+  manual BOOLEAN NOT NULL DEFAULT FALSE,
+  state ENUM('PENDING','READY','FAILED','REVIEW') NOT NULL,
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (item_id, locale),
+  KEY ix_translation_work (state, updated_at),
+  FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- 물품 사진
 CREATE TABLE item_images (

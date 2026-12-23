@@ -15,12 +15,14 @@
     <!-- 물품 등록 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO items (
+            source_locale,
             name,
             category_name,
             description,
             management_code,
             status
         ) VALUES (
+            #{sourceLocale},
             #{name},
             #{categoryName},
             #{description},
@@ -65,6 +67,7 @@
     <select id="findById" resultType="com.ssafy.bilim.item.domain.Item">
         SELECT
             id,
+            source_locale, source_version,
             name,
             category_name,
             description,
@@ -78,6 +81,11 @@
     </select>
 
     <!-- 목록과 건수가 함께 쓰는 검색 조건 (값이 있는 조건만 반영) -->
+    <sql id="translated">
+        LEFT JOIN item_translations t ON t.item_id = items.id AND t.locale = #{search.locale}
+            AND t.source_version = items.source_version AND t.state = 'READY'
+    </sql>
+
     <sql id="itemSearch">
         <where>
             <!-- 회원 목록 GET /api/v1/items -> visibleOnly = true (분실 & 폐기 제외 조회) -->
@@ -89,7 +97,7 @@
             <!-- 회원과 관리자 모두 이름 또는 관리번호로 검색 -->
             <!-- 관리번호 컬럼은 ascii라 한글 검색어와 바로 비교하면 SQL 오류가 나므로 utf8mb4로 바꿔 비교 (대소문자도 무시됨) -->
             <if test="search.keyword != null">
-                AND (name LIKE CONCAT('%', #{search.keyword}, '%')
+                AND (t.name LIKE CONCAT('%', #{search.keyword}, '%') OR items.name LIKE CONCAT('%', #{search.keyword}, '%')
                     OR CONVERT(management_code USING utf8mb4) LIKE CONCAT('%', #{search.keyword}, '%')
                 )
             </if>
@@ -104,23 +112,16 @@
 
     <!-- 물품 목록 한 페이지 조회: 겹치지 않는 id로 정렬해 페이지가 바뀌어도 순서가 같음 -->
     <select id="findItems" resultType="com.ssafy.bilim.item.domain.Item">
-        SELECT
-            id,
-            name,
-            category_name,
-            description,
-            management_code,
-            status,
-            available_from,
-            created_at,
-            updated_at
+        SELECT items.*, t.name AS translated_name, t.description AS translated_description,
+               COALESCE(t.manual, FALSE) AS manual
         FROM items
+        <include refid="translated"/>
         <include refid="itemSearch"/>
         ORDER BY
         <if test="search.visibleOnly">
             CASE status WHEN 'AVAILABLE' THEN 0 WHEN 'RENTED' THEN 1 ELSE 2 END,
         </if>
-        <if test="search.byName">name ASC,</if>
+        <if test="search.byName">COALESCE(t.name, items.name) ASC,</if>
         id DESC
         LIMIT #{page.size} OFFSET #{page.offset}
     </select>
@@ -129,13 +130,16 @@
     <select id="countItems" resultType="long">
         SELECT COUNT(*)
         FROM items
+        <include refid="translated"/>
         <include refid="itemSearch"/>
     </select>
 
     <!-- 물품 정보 수정 (이름, 분류명, 설명만 수정 가능 / 관리번호 및 상태는 수정 불가)  -->
     <update id="updateInfo">
         UPDATE items
-        SET name = #{name},
+        SET source_version = source_version + IF(
+                BINARY name &lt;=> BINARY #{name} AND BINARY description &lt;=> BINARY #{description}, 0, 1),
+            name = #{name},
             category_name = #{categoryName},
             description = #{description}
         WHERE id = #{id}
@@ -152,6 +156,7 @@
     <select id="findByIdForUpdate" resultType="com.ssafy.bilim.item.domain.Item">
         SELECT
             id,
+            source_locale, source_version,
             name,
             category_name,
             description,

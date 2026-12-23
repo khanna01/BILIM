@@ -30,7 +30,7 @@ AI 호출에 실패해도 등록은 막히지 않습니다. 화면은 빈 입력
 |---|---|
 | `ai/client/AiClient` | AI 호출 창구. 사진 없이 글자만 보내는 요청도 같은 메서드를 씀 |
 | `ai/client/GmsAiClient` | AI 서버에 실제로 요청하고 답을 꺼냄. OpenAI의 chat/completions 형식을 써서 GMS, Claude API, Gemini API에 모두 연결됨 |
-| `ai/client/BackupAiClient` | 기본 AI가 실패하면 예비 AI에 한 번 더 요청. `AiRequest`에 `withBackup()`을 붙인 요청만 해당하고, 지금은 [챗봇](CHATBOT.md#claude가-답하지-못할-때)만 씀 |
+| `ai/client/BackupAiClient` | 기본 AI가 실패하면 예비 AI에 한 번 더 요청. `AiRequest`에 `withBackup()`을 붙인 요청만 해당하고, [챗봇](CHATBOT.md#claude가-답하지-못할-때)과 [물품 번역](../api/ITEM.md)에서 사용 |
 | `ai/client/AiConfig` | 기본 AI와 예비 AI의 주소, 키, 제한 시간을 연결 |
 | `item/service/ItemImageProcessor` | 사진 검사, 줄인 JPG로 변환 (사진 추가와 함께 씀) |
 | `item/service/ItemDraftService` | 지시문(프롬프트), 답 검사, 설명 합치기 |

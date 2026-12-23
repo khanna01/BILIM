@@ -213,3 +213,38 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 | 503 | `ITEM_IMAGE_BUSY` | 사진을 올리는 사람이 많아 30초 안에 차례가 오지 않음 |
 | 502 | `AI_REQUEST_FAILED` | AI 호출 실패·시간 초과, 또는 알아볼 수 없는 답 |
 | 503 | `AI_NOT_CONFIGURED` | 서버에 AI 키가 없음 |
+
+## 물품명과 설명 번역 (#109)
+
+등록할 때 `sourceLocale`에 `ko`(기본), `en`, `ja`, `zh-CN` 중 하나를 보낸다. 등록 후에는 고정된다.
+회원 목록·상세에 `?locale=en`을 붙이면 그 언어의 최신 READY 번역을 name과 description으로 반환한다.
+번역을 표시한 경우 original에 원문 두 필드를 담으며 manual은 관리자 확인 여부다.
+언어 미지정, 누락, 실패, 생성 중, 재검토 중이면 원문을 표시한다. 원문명·선택 언어 번역명·관리번호를 검색하고 이름순은 표시명 기준이다.
+내 대여 목록도 같은 locale을 받아 translatedName을 추가한다. itemName은 대여 당시 원문이다.
+비공개 물품의 현재 번역은 노출하지 않는다. 관리자 목록과 챗봇은 원문을 사용한다.
+
+관리자 전용 경로는 `/api/v1/admin/items/{id}/translations`이며 GET은 검토가 필요한 언어 목록을 반환한다.
+
+| 하위 경로 | 동작 |
+|---|---|
+| GET /{locale} | sourceVersion, revision, state, manual, text(name, description) 조회. 번역이 없으면 EMPTY, revision 0 |
+| POST /{locale}/regenerate | 현재 원문으로 AI 초안과 sourceVersion만 반환. 저장하지 않음 |
+| PUT /{locale} | sourceVersion, revision, name(최대 200), description(최대 2000), autoUpdate(선택, 기본 false)를 보내 저장. 원문 설명이 있으면 번역 설명도 필수 |
+
+원문 언어로 번역 저장은 400, 이전 버전으로 저장은 409 TRANSLATION_CONFLICT다.
+등록과 원문 이름·설명 변경은 같은 트랜잭션에서 나머지 언어를 PENDING으로 예약한다.
+관리자가 AI 초안의 이름과 설명을 그대로 저장하면 autoUpdate=true로 보내 해당 언어의 다음 원문 변경부터 자동 번역을 재개한다.
+재번역 버튼만 누르거나 생성을 취소·실패하면 기존 설정은 유지된다.
+직접 입력하거나 초안을 수정해 저장한 언어는 원문 변경 시 REVIEW로 보존한다. 새 원문과 비교해 저장해야 다시 표시된다.
+단일 서버의 전용 작업 스레드가 한 번에 한 언어씩 처리한다. 실패한 언어는 FAILED로 남겨 자동 재시도 비용을 막는다.
+여러 서버에서는 한 대만 작업을 켜고 나머지는 BILIM_TRANSLATIONS_ENABLED=false로 설정한다.
+챗봇과 같은 AI 설정을 사용한다. 기본 모델(GMS_MODEL) 호출 오류·시간 초과·빈 응답 시 예비 키가 있으면 GEMINI_MODEL로 한 번 더 요청한다.
+두 모델에 전달되는 물품 데이터는 원문 이름과 설명이다. 응답이 비어 있지 않지만 JSON이 잘못된 경우에는 저장하지 않고 실패로 처리한다.
+자동 번역은 물품당 최대 3개 언어, 수동 생성은 클릭당 한 언어를 요청한다. 폴백이 발생하면 언어당 최대 두 번의 외부 호출이 발생한다.
+
+### 기존 DB 적용
+
+1. 대상 DB와 백업을 확인한다. [기존 DB 변경 SQL](../database/109-translations.sql)을 새 서버 버전 시작 전에 한 번 적용한다. 신규 설치는 schema.sql만 사용한다.
+2. 기존 원문 언어의 기본값은 ko다. 다른 언어로 등록한 물품은 번역 전에 source_locale을 확인해 맞춘다.
+3. AI 설정과 비용을 확인하고 [일괄 예약 SQL](../database/109-backfill.sql)의 ID 범위를 정한다. 공개 상태의 물품 중 번역 행이 없는 언어만 예약한다. 기본값은 0건이다.
+4. `SELECT state, COUNT(*) FROM item_translations GROUP BY state`로 확인한다. 배포를 되돌릴 때는 작업을 중지하고 이전 앱으로 복구한다. 기존 원문과 대여 기록은 그대로이며 교정본이 든 번역 테이블은 보존한다.

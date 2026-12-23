@@ -90,6 +90,8 @@ class RentalConcurrencyTest {
         context.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(source));
         context.registerBean(MemberMapper.class, () -> session.getMapper(MemberMapper.class));
         context.registerBean(AdminMemberMapper.class, () -> session.getMapper(AdminMemberMapper.class));
+        context.registerBean(JdbcTemplate.class, () -> db);
+        context.registerBean(com.ssafy.bilim.item.service.TranslationStore.class);
         context.registerBean(ItemMapper.class, () -> session.getMapper(ItemMapper.class));
         context.registerBean(ItemImageMapper.class, () -> session.getMapper(ItemImageMapper.class));
         context.registerBean(RentalMapper.class, () -> session.getMapper(RentalMapper.class));

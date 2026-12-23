@@ -1,3 +1,4 @@
+import { locale } from '@/i18n'
 import { http } from './http'
 import { toPage } from './page'
 
@@ -7,7 +8,7 @@ export async function createRental({ itemId, rentalDays }) {
 }
 
 export async function fetchMyRentals({ progress, page = 1, size = 10 }) {
-  const { data } = await http.get('/rentals', { params: { progress, page, size } })
+  const { data } = await http.get('/rentals', { params: { progress, page, size, locale: locale.value } })
   return toPage(data)
 }
 

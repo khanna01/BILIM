@@ -14,7 +14,7 @@ import CancelReturnModal from '@/components/rental/CancelReturnModal.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import ReturnRequestModal from '@/components/rental/ReturnRequestModal.vue'
 import { useAsync } from '@/composables/useAsync'
-import { t } from '@/i18n'
+import { t, locale } from '@/i18n'
 import { formatDateTime } from '@/utils/datetime'
 
 // 탭과 쪽은 주소(?progress=RETURNED&page=2)에서 온다. memberRoutes.js가 props로 넘겨 준다.
@@ -45,7 +45,7 @@ function finishCancel(result) {
   load()
 }
 
-watch(props, () => {
+watch([props, locale], () => {
   cancelResult.value = ''
   cancelling.value = null
   load()
@@ -96,7 +96,7 @@ function onRequested() {
               <small v-if="rental.returnPending">{{ $t('ui.reviewing') }}</small>
             </div>
             <h2>
-              <span>{{ rental.itemName }}</span>
+              <span>{{ rental.translatedName || rental.itemName }}</span>
               <span class="code">{{ rental.managementCode }}</span>
             </h2>
             <p class="date muted">
@@ -107,21 +107,21 @@ function onRequested() {
           <div class="actions">
             <BaseButton
               :to="{ name: 'rental-detail', params: { id: rental.rentalId } }"
-              :aria-label="$t('rental.detailOf', { name: rental.itemName })"
+              :aria-label="$t('rental.detailOf', { name: rental.translatedName || rental.itemName })"
             >
               {{ $t('rental.detail') }}
             </BaseButton>
             <BaseButton
               v-if="!rental.returnedAt && !rental.returnPending"
               variant="primary"
-              :aria-label="$t('rental.requestReturnOf', { name: rental.itemName })"
+              :aria-label="$t('rental.requestReturnOf', { name: rental.translatedName || rental.itemName })"
               @click="cancelResult = ''; returning = rental"
             >
               {{ $t('rental.requestReturn') }}
             </BaseButton>
             <BaseButton
               v-else-if="!rental.returnedAt && rental.pendingReturnRequestId"
-              :aria-label="$t('rental.cancelReturnOf', { name: rental.itemName })"
+              :aria-label="$t('rental.cancelReturnOf', { name: rental.translatedName || rental.itemName })"
               @click="cancelResult = ''; cancelling = rental"
             >
               {{ $t('rental.cancelReturn') }}

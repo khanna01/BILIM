@@ -6,6 +6,8 @@ import com.ssafy.bilim.item.domain.ItemStatus;
 import com.ssafy.bilim.item.dto.ItemStatusHistoryResponse;
 import com.ssafy.bilim.item.dto.ItemSearch;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
@@ -29,6 +31,17 @@ public interface ItemMapper {
                                                       @Param("page") PageQuery page);
 
     long countStatusHistory(@Param("itemId") Long itemId);
+
+    // 번역은 JdbcTemplate으로도 저장하므로 같은 트랜잭션 안에서도 새로 조회한다.
+    @Options(flushCache = Options.FlushCachePolicy.TRUE)
+    @Select("""
+            SELECT items.*, t.name AS translated_name, t.description AS translated_description,
+                   COALESCE(t.manual, FALSE) AS manual
+            FROM items LEFT JOIN item_translations t ON t.item_id = items.id AND t.locale = #{locale}
+                AND t.source_version = items.source_version AND t.state = 'READY'
+            WHERE items.id = #{id}
+            """)
+    Item localized(@Param("id") Long id, @Param("locale") String locale);
 
     Item findById(@Param("id") Long id);
 
