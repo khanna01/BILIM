@@ -329,6 +329,7 @@ export default {
   },
 
   myInfo: {
+    overdueHint: 'Return overdue items before borrowing again.',
     description: 'Check your account details and status.',
     joinedAt: 'Joined',
     role: 'Role',

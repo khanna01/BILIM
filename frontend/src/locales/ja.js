@@ -321,6 +321,7 @@ export default {
   },
 
   myInfo: {
+    overdueHint: '延滞中の物品を返却してからお申し込みください。',
     description: 'アカウント情報と利用状態を確認できます。',
     joinedAt: '登録日',
     role: '権限',

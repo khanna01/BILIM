@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import RentalConfirmation from './RentalConfirmation.vue'
+import OverdueHint from './OverdueHint.vue'
 import RentalPeriod from './RentalPeriod.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import { useRentalQueue } from '@/composables/useRentalQueue'
@@ -58,7 +59,7 @@ const closed = computed(() => {
 
 <template>
   <section class="queue" :aria-label="$t('queue.title')">
-    <!-- 열리는 순간 버튼이 움직이면 잘못 누르므로 오픈 전과 후의 배치를 같게 하고, 안내는 버튼 아래에 둔다 -->
+    <!-- 열리는 순간 버튼이 움직이면 잘못 누르므로 오픈 전과 후의 배치를 같게 유지한다 -->
     <template v-if="phase === 'before' || phase === 'ready'">
       <p class="open-at">{{ $t('queue.openAt', { date: formatDateTime(item.availableFrom) }) }}</p>
       <div class="countdown">
@@ -70,6 +71,8 @@ const closed = computed(() => {
       </div>
       <RentalPeriod v-model="rentalDays" :available-from="item.availableFrom" :disabled="submitting" />
       <p class="small">{{ $t('ui.limit') }}</p>
+      <OverdueHint v-if="member?.overdue && member.status !== 'SUSPENDED'" />
+      <NoticeBox v-else-if="restriction" tone="warning">{{ restriction }}</NoticeBox>
       <BaseButton
         class="apply"
         variant="primary"
@@ -80,7 +83,6 @@ const closed = computed(() => {
       >
         {{ phase === 'before' ? $t('queue.notOpen') : $t('ui.apply', { period: $t('unit.days', rentalDays) }) }}
       </BaseButton>
-      <NoticeBox v-if="restriction" tone="warning">{{ restriction }}</NoticeBox>
       <NoticeBox v-if="eligibilityError" tone="warning">{{ $t('ui.checkError') }}</NoticeBox>
       <template v-if="blocked">
         <NoticeBox tone="warning">{{ $t('ui.blocked') }}</NoticeBox>

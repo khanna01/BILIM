@@ -73,7 +73,6 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
               <NoticeBox v-if="auth.user?.status === 'SUSPENDED'" tone="warning">
                 {{ $t('myInfo.suspended') }}
               </NoticeBox>
-              <NoticeBox v-if="auth.user?.overdue" tone="warning">{{ $t('myInfo.overdue') }}</NoticeBox>
               <RentalForm :item="item" />
             </template>
           </div>

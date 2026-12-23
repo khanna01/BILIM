@@ -318,6 +318,7 @@ export default {
   },
 
   myInfo: {
+    overdueHint: '请先归还逾期物品再借用。',
     description: '查看您的账号信息和使用状态。',
     joinedAt: '注册日期',
     role: '身份',

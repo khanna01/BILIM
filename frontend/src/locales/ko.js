@@ -327,6 +327,7 @@ export default {
   },
 
   myInfo: {
+    overdueHint: '연체 물품을 반납한 뒤 대여할 수 있어요.',
     description: '계정 정보와 서비스 이용 상태를 확인하세요.',
     joinedAt: '가입일',
     role: '역할',
