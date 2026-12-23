@@ -61,7 +61,7 @@ public class TranslationStore {
     }
 
     @Transactional
-    public Entry save(long id, String locale, long version, long revision, Text text) {
+    public Entry save(long id, String locale, long version, long revision, Text text, boolean autoUpdate) {
         Item item = items.findByIdForUpdate(id);
         if (item == null) throw new BusinessException(ErrorCode.ITEM_NOT_FOUND);
         if (item.getSourceVersion() != version) throw new BusinessException(ErrorCode.TRANSLATION_CONFLICT);
@@ -69,18 +69,19 @@ public class TranslationStore {
         if (current.revision() != revision) throw new BusinessException(ErrorCode.TRANSLATION_CONFLICT);
         if (hasDescription(item.getDescription()) && !hasDescription(text.description()))
             throw new BusinessException(ErrorCode.INVALID_INPUT);
+        boolean manual = !autoUpdate;
         if (revision == 0) {
             db.update("""
                     INSERT INTO item_translations(item_id,locale,source_version,name,description,manual,state)
-                    VALUES(?,?,?,?,?,TRUE,'READY')
-                    """, id, locale, version, text.name(), text.description());
+                    VALUES(?,?,?,?,?,?,'READY')
+                    """, id, locale, version, text.name(), text.description(), manual);
         } else if (db.update("""
-                UPDATE item_translations SET name=?,description=?,source_version=?,manual=TRUE,
+                UPDATE item_translations SET name=?,description=?,source_version=?,manual=?,
                     state='READY',revision=revision+1 WHERE item_id=? AND locale=? AND revision=?
-                """, text.name(), text.description(), version, id, locale, revision) != 1) {
+                """, text.name(), text.description(), version, manual, id, locale, revision) != 1) {
             throw new BusinessException(ErrorCode.TRANSLATION_CONFLICT);
         }
-        return new Entry(version, revision + 1, "READY", true, text);
+        return new Entry(version, revision + 1, "READY", manual, text);
     }
 
     static boolean hasDescription(String value) {

@@ -19,7 +19,8 @@ public class TranslationController {
     private final ItemTranslator translator;
 
     public record Edit(@NotNull Long sourceVersion, @NotNull Long revision,
-                       @NotBlank @Size(max = 200) String name, @Size(max = 2000) String description) {}
+                       @NotBlank @Size(max = 200) String name, @Size(max = 2000) String description,
+                       Boolean autoUpdate) {}
     public record Draft(long sourceVersion, Text text) {}
 
     @GetMapping
@@ -34,7 +35,8 @@ public class TranslationController {
 
     @PutMapping("/{locale}")
     public Entry save(@PathVariable long id, @PathVariable String locale, @Valid @RequestBody Edit edit) {
-        return store.save(id, locale, edit.sourceVersion(), edit.revision(), new Text(edit.name().strip(), edit.description()));
+        return store.save(id, locale, edit.sourceVersion(), edit.revision(),
+                new Text(edit.name().strip(), edit.description()), Boolean.TRUE.equals(edit.autoUpdate()));
     }
 
     @PostMapping("/{locale}/regenerate")

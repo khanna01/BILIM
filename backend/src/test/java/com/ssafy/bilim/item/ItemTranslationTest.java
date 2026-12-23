@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = "bilim.translations.enabled=false")
@@ -91,7 +92,7 @@ class ItemTranslationTest {
     void manualCorrectionSurvivesLateWorkAndSourceEdits() {
         var pending = job();
         Text corrected = new Text("Camera", "Not waterproof");
-        store.save(id, "en", 1, pending.revision(), corrected);
+        store.save(id, "en", 1, pending.revision(), corrected, false);
         assertEquals(0, store.finish(pending, new Text("late", "late")));
         assertEquals("Camera", service.getItem(id, "en").name());
         assertEquals("카메라", service.getItem(id, "ja").name());
@@ -101,10 +102,45 @@ class ItemTranslationTest {
         assertEquals(java.util.List.of("en"), store.needsReview(id));
         assertEquals(corrected, review.text());
         assertEquals("새 카메라", service.getItem(id, "en").name());
-        assertThrows(BusinessException.class, () -> store.save(id, "en", 1, review.revision(), corrected));
-        store.save(id, "en", 2, review.revision(), corrected);
+        assertThrows(BusinessException.class, () -> store.save(id, "en", 1, review.revision(), corrected, false));
+        store.save(id, "en", 2, review.revision(), corrected, false);
         assertEquals("Camera", service.getItem(id, "en").name());
-        assertThrows(BusinessException.class, () -> store.save(id, "en", 2, review.revision(), corrected));
+        assertThrows(BusinessException.class, () -> store.save(id, "en", 2, review.revision(), corrected, false));
+    }
+
+    @Test
+    void savingUneditedDraftResumesOnlyThisLanguage() throws Exception {
+        Text correction = new Text("Camera", "Keep dry");
+        store.save(id, "en", 1, job().revision(), correction, false);
+        store.save(id, "ja", 1, store.read(id, "ja").revision(), correction, false);
+        update("카메라 2", "기타");
+        var review = store.read(id, "en");
+        assertEquals("REVIEW", review.state());
+        String path = "/api/v1/admin/items/{id}/translations/en";
+        String body = """
+                {"sourceVersion":2,"revision":%d,"name":"Camera 2","description":"Keep dry","autoUpdate":true}
+                """.formatted(review.revision());
+        mvc.perform(put(path, id).with(user("admin").roles("ADMIN")).contentType("application/json").content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.manual").value(false));
+        assertFalse(store.read(id, "en").manual());
+        update("카메라 3", "기타");
+        assertEquals("PENDING", store.read(id, "en").state());
+        assertEquals("REVIEW", store.read(id, "ja").state());
+        assertEquals(correction, store.read(id, "ja").text());
+        mvc.perform(put(path, id).with(user("admin").roles("ADMIN")).contentType("application/json").content(body))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void manualByDefaultAndFirstDraftCanOptIntoUpdates() throws Exception {
+        db.update("DELETE FROM item_translations WHERE item_id=? AND locale='en'", id);
+        assertFalse(store.save(id, "en", 1, 0, new Text("Camera", "Keep dry"), true).manual());
+        mvc.perform(put("/api/v1/admin/items/{id}/translations/en", id).with(user("admin").roles("ADMIN"))
+                .contentType("application/json").content("""
+                        {"sourceVersion":1,"revision":1,"name":"Corrected","description":"Keep dry"}
+                        """)).andExpect(status().isOk()).andExpect(jsonPath("$.manual").value(true));
+        update("카메라 2", "기타");
+        assertEquals("REVIEW", store.read(id, "en").state());
     }
 
     @Test

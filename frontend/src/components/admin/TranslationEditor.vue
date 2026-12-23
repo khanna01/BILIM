@@ -18,13 +18,16 @@ const path = `/admin/items/${props.item.id}/translations/${props.target}`
 const entry = ref(null)
 const name = ref('')
 const description = ref('')
-const draft = ref(false)
+const draft = ref(null)
+const autoUpdate = computed(() => !!draft.value &&
+  name.value.trim() === draft.value.name.trim() &&
+  description.value.trim() === (draft.value.description ?? '').trim())
 const confirm = ref(false)
 const busy = ref(false)
 const generating = ref(false)
 const error = ref('')
 const saved = ref(false)
-const dirty = computed(() => draft.value || !!entry.value && (
+const dirty = computed(() => !!draft.value || !!entry.value && (
   name.value !== entry.value.text.name || description.value !== (entry.value.text.description ?? '')
 ))
 defineExpose({ dirty, busy })
@@ -32,6 +35,13 @@ defineExpose({ dirty, busy })
 let timer
 let active = true
 const editingPending = ref(false)
+const statusKey = computed(() => {
+  if (generating.value) return 'PENDING'
+  if (draft.value) return 'draft'
+  if (editingPending.value) return 'enter'
+  if (entry.value.manual && entry.value.state === 'READY') return 'manual'
+  return entry.value.state
+})
 onUnmounted(() => {
   active = false
   clearTimeout(timer)
@@ -41,7 +51,7 @@ function apply(data) {
   entry.value = data
   name.value = data.text.name
   description.value = data.text.description ?? ''
-  draft.value = false
+  draft.value = null
 }
 
 async function request(action) {
@@ -91,13 +101,13 @@ async function regenerate() {
   if (!data) return
   name.value = data.text.name
   description.value = data.text.description ?? ''
-  draft.value = true
+  draft.value = data.text
 }
 
 async function save() {
   const { sourceVersion, revision } = entry.value
   const data = await request(() => http.put(path, {
-    sourceVersion, revision, name: name.value.trim(), description: description.value.trim(),
+    sourceVersion, revision, autoUpdate: autoUpdate.value, name: name.value.trim(), description: description.value.trim(),
   }))
   if (!data) return
   apply(data)
@@ -115,9 +125,8 @@ watch(dirty, value => { if (value) saved.value = false })
     <BaseButton v-if="error && (!entry || (entry.state === 'PENDING' && !editingPending))" @click="load">{{ $t('common.retry') }}</BaseButton>
     <template v-if="entry">
       <div class="toolbar">
-        <span role="status" :class="{ review: entry.state === 'REVIEW' }">
-          {{ draft ? $t('translation.draft') : entry.manual && entry.state === 'READY'
-            ? $t('translation.manual') : $t('translation.' + entry.state) }}
+        <span role="status" :class="{ 'ai-wait': statusKey === 'PENDING', review: statusKey === 'REVIEW' }">
+          {{ $t('translation.' + statusKey) }}
         </span>
         <BaseButton v-if="entry.state === 'PENDING' && !editingPending" size="sm" :disabled="busy"
           @click="enterManually">{{ $t('translation.enter') }}</BaseButton>
@@ -135,6 +144,9 @@ watch(dirty, value => { if (value) saved.value = false })
           <textarea v-model="description" v-bind="field" class="input" rows="7" maxlength="2000"
             :required="!!item.description?.trim()" :disabled="busy" />
         </FormField>
+        <p v-if="dirty" class="muted" role="status">
+          {{ $t(autoUpdate ? 'translation.resume' : 'translation.protect') }}
+        </p>
         <div class="actions">
           <BaseButton class="ai" variant="primary" :loading="generating" :disabled="busy" @click="generate">
             <span aria-hidden="true">✦</span>
@@ -166,7 +178,8 @@ watch(dirty, value => { if (value) saved.value = false })
 .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .ai.button:not(:disabled) { background: var(--ai-gradient); }
 .ai.button:hover:not(:disabled) { filter: brightness(1.08); }
-.toolbar > span { font-size: 14px; color: var(--color-muted); }
+.toolbar > span { font-size: 14px; }
+.toolbar > span:not(.ai-wait, .review) { color: var(--color-muted); }
 .toolbar .review { color: var(--color-warning); }
 summary { cursor: pointer; color: var(--color-primary); padding-block: 8px; }
 details p { white-space: pre-line; }

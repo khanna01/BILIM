@@ -229,11 +229,13 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 |---|---|
 | GET /{locale} | sourceVersion, revision, state, manual, text(name, description) 조회. 번역이 없으면 EMPTY, revision 0 |
 | POST /{locale}/regenerate | 현재 원문으로 AI 초안과 sourceVersion만 반환. 저장하지 않음 |
-| PUT /{locale} | sourceVersion, revision, name(최대 200), description(최대 2000)을 보내 관리자 확인본으로 저장. 원문 설명이 있으면 번역 설명도 필수 |
+| PUT /{locale} | sourceVersion, revision, name(최대 200), description(최대 2000), autoUpdate(선택, 기본 false)를 보내 저장. 원문 설명이 있으면 번역 설명도 필수 |
 
 원문 언어로 번역 저장은 400, 이전 버전으로 저장은 409 TRANSLATION_CONFLICT다.
 등록과 원문 이름·설명 변경은 같은 트랜잭션에서 나머지 언어를 PENDING으로 예약한다.
-관리자가 저장한 언어는 REVIEW로 보존한다. 새 원문과 비교해 저장해야 다시 표시된다.
+관리자가 AI 초안의 이름과 설명을 그대로 저장하면 autoUpdate=true로 보내 해당 언어의 다음 원문 변경부터 자동 번역을 재개한다.
+재번역 버튼만 누르거나 생성을 취소·실패하면 기존 설정은 유지된다.
+직접 입력하거나 초안을 수정해 저장한 언어는 원문 변경 시 REVIEW로 보존한다. 새 원문과 비교해 저장해야 다시 표시된다.
 단일 서버의 전용 작업 스레드가 한 번에 한 언어씩 처리한다. 실패한 언어는 FAILED로 남겨 자동 재시도 비용을 막는다.
 여러 서버에서는 한 대만 작업을 켜고 나머지는 BILIM_TRANSLATIONS_ENABLED=false로 설정한다.
 챗봇과 같은 AI 설정을 사용한다. 기본 모델(GMS_MODEL) 호출 오류·시간 초과·빈 응답 시 예비 키가 있으면 GEMINI_MODEL로 한 번 더 요청한다.
