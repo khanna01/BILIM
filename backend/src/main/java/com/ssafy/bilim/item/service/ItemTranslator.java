@@ -22,7 +22,7 @@ public class ItemTranslator {
                 Return only JSON with string keys name (max 200 characters) and description (max 2000).
                 Use null for missing description.
                 """.formatted(from, to);
-        String answer = ai.generate(AiRequest.ofText(prompt, json.writeValueAsString(source), 4096));
+        String answer = ai.generate(AiRequest.ofText(prompt, json.writeValueAsString(source), 4096).withBackup());
         try {
             var node = json.readTree(answer.substring(answer.indexOf('{'), answer.lastIndexOf('}') + 1));
             String name = node.path("name").asString("").strip();

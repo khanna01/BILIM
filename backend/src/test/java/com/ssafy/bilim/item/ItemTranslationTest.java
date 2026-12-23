@@ -129,6 +129,7 @@ class ItemTranslationTest {
                 "{\"name\":\"Camera\"}", "bad");
         var translator = new ItemTranslator(client, json);
         assertEquals("Keep dry", translator.translate(job().source(), "ko", "en").description());
+        verify(client).generate(argThat(request -> request.backupAllowed() && request.jpegImage() == null));
         assertEquals("PENDING", store.read(id, "en").state());
         for (int i = 0; i < 2; i++) {
             assertThrows(BusinessException.class, () -> translator.translate(job().source(), "ko", "en"));
