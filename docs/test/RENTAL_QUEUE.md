@@ -1,5 +1,7 @@
 # 시각 오픈 대기열 동시성 테스트
 
+[DeskMini의 k6 별도 측정](README.md#시각-오픈-대여)에서는 신청 API와 최종 결과 확인까지의 p95를 구분합니다. 아래는 MySQL 경합·재시작과 Mac HTTP 측정 기록입니다.
+
 오픈 순간 요청이 몰려도 물품마다 한 명만, 한 사람은 하나만 빌리는지 실제 MySQL에서 확인합니다.
 
 - 테스트: `backend/src/test/java/com/ssafy/bilim/rentalqueue/` 의 `RentalQueueConcurrencyTest`(서비스 경합), `RentalQueueApiTest`(HTTP와 주기 작업자)

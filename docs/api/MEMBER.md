@@ -1,11 +1,12 @@
-# 내 정보 API
+# 회원가입·내 정보 API
 
 [이슈 #23](https://github.com/khanna01/BILIM/issues/23) | [인증](AUTH.md) | [접근 제어](ACCESS_CONTROL.md)
 
-회원과 관리자 모두 사용하며, 사진 파일 조회를 빼고 `Authorization: Bearer <accessToken>`이 필요합니다. 대상 회원은 항상 토큰에서 확인합니다. 시각은 UTC 기준이며 오프셋 없는 ISO 8601 형식입니다.
+회원가입과 사진 파일 조회는 공개 경로입니다. 그 밖의 요청에는 `Authorization: Bearer <accessToken>`이 필요합니다. 대상 회원은 토큰에서 확인합니다. 시각은 UTC 기준이며 오프셋 없는 ISO 8601 형식입니다.
 
 | 작업 | 요청 | 성공 |
 |---|---|---|
+| 회원가입 (로그인 없이) | `POST /api/v1/members` | 201 |
 | 내 정보 조회 | `GET /api/v1/members/me` | 200 |
 | 이름 수정 | `PATCH /api/v1/members/me` | 200 |
 | 프로필 사진 올리기·바꾸기 | `PUT /api/v1/members/me/profile-image` | 200 |
@@ -14,6 +15,28 @@
 | 비밀번호 변경 | `PUT /api/v1/members/me/password` | 204, 본문 없음 |
 | 회원 탈퇴 | `POST /api/v1/members/me/withdrawal` | 204, 본문 없음 |
 | 구글로 확인하고 탈퇴 | `POST /api/v1/members/me/withdrawal/google` | 204, 본문 없음 |
+
+## 회원가입
+
+`POST /api/v1/members`에 다음 세 값을 JSON으로 보냅니다. 비밀번호 자리에는 본인이 새로 정한 값을 넣습니다.
+
+```json
+{"name":"김빌림","email":"Member@example.com","password":"<PASSWORD>"}
+```
+
+| 필수 필드 | 조건 |
+|---|---|
+| `name` | 공백만으로 입력할 수 없고 최대 100자 |
+| `email` | 양끝 공백을 제거하고 소문자로 변환한 뒤 이메일 형식과 최대 254자 검사 |
+| `password` | 8~20자. 공백을 제외한 영문·숫자·ASCII 특수문자 허용 |
+
+일반 회원으로 등록하면 **201 Created**와 함께 아래 세 필드만 반환합니다. 토큰은 [로그인](AUTH.md)에서 받습니다.
+
+```json
+{"id":7,"name":"김빌림","email":"member@example.com"}
+```
+
+필수값이 없거나 형식이 틀리면 400 `INVALID_INPUT`입니다. 같은 이메일로 가입한 계정이 있으면 409 `DUPLICATE_EMAIL`입니다. 동시에 같은 이메일이 들어와도 DB 유일성 제약에 걸린 요청에 같은 오류를 반환합니다.
 
 ## 내 정보 조회
 
@@ -67,7 +90,14 @@
 {"password": "<현재 비밀번호>"}
 ```
 
-구글로 가입한 회원은 `/withdrawal/google`에 `{"credential": "<구글이 준 ID 토큰>"}`을 보냅니다. 가입할 때 쓴 구글 계정이 아니면 `GOOGLE_ACCOUNT_MISMATCH`입니다. 아래 규칙은 두 요청이 같습니다.
+탈퇴 창은 `hasPassword`로 본인 확인 방법을 정합니다. 이 값은 비밀번호 보유 여부만 알려 줍니다.
+
+| 가입 후 현재 상태 | 탈퇴 화면과 요청 |
+|---|---|
+| 이메일 가입 또는 구글 가입 뒤 비밀번호 생성 | 비밀번호 입력 → `POST /api/v1/members/me/withdrawal` |
+| 구글 가입 후 비밀번호 없음 | 구글 재인증 → `POST /api/v1/members/me/withdrawal/google`에 `{"credential":"<구글이 준 ID 토큰>"}` 전송 |
+
+구글 가입 후 비밀번호를 만들어도 구글 연결은 남습니다. 서버의 구글 탈퇴 경로는 연결된 계정 번호로 본인을 확인합니다. 다른 구글 계정이면 `GOOGLE_ACCOUNT_MISMATCH`입니다. 두 요청 모두 다음 규칙을 적용합니다.
 
 - 관리자의 반납 확인이 끝나지 않은 대여가 있으면 409 `UNRETURNED_RENTAL_EXISTS`로 거절합니다. 반납 신청 대기 중이거나 분실 처리된 대여도 해당합니다.
 - 이용 정지 회원도 탈퇴할 수 있습니다. 관리자는 403으로 거절합니다.

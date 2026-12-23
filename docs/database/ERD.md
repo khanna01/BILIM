@@ -1,6 +1,12 @@
-# BILIM ERD v1
+# BILIM ERD
 
-Item은 실물 한 개다. Member → Rental → ReturnRequest로 대여·신청 이력을 보존한다. ItemStatusHistory는 별도 테이블이다. 도전 기능의 대기열·배치 집계를 포함한다.
+물품 하나는 실물 한 개다. 회원별 대여와 반납 신청은 이력을 보존하고, 물품 상태 변경은 별도 행에 남긴다. 이 그림은 [업무 테이블 15개](schema.sql)를 다룬다. [Spring Batch 메타데이터 9개](spring-batch-mysql.sql)는 별도다.
+
+- 원문 언어와 버전은 `items`에 둔다. 물품 하나에 번역본을 여러 개 둘 수 있고, 언어별로 한 행만 허용한다.
+- 즉시 대여는 대기열을 거치지 않는다. 접수 한 건과 확정 대여 한 건은 양쪽 모두 최대 한 건씩 연결된다(`uq_queue_rental`).
+- 연체·반납 임박 집계는 `rental_attention_snapshots`를 쓴다. 별도 일별 통계는 테이블만 정의했다.
+
+[열과 제약 조건](TABLES.md) · [저장 순서](TRANSACTIONS.md) · [Mermaid 원본](erd.mmd)
 
 ```mermaid
 erDiagram
@@ -55,6 +61,8 @@ erDiagram
   members ||--o{ member_status_history : "member_id"
   members ||--o{ member_status_history : "actor_id"
   items {
+    VARCHAR source_locale
+    BIGINT source_version
     BIGINT id PK
     VARCHAR name
     VARCHAR category_name
@@ -65,6 +73,18 @@ erDiagram
     DATETIME created_at
     DATETIME updated_at
   }
+  item_translations {
+    BIGINT item_id PK, FK
+    VARCHAR locale PK
+    VARCHAR name
+    TEXT description
+    BIGINT source_version
+    BIGINT revision
+    BOOLEAN manual
+    ENUM state
+    DATETIME updated_at
+  }
+  items ||--o{ item_translations : "item_id"
   item_images {
     BIGINT id PK
     BIGINT item_id FK
@@ -141,7 +161,7 @@ erDiagram
   }
   items ||--o{ rental_queue : "item_id"
   members ||--o{ rental_queue : "member_id"
-  rentals |o--o{ rental_queue : "rental_id"
+  rentals |o--o| rental_queue : "rental_id"
   rental_attention_snapshots {
     BIGINT id PK
     DATETIME snapshot_at

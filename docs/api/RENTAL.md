@@ -1,4 +1,4 @@
-# 즉시 대여 API
+# 즉시 대여·내 대여·반납 API
 
 활성 회원(`MEMBER`, `ACTIVE`)이 현재 연체가 없을 때 물품 한 개를 대여합니다. 회원 ID는 [액세스 토큰](AUTH.md)에서 확인합니다.
 오픈 시각이 있는 물품은 이 API로 빌릴 수 없습니다. [시각 오픈 대기열](RENTAL_QUEUE.md)을 사용합니다.
@@ -58,10 +58,15 @@ Content-Type: application/json
 page는 1 이상, size는 1~100이며 유효하지 않은 조건은 400입니다.
 대여 시각과 ID 내림차순으로 정렬합니다. 빈 페이지의 items는 빈 배열입니다.
 
+언어를 지정하려면 `GET /api/v1/rentals?progress=UNRETURNED&page=1&size=10&locale=en`처럼 호출합니다. 다음은 영문 번역이 준비된 경우입니다.
+
+- `itemName`과 `managementCode`는 대여 시점의 물품명과 관리번호입니다.
+- `translatedName`은 현재 공개 물품의 요청 언어와 원문 버전이 일치하는 READY 번역명입니다. 언어를 생략하거나 번역이 준비되지 않았거나 분실·폐기 상태이면 `null`입니다. 이때 화면은 대여 당시 이름을 표시합니다.
+
 ```json
 {
   "items": [{
-    "rentalId": 42, "itemId": 3, "itemName": "우산", "managementCode": "A3",
+    "rentalId": 42, "itemId": 3, "itemName": "우산", "translatedName": "Umbrella", "managementCode": "A3",
     "rentedAt": "2026-12-15T03:00:00", "dueAt": "2026-12-17T03:00:00",
     "returnEffectiveAt": null, "returnedAt": null,
     "returnPending": true, "pendingReturnRequestId": 42, "overdue": true, "returnedLate": false, "overdueSeconds": 600
@@ -115,6 +120,8 @@ page는 1 이상, size는 1~100이며 유효하지 않은 조건은 400입니다
 }
 ```
 
+[대여 중 분실](ITEM.md#수리분실-상태-변경)로 처리하면 대기 신청은 자동으로 `REJECTED`가 됩니다. 별도 일반 반려 API는 없습니다. 물품을 찾아 관리자가 `RENTED`로 복원하면 회원이 새로 신청합니다.
+
 기한 내 유효한 신청은 관리자 확인이 늦어져도 연체에서 제외합니다. 확인 전에는 대여가 유지되며 재대여할 수 없습니다.
 
 ### 관리자 반납 완료
@@ -138,7 +145,7 @@ adminNote는 선택 사항입니다(최대 10,000자). 두 값 모두 회원에�
 
 ### 대여 상세
 
-회원은 본인 대여만 조회합니다. 물품명과 관리번호는 대여 당시 값입니다.
+회원은 본인 대여만 조회합니다. 물품명과 관리번호는 대여 당시 값입니다. 상세 응답에는 `translatedName`이 없습니다. 회원 상세 화면은 [물품 상세](ITEM.md)에 `locale`을 보내 현재 번역명을 따로 확인합니다. 물품이 비공개이거나 조회에 실패해도 대여 당시 이름을 표시합니다.
 returnHistory는 신청 시각과 ID 오름차순입니다. 완료 전에는 returnEffectiveAt과 returnedAt이 null입니다.
 대기 신청의 인정 시각은 해당 PENDING 행의 requestedAt으로 확인합니다.
 

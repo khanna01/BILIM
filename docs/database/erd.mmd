@@ -50,6 +50,8 @@ erDiagram
   members ||--o{ member_status_history : "member_id"
   members ||--o{ member_status_history : "actor_id"
   items {
+    VARCHAR source_locale
+    BIGINT source_version
     BIGINT id PK
     VARCHAR name
     VARCHAR category_name
@@ -60,6 +62,18 @@ erDiagram
     DATETIME created_at
     DATETIME updated_at
   }
+  item_translations {
+    BIGINT item_id PK, FK
+    VARCHAR locale PK
+    VARCHAR name
+    TEXT description
+    BIGINT source_version
+    BIGINT revision
+    BOOLEAN manual
+    ENUM state
+    DATETIME updated_at
+  }
+  items ||--o{ item_translations : "item_id"
   item_images {
     BIGINT id PK
     BIGINT item_id FK
@@ -136,7 +150,7 @@ erDiagram
   }
   items ||--o{ rental_queue : "item_id"
   members ||--o{ rental_queue : "member_id"
-  rentals |o--o{ rental_queue : "rental_id"
+  rentals |o--o| rental_queue : "rental_id"
   rental_attention_snapshots {
     BIGINT id PK
     DATETIME snapshot_at

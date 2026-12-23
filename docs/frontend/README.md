@@ -2,6 +2,18 @@
 
 회원 화면(S01~S07)과 관리자 화면(S08~S17)이 함께 쓰는 바탕입니다. 새 화면은 이 틀 위에 화면 파일과 API 함수만 더해 만듭니다.
 
+## 화면에서 확인할 흐름
+
+| 화면 | 경로 | 동작 |
+|---|---|---|
+| 물품 탐색 | `/items` → `/items/:id` | 검색·정렬·페이지는 주소에 둡니다. 분류를 바꾸면 검색어를 비웁니다. 목록에서 상세로 들어왔다면 목록 복귀 시 기존 조건을 되살립니다. |
+| 내 대여 | `/rentals` → `/rentals/:id` | 현재 대여와 반납 완료를 구분합니다. 본인 반납 신청은 처리 전에만 취소할 수 있습니다. |
+| 내 정보 | `/me` | 이름·프로필을 바꾸고 연체와 이용 정지를 확인합니다. [비밀번호 보유 여부](../api/MEMBER.md#회원-탈퇴)에 따라 탈퇴 확인 방법이 달라집니다. |
+| 관리자 물품 | `/admin/items/new` · `/admin/items/:id` | 원문 언어를 정하고 사진 초안을 확인해 등록합니다. 원문 수정 후 재검토할 번역을 확인합니다. |
+| 관리자 현황 | `/admin` · `/admin/returns` · `/admin/overdue` | 반납 확인과 실시간 연체 판정, 시점별 집계를 구분합니다. |
+
+2026-12-22 [#101](https://github.com/khanna01/BILIM/pull/101)에서 일반 대여 확인과 수리 이력 표시를 다듬었습니다. 12/23 [#108](https://github.com/khanna01/BILIM/pull/108)에서 모바일 챗봇과 탐색 화면을, [#110](https://github.com/khanna01/BILIM/pull/110)에서 물품 번역을 반영했습니다. [#111](https://github.com/khanna01/BILIM/pull/111)에서 모달 구조와 레이아웃 이동을, [#112](https://github.com/khanna01/BILIM/pull/112)에서 목록 복귀·검색과 챗봇 문의·대기 표시, 탈퇴 안내를 손봤습니다.
+
 ## 실행
 
 ```sh
@@ -117,7 +129,7 @@ npm run dev
 알아 둘 것:
 
 - `<script>`에서 표의 열이나 탭처럼 문구가 든 목록은 `computed`로 감쌉니다. 그냥 상수로 두면 언어를 바꿔도 처음 문구가 남습니다. 메뉴처럼 바뀌지 않는 목록은 상수에 key만 적고 `<template>`에서 `$t(menu.label)`로 불러도 됩니다.
-- 물품 이름·설명·메모처럼 사람이 입력한 내용은 번역하지 않습니다.
+- 회원 물품 목록·상세는 `locale`을 보내 [물품명과 설명 번역](../api/ITEM.md#물품명과-설명-번역-109)을 받습니다. 준비된 번역이 없으면 원문을 표시합니다. 분류는 한국어 값으로 저장하고 표시 문구만 바꿉니다. 메모는 자동 번역하지 않습니다.
 - 서버 오류는 한국어 화면에서 서버의 `message`를, 다른 언어에서 `error.<code>` 문구를 보여 줍니다. 서버에 `ErrorCode`를 더하면 네 파일의 `error`에도 넣습니다. 빠뜨리면 다른 언어에서도 서버의 한국어 문구가 나옵니다. `INVALID_INPUT`은 칸마다 다른 서버 문구가 다른 언어에서는 일반 안내 하나로 나오므로, 칸별 검사는 화면에서 먼저 합니다.
 - 이미 떠 있는 입력 오류와 완료 안내는 언어를 바꿔도 그대로이고, 다음에 누를 때 새 언어로 나옵니다.
 
@@ -155,12 +167,13 @@ npm run dev
 | 함수 | API (/api/v1 기준) | 동작 |
 |---|---|---|
 | `createRental` | `POST /rentals` | 응답의 rentalId로 대여 상세 이동 |
-| `fetchMyRentals` | `GET /rentals` | progress, page, size로 현재 대여와 반납 완료 목록 조회 |
+| `fetchMyRentals` | `GET /rentals` | progress, page, size, locale로 목록 조회. translatedName이 없으면 대여 당시 itemName 표시 |
 | `fetchMyRentalSummary` | `GET /rentals/summary` | 미반납·신청 대기·현재 연체 건수 조회 |
-| `fetchRental` | `GET /rentals/{id}` | 서버의 대여 상태와 반납 이력 표시 |
+| `fetchRental` | `GET /rentals/{id}` | 서버의 대여 상태와 반납 이력 표시. 번역은 물품 상세에서 따로 조회 |
 | `requestReturn` | `POST /rentals/{id}/return-requests` | 신청 후 현재 상세 또는 목록과 건수 다시 조회 |
+| `cancelReturn` | `PATCH /rentals/{id}/return-requests/{requestId}/cancel` | 본인의 대기 신청 번호를 대조해 취소 |
 
-반납 신청 후에는 관리자 확인 전까지 미반납 상태로 남습니다. 대기 중인 신청이 있으면 반납 신청 버튼을 숨깁니다.
+반납 신청 후에는 관리자 확인 전까지 미반납 상태로 남습니다. 대기 중인 신청은 취소할 수 있습니다. 재신청하면 새 번호를 받습니다. 분실로 자동 반려된 경우에는 물품 상태가 대여 중으로 복원된 뒤 다시 신청합니다.
 
 ## 지킬 것
 

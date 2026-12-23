@@ -2,7 +2,8 @@
 
 - 결정일: 2026-12-09
 - 선택한 방식: Maven + Spotless + google-java-format, 설정은 프로젝트 `pom.xml`에 보관
-- 적용 상태: 설정 예시 준비 완료. 실제 프로젝트 pom.xml은 제공되지 않아 아직 반영하지 않음
+- 결정 당시에는 설정 예시만 준비했다.
+- 2026-12-23 확인 — [프로젝트 pom.xml](../../backend/pom.xml)과 [CI](https://github.com/khanna01/BILIM/blob/main/.github/workflows/ci.yml)는 Java 21을 사용한다. 두 곳 모두 Spotless 실행을 등록하지 않았다. 아래는 도입을 위한 예시다.
 
 ## 정한 규칙
 
@@ -108,7 +109,7 @@ git diff
 
 ## 5. GitHub PR 검사 연결
 
-프로젝트에 CI가 생기면 JDK 준비 후 다음 명령을 실행하는 단계를 추가한다.
+포매터 검사를 도입하면 현재 CI에 JDK 준비 후 다음 명령을 실행하는 단계를 추가한다.
 
 ```yaml
 - name: Check Java formatting
@@ -117,7 +118,7 @@ git diff
 
 위 코드는 **기존 워크플로 steps에 넣는 조각**이며 독립 워크플로가 아니다. checkout, 프로젝트에 맞는 JDK 설치, 실행 디렉터리 설정이 선행되어야 한다. 예를 들어 pom.xml이 backend/에 있으면 해당 디렉터리에서 실행하도록 맞춘다.
 
-이후 main의 병합 규칙에서 이 검사 결과를 필수로 지정한다. 현재 자료에는 실제 GitHub Actions 워크플로·브랜치 보호 설정이 적용되어 있지 않다. CI에서 apply로 자동 수정·커밋하기보다는 check로 실패를 알려 로컬에서 고치도록 한다.
+이후 main의 병합 규칙에서 이 검사 결과를 필수로 지정한다. 이 예시에는 브랜치 보호 설정이 포함되지 않는다. CI에서 apply로 자동 수정·커밋하기보다는 check로 실패를 알려 로컬에서 고치도록 한다.
 
 ## 6. 자주 확인할 점
 

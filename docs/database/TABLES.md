@@ -1,6 +1,8 @@
-# BILIM 테이블 정의서 v1
+# BILIM 테이블 정의서
 
-MySQL 8.4 목표, 모든 DATETIME(6)은 UTC. PK/FK/UNIQUE/CHECK 및 기본값은 아래와 같다. FK는 RESTRICT이며 서버 트랜잭션 규칙은 TRANSACTIONS.md가 담당한다.
+[MySQL 8.4 스키마](schema.sql) 기준으로 업무 테이블 15개를 정리했다. DATETIME(6)은 UTC다. 외래 키 20개 중 물품 번역만 ON DELETE CASCADE를 쓰고 나머지는 삭제와 수정을 RESTRICT로 제한한다. 물품 폐기는 상태 변경이므로 번역 행도 남는다. [트랜잭션 규칙](TRANSACTIONS.md) · [관계도](ERD.md)
+
+DB가 허용하는 값과 서비스에서 사용하는 값의 범위가 다를 수 있다. 소셜 로그인은 Google만 제공한다. 반납 신청은 회원이 취소하거나 관리자가 확인한다. 반려는 대여 중 분실 처리에 따라 자동으로 일어난다. 연체·반납 임박은 배치에서 집계하고 일별 대여·반납 통계는 테이블만 두었다.
 
 ## members — 회원
 
@@ -120,6 +122,8 @@ CONSTRAINT ck_member_history_states CHECK (from_status IN ('ACTIVE','SUSPENDED',
 
 | 컬럼 | 타입·NULL·기본값 | 의미 |
 |---|---|---|
+| source_locale | `VARCHAR(5) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'ko'` | 등록 시 정하는 원문 언어 |
+| source_version | `BIGINT NOT NULL DEFAULT 1` | 물품명이나 설명을 바꾸면 증가하는 원문 버전 |
 | id | `BIGINT UNSIGNED NOT NULL AUTO_INCREMENT` | 내부 식별자; 변경하지 않음 |
 | name | `VARCHAR(200) NOT NULL` | 실물 물품명 |
 | category_name | `VARCHAR(100) NULL` | 선택 분류명; 미선택은 NULL, 화면에는 미분류 표시 |
@@ -140,6 +144,30 @@ KEY ix_items_name (name)
 KEY ix_items_open (available_from, status, id)
 KEY ix_items_status (status, id)
 CONSTRAINT ck_item_status CHECK (status IN ('AVAILABLE','RENTED','REPAIR','LOST','DISPOSED'))
+```
+
+## item_translations — 물품 번역
+
+원문을 제외한 언어별로 한 행을 둔다. 조회 시 현재 원문 버전과 일치하는 READY만 사용한다. 관리자가 직접 교정한 문구는 원문이 바뀌면 이전 버전과 함께 보존하고 REVIEW로 표시한다.
+
+| 컬럼 | 타입·NULL·기본값 | 의미 |
+|---|---|---|
+| item_id | `BIGINT UNSIGNED NOT NULL` | 대상 실물, 복합 PK이자 FK |
+| locale | `VARCHAR(5) CHARACTER SET ascii COLLATE ascii_bin NOT NULL` | 번역 언어, 복합 PK |
+| name | `VARCHAR(200) NULL` | 번역된 물품명 |
+| description | `TEXT NULL` | 번역된 설명 |
+| source_version | `BIGINT NOT NULL` | 이 번역의 기준이 된 원문 버전 |
+| revision | `BIGINT NOT NULL DEFAULT 1` | 언어별 수정 번호. 동시 교정 및 지연 응답 충돌을 감지 |
+| manual | `BOOLEAN NOT NULL DEFAULT FALSE` | TRUE면 자동 갱신을 끈 관리자 교정본 |
+| state | `ENUM('PENDING','READY','FAILED','REVIEW') NOT NULL` | 대기, 표시 가능, 실패, 재검토 |
+| updated_at | `DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)` | 작업 정렬에 쓰는 마지막 변경 시각 UTC |
+
+제약·인덱스
+
+```sql
+PRIMARY KEY (item_id, locale)
+KEY ix_translation_work (state, updated_at)
+FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
 ```
 
 ## item_images — 물품 사진
