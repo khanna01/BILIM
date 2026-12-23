@@ -2,6 +2,29 @@
 import faq from './faq/en.js'
 
 export default {
+  translation: {
+    enter: 'Enter manually',
+    original: 'View original',
+    back: 'View translation',
+    source: 'Original language',
+    edit: 'Editing language',
+    base: 'Original',
+    title: 'Edit {lang} translation',
+    save: 'Save {lang} translation',
+    saveBase: 'Save original',
+    EMPTY: 'No translation yet',
+    READY: 'AI translation',
+    PENDING: 'Translating…',
+    FAILED: 'Translation failed. Retry or enter it manually.',
+    REVIEW: 'Original changed · Review required',
+    manual: 'Reviewed by an admin',
+    generate: 'Generate AI translation',
+    redo: 'Translate again with AI',
+    draft: 'AI draft · Unsaved',
+    overwrite: 'A new AI draft will replace your input. The saved translation stays unchanged until you save.',
+    conflict: 'The original or translation changed. Copy your edits and reload.',
+    snapshot: 'Name at checkout',
+  },
   ui: {
     logoutConfirm: 'Log out?',
     registeredEmail: 'Registered email',

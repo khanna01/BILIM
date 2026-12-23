@@ -2,6 +2,29 @@
 import faq from './faq/zh-CN.js'
 
 export default {
+  translation: {
+    enter: '手动输入',
+    original: '查看原文',
+    back: '查看译文',
+    source: '原文语言',
+    edit: '编辑语言',
+    base: '原文',
+    title: '编辑{lang}翻译',
+    save: '保存{lang}翻译',
+    saveBase: '保存原文',
+    EMPTY: '暂无翻译',
+    READY: 'AI 自动翻译',
+    PENDING: '翻译中…',
+    FAILED: '翻译失败，请重试或手动输入。',
+    REVIEW: '原文已更改，请复核',
+    manual: '管理员已确认',
+    generate: '生成 AI 翻译',
+    redo: 'AI 重新翻译',
+    draft: 'AI 翻译草稿 · 未保存',
+    overwrite: '新的 AI 草稿将替换当前输入。保存前，已有译文保持不变。',
+    conflict: '原文或译文已更改。请复制输入内容后刷新页面。',
+    snapshot: '借用时名称',
+  },
   ui: {
     logoutConfirm: '确定要退出登录吗？',
     registeredEmail: '注册邮箱',

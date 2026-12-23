@@ -26,18 +26,19 @@ public class ItemController {
     @Operation(summary = "물품 목록 조회")
     @GetMapping
     public PageResponse<ItemResponse> getItems(@RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String locale,
                                                @RequestParam(required = false) String categoryName,
                                                @RequestParam(required = false) ItemStatus status,
                                                @RequestParam(defaultValue = "latest") String sort,
                                                @RequestParam(defaultValue = "1") int page,
                                                @RequestParam(defaultValue = "20") int size) {
-        return itemService.getItems(keyword, categoryName, status, "name".equals(sort), new PageQuery(page, size));
+        return itemService.getItems(keyword, categoryName, status, "name".equals(sort), new PageQuery(page, size), locale);
     }
 
     // 물품 상세 조회 (회원용)
     @Operation(summary = "물품 상세 조회")
     @GetMapping("/{id}")
-    public ItemResponse getItem(@PathVariable Long id) {
-        return itemService.getItem(id);
+    public ItemResponse getItem(@PathVariable Long id, @RequestParam(required = false) String locale) {
+        return itemService.getItem(id, locale);
     }
 }

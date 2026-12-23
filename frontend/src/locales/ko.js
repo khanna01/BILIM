@@ -3,6 +3,29 @@
 import faq from './faq/ko.js'
 
 export default {
+  translation: {
+    enter: '직접 입력',
+    original: '원문 보기',
+    back: '번역 보기',
+    source: '원문 언어',
+    edit: '편집 언어',
+    base: '원문',
+    title: '{lang} 번역 수정',
+    save: '{lang} 번역 저장',
+    saveBase: '원문 저장',
+    EMPTY: '번역 없음',
+    READY: 'AI 자동 번역',
+    PENDING: '번역 생성 중…',
+    FAILED: '번역 실패 · 다시 생성하거나 직접 입력하세요.',
+    REVIEW: '원문 변경 · 재검토 필요',
+    manual: '관리자 확인 완료',
+    generate: 'AI 번역 생성',
+    redo: 'AI 재번역',
+    draft: 'AI 번역 초안 · 저장 전',
+    overwrite: '현재 입력 내용이 새 AI 초안으로 바뀝니다. 저장하기 전까지 기존 번역은 유지됩니다.',
+    conflict: '원문이나 번역이 변경되었습니다. 입력 내용을 복사한 뒤 새로고침해 주세요.',
+    snapshot: '대여 당시 이름',
+  },
   ui: {
     logoutConfirm: '로그아웃하시겠어요?',
     registeredEmail: '가입한 이메일',

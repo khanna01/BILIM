@@ -18,6 +18,10 @@ public class CreateItemRequest {
     @Size(max = 200, message = "물품 이름은 200자 이하로 입력해주세요.")
     private String name;
 
+    @NotNull
+    @Pattern(regexp = "ko|en|ja|zh-CN")
+    private String sourceLocale = "ko";
+
     @Size(max = 100, message = "분류명은 100자 이하로 입력해주세요.")
     private String categoryName;
 

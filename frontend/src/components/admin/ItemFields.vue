@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import StatusJump from './StatusJump.vue'
+import { LANGUAGES } from '@/i18n'
 import FormField from '@/components/common/FormField.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import { CATEGORIES, categoryLabel } from '@/constants/categories'
@@ -31,6 +32,11 @@ const categories = computed(() =>
 
 <template>
   <div class="fields">
+    <FormField v-if="!editing" v-slot="field" class="wide" :label="$t('translation.source')" required>
+      <select v-model="form.sourceLocale" v-bind="field" class="input">
+        <option v-for="lang in LANGUAGES" :key="lang.value" :value="lang.value">{{ lang.label }}</option>
+      </select>
+    </FormField>
     <FormField
       v-slot="field"
       :label="$t('item.managementCode')"

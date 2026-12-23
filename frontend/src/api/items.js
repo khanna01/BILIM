@@ -1,3 +1,4 @@
+import { locale } from '@/i18n'
 import { http } from './http'
 import { toPage } from './page'
 
@@ -5,6 +6,7 @@ import { toPage } from './page'
 export async function fetchItems({ keyword, categoryName, status, page, sort, size = 12 }) {
   const { data } = await http.get('/items', {
     params: {
+      locale: locale.value,
       keyword: keyword || undefined,
       categoryName: categoryName || undefined,
       status: status || undefined,
@@ -17,6 +19,6 @@ export async function fetchItems({ keyword, categoryName, status, page, sort, si
 }
 
 export async function fetchItem(id) {
-  const { data } = await http.get(`/items/${id}`)
+  const { data } = await http.get(`/items/${id}`, { params: { locale: locale.value } })
   return data
 }

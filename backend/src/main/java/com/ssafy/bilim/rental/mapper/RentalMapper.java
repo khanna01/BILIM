@@ -15,9 +15,15 @@ import java.util.List;
 @Mapper
 public interface RentalMapper {
 
-    List<MyRentalResponse> findMyRentals(@Param("memberId") Long memberId,
+    default List<MyRentalResponse> findMyRentals(Long memberId, RentalProgress progress, PageQuery page,
+                                               LocalDateTime now) {
+        return findLocalizedRentals(memberId, progress, page, now, null);
+    }
+
+    List<MyRentalResponse> findLocalizedRentals(@Param("memberId") Long memberId,
                                          @Param("progress") RentalProgress progress,
-                                         @Param("page") PageQuery page, @Param("now") LocalDateTime now);
+                                         @Param("page") PageQuery page, @Param("now") LocalDateTime now,
+                                         @Param("locale") String locale);
 
     long countMyRentals(@Param("memberId") Long memberId, @Param("progress") RentalProgress progress);
 

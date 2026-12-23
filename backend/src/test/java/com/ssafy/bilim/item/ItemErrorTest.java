@@ -107,6 +107,8 @@ class ItemErrorTest {
         }
 
         // id 1~3은 상태별 저장된 물품, 그 외는 없는 물품
+        public Item localized(Long id, String locale) { return findById(id); }
+
         public Item findById(Long id) {
             if (updatedItems.containsKey(id)) {
                 return updatedItems.get(id);
@@ -202,7 +204,8 @@ class ItemErrorTest {
 
     // 사진 조회는 ItemImageIntegrationTest에서 확인하므로 여기서는 항상 빈 목록
     private final ItemService service =
-            new ItemService(mapper, Mockito.mock(ItemImageMapper.class), members, returnRequests);
+            new ItemService(mapper, Mockito.mock(ItemImageMapper.class), members, returnRequests,
+                    Mockito.mock(com.ssafy.bilim.item.service.TranslationStore.class));
 
     // @AuthenticationPrincipal이 SecurityContext의 로그인 회원을 꺼내도록 resolver 등록
     private final MockMvc mvc = MockMvcBuilders

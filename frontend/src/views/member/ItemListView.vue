@@ -15,7 +15,7 @@ import RentalSummary from '@/components/rental/RentalSummary.vue'
 import { useAsync } from '@/composables/useAsync'
 import { CATEGORIES, categoryLabel } from '@/constants/categories'
 import { MEMBER_ITEM_STATUSES, STATUS } from '@/constants/status'
-import { t } from '@/i18n'
+import { t, locale } from '@/i18n'
 import { formatDateTime, parseUtc } from '@/utils/datetime'
 import { compactQuery } from '@/utils/query'
 
@@ -58,7 +58,7 @@ function load() {
 const keywordInput = ref('')
 
 watch(
-  props,
+  [props, locale],
   () => {
     keywordInput.value = props.keyword
     load()
@@ -481,6 +481,7 @@ li:not(.skeleton-card):hover .picture {
 }
 
 h2 {
+  overflow-wrap: anywhere;
   font-size: 16px;
   font-weight: 600;
   transition: color var(--ease);

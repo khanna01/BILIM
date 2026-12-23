@@ -30,8 +30,10 @@ public class ReturnRequestController {
     @GetMapping
     public PageResponse<MyRentalResponse> list(
             @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedMember member,
+            @RequestParam(required = false) String locale,
             @RequestParam(defaultValue = "UNRETURNED") RentalProgress progress,
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int size) {
+        if (locale != null) return queries.memberRentals(member.memberId(), progress, new PageQuery(page, size), locale);
         return queries.memberRentals(member.memberId(), progress, new PageQuery(page, size));
     }
 

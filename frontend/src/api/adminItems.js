@@ -23,8 +23,9 @@ export async function fetchItemStatusHistory({ id, page, size }) {
   return toPage(data)
 }
 
-export async function createItem({ name, categoryName, description, managementCode, status }) {
+export async function createItem({ sourceLocale, name, categoryName, description, managementCode, status }) {
   const { data } = await http.post('/admin/items', {
+    sourceLocale,
     name,
     categoryName,
     description,
