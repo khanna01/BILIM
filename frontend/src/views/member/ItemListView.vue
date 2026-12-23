@@ -54,7 +54,7 @@ function load() {
   })
 }
 
-// 입력 중인 검색어는 검색을 누르거나 다른 조건을 고를 때 주소에 반영된다.
+// 분류를 바꿀 때는 입력 중인 검색어와 주소의 검색어를 함께 비운다.
 const keywordInput = ref('')
 
 watch(
@@ -159,7 +159,7 @@ onUnmounted(() => {
           :label="$t('item.category')"
           :model-value="category"
           :options="categoryOptions"
-          @update:model-value="changeFilter({ category: $event })"
+          @update:model-value="changeFilter({ category: $event, keyword: '' })"
         />
         <RentalSummary class="summary" plain :refresh="summaryKey" @retry="retry" />
       </div>
