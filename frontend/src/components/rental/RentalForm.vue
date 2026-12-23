@@ -64,9 +64,13 @@ async function submit() {
       <InfoList
         :items="[
           { label: $t('rental.days'), value: $t('unit.days', rentalDays) },
+          {
+            label: $t('rental.expectedDueAt'),
+            value: formatDateTime(expectedDueAt),
+            emphasis: true,
+          },
         ]"
       />
-      <p>{{ $t('rental.expectedDueAt') }} <strong>{{ formatDateTime(expectedDueAt) }}</strong></p>
       <NoticeBox v-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
       <NoticeBox v-else>{{ $t('rental.confirmNotice') }}</NoticeBox>
       <template #footer>

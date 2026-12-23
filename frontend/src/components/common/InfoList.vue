@@ -1,15 +1,20 @@
 <script setup>
-// 이름과 값을 두 칸으로 늘어놓는다(물품 상세, 대여 상세, 내 정보).
 defineProps({
-  items: { type: Array, required: true }, // [{ label, value }]
+  items: { type: Array, required: true }, // [{ label, value, emphasis? }]
 })
 </script>
 
 <template>
   <dl>
     <div v-for="item in items" :key="item.label">
-      <dt>{{ item.label }}</dt>
-      <dd>{{ item.value ?? '-' }}</dd>
+      <dt>
+        <strong v-if="item.emphasis">{{ item.label }}</strong>
+        <template v-else>{{ item.label }}</template>
+      </dt>
+      <dd>
+        <strong v-if="item.emphasis">{{ item.value ?? '-' }}</strong>
+        <template v-else>{{ item.value ?? '-' }}</template>
+      </dd>
     </div>
   </dl>
 </template>
@@ -30,5 +35,9 @@ dl > div {
 
 dt {
   color: var(--color-muted);
+}
+
+strong {
+  font-size: 15px;
 }
 </style>
