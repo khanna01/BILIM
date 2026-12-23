@@ -65,7 +65,7 @@ async function submit() {
     @update:model-value="emit('close')"
   >
     <form id="withdraw" ref="form" class="stack" novalidate @submit.prevent="submit">
-      <NoticeBox tone="warning">
+      <NoticeBox class="withdraw-notice">
         <ul>
           <li>{{ $t('withdraw.irreversible') }}</li>
           <li>{{ $t('withdraw.historyKept') }}</li>
@@ -99,6 +99,11 @@ async function submit() {
 </template>
 
 <style scoped>
+.withdraw-notice {
+  --color-info-soft: var(--color-primary-soft);
+  --color-info: var(--color-on-primary-soft);
+}
+
 ul {
   padding-left: 18px;
   list-style: disc;

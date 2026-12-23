@@ -680,16 +680,14 @@ export default {
   // Chatbot at the bottom right of member pages (ChatBot.vue)
   chat: {
     open: 'Open chatbot',
-    intro:
-      'Choose a topic to see ready-made answers right away. If you cannot find an answer, or want an item suggestion, type your question below.',
+    intro: 'Choose a topic or type a question below. You can also ask for suggestions.',
     faq: 'FAQ',
     toChat: 'View chat',
     toTopics: 'All topics',
     savedAnswer: 'These are ready-made answers, so they do not use up your daily questions.',
     askAi: 'Ask the AI',
-    memory: 'You can follow up on your last five questions and recommendations.',
-    exampleDue: 'When do I have to return the items I borrowed?',
-    exampleRecommend: 'I want to film a presentation. Which item would help?',
+    exampleDue: 'When are my items due?',
+    exampleRecommend: 'What can I use to film a presentation?',
     me: 'You',
     bot: 'Chatbot',
     question: 'Question',

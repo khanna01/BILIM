@@ -178,6 +178,14 @@ class ChatTest {
     }
 
     @Test
+    void supportQuestionIncludesOfficialContactInGuide() throws Exception {
+        ask("관리자에게 어디로 문의하면 되나요?").andExpect(status().isOk());
+        String instruction = received.instruction();
+        assertTrue(instruction.contains("「관리자 문의」에 적힌 이메일 주소"));
+        assertTrue(instruction.contains("bilim@tyup.io"));
+    }
+
+    @Test
     void loginEmailQuestionIncludesProfilePathInGuide() throws Exception {
         ask("내 구글 이메일 주소 읽어줘").andExpect(status().isOk());
         assertTrue(received.instruction().contains("오른쪽 위 프로필을 누르고 「내 정보 수정」"));

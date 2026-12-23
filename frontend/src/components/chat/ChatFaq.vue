@@ -12,6 +12,7 @@ defineProps({
 })
 const emit = defineEmits(['ask', 'navigate'])
 
+const supportEmail = 'bilim@tyup.io'
 const examples = computed(() => [t('chat.exampleDue'), t('chat.exampleRecommend')])
 const topics = computed(() => tm('faq')) // { 주제: { title, items: { 질문: { q, a } } } }
 
@@ -47,9 +48,10 @@ async function closeTopic() {
     <div ref="scroller" class="body">
       <template v-if="topic">
         <p class="muted">{{ $t('chat.savedAnswer') }}</p>
-        <details v-for="(item, key) in topics[topic].items" :key="key">
+        <details v-for="(item, key) in topics[topic].items" :key="key" :open="topic === 'contact'">
           <summary>{{ item.q }}</summary>
           <p>{{ item.a }}
+            <a v-if="topic === 'contact'" :href="`mailto:${supportEmail}`">{{ supportEmail }}</a>
             <RouterLink v-if="topic === 'find' || topic === 'rental'" :to="{ name: 'items' }" @click="emit('navigate')">
               {{ $t('page.items') }} ↗
             </RouterLink>
@@ -76,7 +78,6 @@ async function closeTopic() {
         >
           {{ example }} <SendIcon />
         </button>
-        <p class="muted">{{ $t('chat.memory') }}</p>
       </template>
     </div>
   </div>
@@ -252,7 +253,13 @@ details p {
 }
 
 .topics li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.body { padding-bottom: 24px; }
+.body:has(details) { padding-bottom: 24px; }
 .example-btn svg { flex-shrink: 0; }
 details a { display: block; margin-top: 8px; color: var(--color-primary); }
+
+/* 작은 화면에서도 버튼 높이는 44px 이상 유지한다. */
+@media (max-height: 660px) {
+  .body:has(.topics), .topics { gap: 4px; }
+  .body button { padding: 4px 6px; gap: 4px; }
+}
 </style>

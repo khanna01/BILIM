@@ -12,10 +12,12 @@ import BaseButton from '@/components/common/BaseButton.vue'
 </template>
 
 <style scoped>
-.back-link {
-  display: flex;
+.button.back-link {
+  /* 오른쪽에도 화살표만큼 공간을 두어 글자를 배경 가운데에 맞춘다. */
+  display: grid;
+  grid-template-columns: 16px auto 16px;
   width: fit-content;
-  padding-inline: 0;
+  padding-inline: 10px;
   color: var(--color-primary);
 }
 

@@ -450,7 +450,7 @@ svg {
   flex-direction: column;
   gap: 12px;
   width: 380px;
-  height: min(600px, calc(100dvh - 40px));
+  height: min(680px, calc(100dvh - 40px));
   padding: 16px;
   border: 1px solid var(--color-raised-border);
   border-radius: var(--radius-lg);
@@ -596,8 +596,34 @@ h2 {
 .thumb { height: 48px; border-radius: 8px; overflow: hidden; }
 .jump, .remaining { display: block; color: var(--color-primary); margin-top: 6px; }
 .text strong { font-weight: 700; }
-.dots { display: inline-flex; gap: 4px; }
-.dots i { background: var(--color-primary); width: 6px; height: 6px; border-radius: 50%; }
+
+.dots {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dots i {
+    animation: chat-bounce 1.2s ease-in-out infinite;
+  }
+
+  .dots i:nth-child(2) { animation-delay: 0.15s; }
+  .dots i:nth-child(3) { animation-delay: 0.3s; }
+}
+
+@keyframes chat-bounce {
+  0%, 40%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-4px); }
+}
+
 .retry {
   margin-top: 10px;
 }
@@ -632,6 +658,10 @@ summary span {
   margin-inline-start: 4px;
   color: var(--color-primary);
   text-decoration: underline;
+}
+
+@media (max-height: 660px) {
+  .panel { gap: 6px; }
 }
 
 @media (max-width: 720px) {
