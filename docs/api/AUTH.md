@@ -1,5 +1,7 @@
 # 인증 API 연동 가이드
 
+이메일 [회원가입](MEMBER.md#회원가입)은 로그인과 별도입니다. 가입 성공 시 회원 정보 세 필드를 받고 로그인할 때 토큰을 받습니다.
+
 [백엔드 역할별 접근 제어와 소유권 검사](ACCESS_CONTROL.md)
 
 > 현재 적용하는 토큰 유효기간과 전달·갱신 정책은 추후 팀 협의에 따라 변경할 수 있습니다. 변경 시 서버 설정과 [로그인 세션 명세](../domain/DOMAIN_SPEC.md#로그인-세션loginsession), 이 문서를 함께 갱신합니다.
@@ -156,6 +158,8 @@ Content-Type: application/json
 | 비밀번호 변경 | 화면에 버튼이 없습니다. 직접 부르면 `PASSWORD_MISMATCH` |
 | 비밀번호 찾기 | 메일의 링크로 비밀번호를 만들 수 있습니다. 그 뒤에는 두 방법으로 모두 로그인합니다. |
 | 탈퇴 | 비밀번호 대신 가입할 때 쓴 구글 계정으로 확인합니다([MEMBER.md](MEMBER.md#회원-탈퇴)). |
+
+구글로 가입한 뒤 재설정 메일로 비밀번호를 만들면 `hasPassword=true`가 되어 탈퇴 창은 비밀번호를 요청합니다. Google 연결은 유지되므로 두 방법으로 계속 로그인할 수 있습니다. [탈퇴 화면과 요청](MEMBER.md#회원-탈퇴)
 
 앱 ID는 [Google Cloud 콘솔](https://console.cloud.google.com/auth/clients)에서 만듭니다. Application type은 Web application이고, Authorized redirect URIs에 `http://localhost:5173/login/google`과 `https://<배포 주소>/login/google`을 넣습니다. 글자까지 같아야 하고, 다르면 구글이 `redirect_uri_mismatch` 오류를 보여 줍니다. 서버의 `GOOGLE_CLIENT_ID`에 Client ID만 넣습니다. 비밀값이 아니며 Client secret은 쓰지 않습니다. 카카오톡 같은 앱 안의 브라우저에서는 구글이 로그인을 막으므로 Chrome이나 Safari로 엽니다.
 

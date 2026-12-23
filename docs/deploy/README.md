@@ -26,6 +26,7 @@ flowchart LR
   backend -->|"내부 네트워크 data"| db
   db --- v1
   backend --- v2
+  backend --> ext["선택 연동<br/>AI · Google · Resend"]
 ```
 
 | 서비스 | 하는 일 | 밖에서 접근 | 메모리 상한 |
@@ -38,6 +39,32 @@ flowchart LR
 - 화면과 API의 주소가 같아서 브라우저의 CORS 제한에 걸리지 않는다.
 - Swagger는 넘기지 않으므로 이 구성에서는 열리지 않는다. 개발할 때 백엔드를 직접 실행해서 본다.
 - `compose.yaml`의 `127.0.0.1`을 지우지 않는다. 도커가 여는 포트는 서버 방화벽(ufw)을 거치지 않아 바로 외부에 열린다.
+
+## 선택 기능과 외부 연동
+
+```mermaid
+flowchart LR
+  api["Spring Boot"]
+  api -->|"사진 초안 · 챗봇 · 번역"| primary["기본 AI<br/>GMS 설정 또는 Claude 등"]
+  api -->|"챗봇·번역 기본 호출 실패"| backup["Gemini<br/>예비 키가 있을 때"]
+  api -->|"ID 토큰 검증용 공개 키"| google[Google]
+  api -->|"비밀번호 재설정 메일"| resend[Resend]
+```
+
+[Compose](../../compose.yaml)에서 backend에 실제로 전달하는 값과 [서버 기본값](../../backend/src/main/resources/application.properties)을 구분한다. `.env`는 저장소에 넣지 않는다.
+
+| 기능 | 설정 | 동작 |
+|---|---|---|
+| 본인 인증 | `GOOGLE_CLIENT_ID` | 생략하면 Google 버튼을 숨긴다. [로그인·탈퇴](../api/AUTH.md#6-구글-로그인)용 앱 ID다. |
+| 재설정 메일 | `RESEND_API_KEY`, `MAIL_FROM`, `PUBLIC_ORIGIN` | Compose는 공개 주소를 `WEB_BASE_URL`로 넘긴다. 키나 주소가 없으면 메일 요청에 503을 반환한다. |
+| 기본 AI | `GMS_API_KEY`, 선택 `GMS_MODEL`·`GMS_BASE_URL` | 코드 기본값은 SSAFY GMS와 `gpt-5.4-nano`다. [기존 시험에서 사용한 Claude 설정](../ai/ITEM_DRAFT.md#설정)은 별도다. |
+| 예비 AI | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_REASONING_EFFORT` | 키가 있을 때만 챗봇·번역의 기본 호출 오류, 시간 초과, 빈 답에 한해 한 번 더 요청한다. 기본 모델명은 `gemini-helium`, 추론 설정은 `low`다. |
+| 정기 집계 | `RENTAL_ATTENTION_ENABLED` | 기본값 false. 켜면 기본적으로 매일 한국 시간 09시에 연체와 24시간 안의 반납 임박을 집계한다. |
+
+- 기본 AI 키가 없어서 발생한 호출 예외도 예비 키가 있으면 전환 대상이다. 비어 있지 않은 답을 받은 뒤 JSON 형식이나 추천 대상 검증에 실패한 경우에는 다시 호출하지 않는다. 사진 초안은 예비 호출을 허용하지 않는다.
+- 번역은 원문 이외의 세 언어를 한 건씩 처리한다. [작업자](../../backend/src/main/java/com/ssafy/bilim/item/service/TranslationWorker.java)는 기본 활성이다. 시작 3초 뒤 첫 작업을 확인하고 실행 종료 후 다시 3초를 기다린다. 호출 실패는 FAILED로 남기며 다음 주기에 자동 재시도하지 않는다. API 키가 없더라도 앱은 기동한다.
+- 작업자는 백엔드 프로세스에 `BILIM_TRANSLATIONS_ENABLED=false`를 전달하면 중지된다. 현재 Compose는 이 항목을 전달하지 않으므로 루트 `.env`에만 적어서는 적용되지 않는다. 이 설정은 자동 작업자에만 적용되며 수동 재생성 요청은 별도다.
+- [기존 DB에 번역 추가](../database/README.md#빈-db와-기존-db)는 원문 언어를 확인한 뒤 진행한다. 기존 물품의 일괄 예약 전에는 대상 ID와 예상 호출량을 확인한다.
 
 ## 처음 띄우기
 
@@ -53,17 +80,31 @@ flowchart LR
    docker compose up -d --build --wait
    ```
 
-3. <http://localhost:5185>를 연다. 화면 작업(#24)이 들어오기 전에는 Vue 기본 화면이 나온다.
+3. <http://localhost:5185>를 열어 로그인 화면을 확인한다. 제출용 예제를 넣을 때는 [로컬 실행 안내](../../README.md#로컬에서-실행하기)의 프로젝트 이름과 명령을 처음부터 일관되게 쓴다. 예제 적재는 가입 전에 한다.
 
 `docs/database/schema.sql`과 `docs/database/spring-batch-mysql.sql`은 DB 볼륨이 비어 있는 첫 실행에만 이 순서로 적용된다.
 
 ### 관리자 계정 만들기
 
-회원가입으로 만든 계정의 역할을 DB에서 바꾼다. 이메일은 소문자로 저장되어 있다.
+**빈 로컬 시험 환경에서만** 직접 가입한 관리자용 계정 하나의 역할을 바꾼다. 기본 Compose 프로젝트는 `bilim`이다. 루트 README의 예제는 `bilim-demo`를 쓰므로 아래 블록도 그 이름을 사용한다. 다른 이름으로 시작했다면 같은 이름으로 맞춘다. 이메일은 가입에 사용한 소문자 주소로 바꾼다.
 
-```bash
-docker compose exec db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -ubilim bilim -e "UPDATE members SET role=\"ADMIN\" WHERE email=\"admin@example.com\""'
+```sh
+docker compose -p bilim-demo exec db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"'
 ```
+
+```sql
+SELECT id, email, role, status FROM members WHERE email='admin@example.com';
+```
+
+본인이 만든 ACTIVE 회원 한 명인지 확인한다. 아래 `123`은 앞에서 확인한 실제 ID로 바꾼다.
+
+```sql
+UPDATE members SET role='ADMIN'
+WHERE id=123 AND email='admin@example.com' AND role='MEMBER' AND status='ACTIVE';
+SELECT id, email, role FROM members WHERE id=123;
+```
+
+한 행 변경과 ADMIN 표시를 확인하고 `exit`로 종료한다. 관리자와 회원은 별도 계정을 사용한다.
 
 ## 자동 배포
 
@@ -203,7 +244,7 @@ rsync -R docs/database/schema.sql my-server:bilim/
 **열기 전 점검**
 
 - [ ] 기능 PR이 모두 병합됐고, 그 버전으로 홈서버에 다시 배포했다.
-- [ ] 대여 화면(#38)이 예시 데이터가 아니라 실제 API를 쓴다. 아직이면 열지 않는다.
+- [ ] 대여 화면이 [#99에서 연결한 실 API](../frontend/README.md#회원-대여-api)로 동작하는지 확인했다.
 - [ ] 로그인 시도 횟수 제한이 없다. 여는 기간을 짧게 정하거나 Cloudflare Access로 들어올 사람을 제한했다.
 - [ ] Cloudflare 계정에 2단계 인증을 켰다. 이 계정에 들어오면 터널의 연결 대상을 바꿔 집 안의 다른 기기까지 밖에 내놓을 수 있다.
 - [ ] 배포 담당자가 여는 것을 승인했다.

@@ -125,16 +125,20 @@ String answer = aiClient.generate(AiRequest.ofText("짧고 정중하게 답하�
 
 | 이름 | 필수 | 기본값 | 홈서버에서 쓰는 값 |
 |---|---|---|---|
-| `GMS_API_KEY` | AI 기능을 쓸 때 | 없음. 비우면 이 기능만 503으로 응답하고 서버는 정상 동작 | Claude API 키 |
+| `GMS_API_KEY` | AI 기능을 쓸 때 | 없음. 비우면 사진 초안은 503으로 응답하고 서버는 기동 | Claude API 키 |
 | `GMS_MODEL` | 선택 | `gpt-5.4-nano` | `claude-opus-5-5` |
 | `GMS_BASE_URL` | 선택 | `https://gms.ssafy.io/gmsapi/api.openai.com/v1` | `https://api.anthropic.com/v1` |
 
-처음에는 SSAFY GMS로 만들었고, 최종 관통용 키를 받기 전이라 Claude API를 씁니다. 두 곳이 같은 요청 형식을 받으므로 코드는 그대로 두고 이 세 값만 바꿨습니다. 이름은 처음 정한 `GMS_`를 유지합니다.
+처음에는 SSAFY GMS로 만들었고 12/20~21 시험에서는 Claude API를 사용했습니다. 두 곳이 같은 요청 형식을 받으므로 코드는 그대로 두고 이 세 값만 바꿨습니다. 이름은 처음 정한 `GMS_`를 유지합니다.
 
 - Claude API의 [OpenAI 호환 창구](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk)를 씁니다. Anthropic은 이 창구를 시험과 비교용으로 안내하므로, 오래 운영한다면 Claude 전용 API로 바꾸는 편이 좋습니다.
 - 키는 workspace 하나에 속한 것이어야 합니다. 조직 전체용 키는 요청마다 workspace를 적어야 해서 지금 코드로는 400 오류가 납니다.
 
-## 확인한 것과 남은 것
+## 12/23 확인 범위
+
+사진 초안은 기본 모델만 호출합니다. [챗봇과 번역의 예비 호출](CHATBOT.md#claude가-답하지-못할-때)은 사진에 적용하지 않습니다. [사용자 인수 시험](../test/README.md#사용자-인수-시험) 8번에는 휴대폰 사진으로 초안을 받아 등록한 기록이 있습니다. [동시 업로드 시험](../test/README.md#deskmini-격리-부하-시험)은 이미지 등록·재조회 시간만 측정했습니다.
+
+## 12/20~21 당시 확인한 것과 남은 것
 
 - 확인함: 가짜 AI와 테스트용 HTTP 서버로 요청 모양, 오류·시간 초과 처리, 답 검사
 - 확인함(2026-12-20): 홈서버에서 `claude-opus-5-5`를 실제로 호출. 노트북 그림 한 장을 두 번 보내 4.0초와 5.9초에 답을 받았고, JSON 형식과 분류(「노트북」)가 맞았습니다. 앞단 서버(nginx)를 거친 시간입니다. 아래는 분류가 다섯 개이고 설명을 자유로운 문장으로 받던 때의 답입니다.

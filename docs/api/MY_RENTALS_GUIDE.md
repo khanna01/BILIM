@@ -1,5 +1,7 @@
 # 4.4 내 대여·연체 판정 구현 가이드
 
+2026-12-23 기준 [#49 조회·연체 판정](https://github.com/khanna01/BILIM/pull/49), [#99 회원 화면 연결](https://github.com/khanna01/BILIM/pull/99), [#105 취소](https://github.com/khanna01/BILIM/pull/105), [#110 번역](https://github.com/khanna01/BILIM/pull/110)을 반영했다. 아래 일정은 초기 계획이다.
+
 [WBS·간트 차트](https://app.notion.com/p/432157a57f6f8114b401f857d1a3857a) 기준 12/17, 한나(잠정), 0.5일, 선행 4.1.
 [요구사항 정의서](https://app.notion.com/p/431157a57f6f81f3959cc46e9c640ae8)의 RNT-04, RNT-17, MEM-08, NFR-09를 적용한다.
 
@@ -11,7 +13,9 @@
 ## 2. 조회 흐름
 
 - ReturnRequestController에서 페이지 조건과 인증 회원을 받아 RentalQueryService로 전달한다.
-- RentalMapper는 회원 ID와 종료 여부로 목록·전체 건수를 제한하고 대여 시점의 물품명·관리번호를 표시한다.
+- RentalMapper는 회원 ID와 종료 여부로 목록·전체 건수를 제한한다. `itemName`과 `managementCode`는 대여 시점 값이다.
+- 목록에서 `locale`을 보내면 공개 물품의 최신 READY 번역을 `translatedName`으로 받는다. 값이 없으면 `itemName`을 쓴다. 대여 상세 화면은 물품 상세를 별도로 조회하며, 실패해도 대여 기록을 유지한다.
+- 취소는 `rentalId`와 `pendingReturnRequestId`를 함께 보낸다. 재신청은 새 번호를 받는다. 일반 반려 경로는 없고, 대여 중 분실 처리에 한해 대기 신청을 자동 반려한다.
 - 반납 신청은 PENDING만 LEFT JOIN한다. 취소·반려 이력이 여러 개여도 대여는 한 번만 집계한다.
 - 목록과 요약은 신규 대여 제한 및 관리자 조회와 같은 currentOverdue SQL을 사용한다. 상세는 신청 이력에서 유효한 신청을 확인한다.
 - 서버는 UTC로 판정하고 화면은 formatDateTime으로 한국 시간을 표시한다.

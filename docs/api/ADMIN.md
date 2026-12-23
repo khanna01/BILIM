@@ -2,6 +2,8 @@
 
 관리자 화면이 쓰는 조회 API입니다. 모든 요청은 ADMIN 권한의 `Authorization: Bearer <accessToken>`이 필요하며, 날짜와 시각은 UTC 기준의 오프셋 없는 ISO 8601 형식입니다. 반납 완료 처리와 대여 상세는 [대여 API](RENTAL.md)를 참고합니다.
 
+실시간 관리 현황과 [연체·반납 임박 집계](../test/RENTAL_ATTENTION.md)는 기준 시각이 다릅니다. ADM-12는 집계 시점의 목록을 보존합니다. ADM-13 일별 통계는 테이블만 있어 이 API로 조회할 수 없습니다.
+
 ## 목록 공통 형식 (C17 제안)
 
 목록 요청은 `page`와 `size`를 받습니다. 응답은 아래 한 가지 형식이며, 백엔드에서는 `global/dto`의 `PageQuery`와 `PageResponse`를 사용합니다.

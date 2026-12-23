@@ -15,7 +15,7 @@
 | 회원 전용 챗봇 | `/api/v1/chat` | 401 | 허용 | 403 |
 | 인증 공통 | 나머지 경로 | 401 | 허용 | 허용 |
 
-허용은 URL 검사 통과를 뜻한다. ADMIN에 MEMBER 권한을 추가하지 않는다. 회원용 대여 조회와 관리자용 전체 조회는 각각 `/api/v1/rentals/{id}`, `/api/v1/admin/rentals/{id}`처럼 분리한다. 예시 경로는 실제 API 명세에서 확정한다.
+허용은 URL 검사 통과를 뜻한다. ADMIN에 MEMBER 권한을 추가하지 않는다. 회원용 대여 조회와 관리자용 전체 조회는 각각 `/api/v1/rentals/{id}`, `/api/v1/admin/rentals/{id}`처럼 분리한다. 반납 신청과 취소도 [회원용 대여 경로](RENTAL.md)에 속하고, 번역 교정은 [관리자 물품 경로](ITEM.md)에 속한다.
 
 **등록을 빠뜨린 경로에는 로그인한 두 역할 모두 접근할 수 있다.** 물품 등록·수정·폐기와 전체 상태 조회는 관리자 경로에 둔다. 일반 경로를 사용해야 한다면 해당 메서드와 경로를 공통 규칙보다 먼저 제한하고 반대 역할의 403을 테스트한다.
 
@@ -24,8 +24,6 @@
 .requestMatchers(HttpMethod.POST, "/api/v1/members").permitAll()
 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 .requestMatchers("/api/v1/rentals/**", "/api/v1/chat").hasRole("MEMBER")
-// 예시: 별도 반납 신청 경로를 회원 전용으로 확정한 경우 여기에 추가
-// .requestMatchers(HttpMethod.POST, "/api/v1/return-requests").hasRole("MEMBER")
 .anyRequest().authenticated()
 ```
 
@@ -102,7 +100,7 @@ JWT 필터는 인증 중 발생한 DB 예외를 `HandlerExceptionResolver`를 �
 - [ ] [물품 #7](https://github.com/khanna01/BILIM/issues/7) — MEMBER의 등록·수정·폐기·관리자 조회를 차단하고 회원 조회에서 LOST·DISPOSED와 내부 사유를 숨긴다.
 - [ ] 대여 — ADMIN 직접 호출을 거절한다. 정지·실시간 연체·물품 상태·오픈 시각·대기열 우선권을 서버에서 재검사하고 중복 대여는 한 건만 성공하는지 확인한다.
 - [ ] 대여·반납 기록 — 두 회원으로 목록·상세·변경을 검증한다. 타인 ID를 보내도 데이터와 건수가 노출되지 않고 상태가 바뀌지 않아야 한다.
-- [ ] 반납 신청 — 본인 미종료 대여만 허용한다. 정지·연체 회원의 반납은 허용한다. PENDING 중복과 완료·반려·취소 권한 및 상태 전이를 검사한다.
+- [ ] 반납 신청 — 본인 미종료 대여만 허용한다. 정지·연체 회원의 반납은 허용한다. PENDING 중복, 관리자 완료, 분실 시 자동 반려, 본인 취소 권한과 상태 전이를 검사한다.
 - [ ] 시각 오픈 대기열 — 오픈 전 우회와 타인 결과 조회를 차단한다. 동일 회원의 중복 WAITING, 순번, 처리 직전 자격·물품 상태 재검사를 검증한다.
 - [ ] [회원 #23](https://github.com/khanna01/BILIM/issues/23) — 내 정보의 신원 조작과 탈퇴 후 접근을 거절한다. 비밀번호 변경·재설정·탈퇴 후 모든 기기의 기존 토큰을 거절한다. 내 정보와 비밀번호 변경은 [MyInfoIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MyInfoIntegrationTest.java)에서, 탈퇴는 [WithdrawalIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/WithdrawalIntegrationTest.java)에서 확인했다. 재설정은 [PasswordResetIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/auth/PasswordResetIntegrationTest.java)에서 확인했다. 이용 정지·해제의 관리자 전용 접근은 [MemberStatusIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MemberStatusIntegrationTest.java)에서 확인했다.
 

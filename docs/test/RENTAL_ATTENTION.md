@@ -1,5 +1,7 @@
 # WBS 5.3 연체·반납 임박 집계 실행과 검증
 
+2026-12-21 [#70](https://github.com/khanna01/BILIM/pull/70)에서 집계 Step을 READ COMMITTED로 바꿨다. [#92](https://github.com/khanna01/BILIM/pull/92)에서 관리자 화면을 연결하고, 12/22 [#102](https://github.com/khanna01/BILIM/pull/102)에서 정기 집계 표시를 강조했다. [인수 시험 34번의 환경](README.md#사용자-인수-시험)도 함께 확인한다.
+
 [ADM-12](https://app.notion.com/p/431157a57f6f81a88020e1b5d8362252) · [이슈 #68](https://github.com/khanna01/BILIM/issues/68) · [관리자 API](../api/ADMIN.md#연체반납-임박-집계-adm-12) · [재실행 정책](../database/TRANSACTIONS.md)
 
 ## 집계 기준

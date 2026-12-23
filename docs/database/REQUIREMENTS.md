@@ -1,74 +1,93 @@
-# 요구사항 → DB·구현 대응표 v1
+# 요구사항과 DB·구현 대응표
 
-필수·도전은 모두 개발 범위다. DDL은 구현 완료가 아니다.
+2026년 12월 23일의 구현 범위를 정리했다. 68건의 초기 분류(필수 51, 추가 5, 도전 4, 제외 8)를 유지했다. 우선순위는 팀 기획 기준이며 각 행의 검수나 승인 상태를 뜻하지 않는다. [검증 기록](../test/README.md)
 
-| ID | 우선 | 구현 위치 |
+## 공식 필수 기능과 실제 범위
+
+| 기능 | 확인 경로 | 적용 범위 |
 |---|---|---|
-| ADM-01 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-02 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-03 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-04 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-05 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-06 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-07 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-08 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-09 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-10 | 🔴 필수 | 도메인 원본 조회 |
-| ADM-11 | 🟡 추가 | 도메인 원본 조회 |
-| ADM-12 | 🔵 도전 | rental_attention_snapshots + Spring Batch |
-| ADM-13 | 🔵 도전 | daily_rental_statistics + Spring Batch |
-| ITM-01 | 🔴 필수 | items / item_images / item_status_history |
-| ITM-02 | 🔴 필수 | items / item_images / item_status_history |
-| ITM-03 | 🔴 필수 | items / item_images / item_status_history |
-| ITM-04 | 🔴 필수 | items / item_images / item_status_history |
-| ITM-05 | 🔴 필수 | items / item_images / item_status_history |
-| ITM-06 | 🔴 필수 | items / item_images / item_status_history |
-| ITM-07 | ⚫ 제외 | 현재 제외 |
-| ITM-08 | 🔴 필수 | 임시 이미지 → AI 검토 → items / item_images |
-| ITM-09 | 🔴 필수 | items / item_images / item_status_history |
-| ITM-10 | 🔴 필수 | items / item_images / item_status_history |
-| ITM-11 | ⚫ 제외 | 현재 제외 |
-| MEM-01 | 🔴 필수 | members / refresh_sessions / password_reset_tokens |
-| MEM-02 | 🔴 필수 | members / refresh_sessions / password_reset_tokens |
-| MEM-03 | 🔴 필수 | members / refresh_sessions / password_reset_tokens |
-| MEM-04 | 🔴 필수 | members / refresh_sessions / password_reset_tokens |
-| MEM-05 | 🔴 필수 | members / refresh_sessions / password_reset_tokens |
-| MEM-06 | 🔴 필수 | members / refresh_sessions / password_reset_tokens |
-| MEM-07 | 🟡 추가 | oauth_identities (추가) |
-| MEM-08 | 🔴 필수 | members / refresh_sessions / password_reset_tokens |
-| MEM-09 | 🔴 필수 | members / refresh_sessions / password_reset_tokens |
-| MEM-10 | 🔴 필수 | members.WITHDRAWN + 세션/토큰/대기열 무효화 |
-| MEM-11 | 🟡 추가 | member_status_history (추가 화면) |
-| MEM-12 | ⚫ 제외 | 현재 제외 |
-| NFR-01 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-02 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-03 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-04 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-05 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-06 | 🔵 도전 | 서버·DB·UI·운영 공통 |
-| NFR-07 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-08 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-09 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-10 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-11 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-12 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-13 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-14 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| NFR-15 | 🔴 필수 | 서버·DB·UI·운영 공통 |
-| RNT-01 | 🔴 필수 | rentals / return_requests / return_admin_notes |
-| RNT-02 | 🔴 필수 | rentals / return_requests / return_admin_notes |
-| RNT-03 | 🔴 필수 | rentals / return_requests / return_admin_notes |
-| RNT-04 | 🔴 필수 | rentals / return_requests / return_admin_notes |
-| RNT-05 | 🔴 필수 | rentals / return_requests / return_admin_notes |
-| RNT-06 | 🔴 필수 | rentals / return_requests / return_admin_notes |
-| RNT-07 | ⚫ 제외 | 현재 제외 |
-| RNT-08 | 🔴 필수 | rentals / return_requests / return_admin_notes |
-| RNT-09 | 🔵 도전 | items.available_from / rental_queue |
-| RNT-10 | ⚫ 제외 | 현재 제외 |
-| RNT-11 | ⚫ 제외 | 현재 제외 |
-| RNT-12 | ⚫ 제외 | 현재 제외 |
-| RNT-13 | 🔴 필수 | rentals / return_requests / return_admin_notes |
-| RNT-14 | 🟡 추가 | rentals / return_requests / return_admin_notes |
-| RNT-15 | 🟡 추가 | rentals / return_requests / return_admin_notes |
-| RNT-16 | ⚫ 제외 | 현재 제외 |
-| RNT-17 | 🔴 필수 | rentals / return_requests / return_admin_notes |
+| F1301 | [등록](../api/ITEM.md#등록) | 관리자가 실물별로 이름, 관리번호, 초기 상태를 입력한다. |
+| F1302 | [물품 응답](../api/ITEM.md#물품-응답) | 회원 목록과 상세에 작성자가 없다. 관리자 상태 이력의 처리자는 별도 조회다. |
+| F1303 | [물품 수정](../api/ITEM.md) | 모든 관리자가 편집한다. 최초 등록자만 수정하도록 제한하지 않는다. |
+| F1304 | [폐기](../api/ITEM.md) | 관리자가 사유를 입력하고 확인한다. 회원 목록·상세에서 제외하되 관리자 조회·이력은 남긴다. |
+| F1305 | [회원가입](../api/MEMBER.md#회원가입) | 이메일·비밀번호·이름을 등록한 뒤 로그인한다. |
+| F1306 | [내 정보](../api/MEMBER.md#내-정보-조회) | 로그인한 본인의 이름, 이메일, 이용 상태 등을 조회한다. |
+| F1307 | [수정](../api/MEMBER.md#이름-수정) | 이름과 사진을 바꿀 수 있다. 이메일과 권한은 수정할 수 없다. |
+| F1308 | [탈퇴](../api/MEMBER.md#회원-탈퇴) | 미반납 건이 없는 회원만 탈퇴한다. 비활성화와 전체 세션 폐기 후 대여 이력을 보존한다. |
+| F1309 | [인증](../api/AUTH.md) | 이메일·비밀번호 로그인과 현재 세션 로그아웃을 지원한다. Google은 추가 경로다. |
+| F1310 | [챗봇](../api/CHAT.md) | 질문을 입력해 전송한다. 대기 상태를 표시하고 응답 글 또는 오류와 재시도 안내를 보여 준다. |
+
+작성자 표시, 관리자 공동 수정, 폐기의 평가 인정 여부는 별도 확인이 필요하다. 물품의 [번역](../api/ITEM.md)과 [사진 초안](../ai/ITEM_DRAFT.md)은 AI 활용의 추가 사례다.
+
+## 팀 요구사항
+
+| ID | 기획 항목 | 우선순위 | 구현 위치·범위 |
+|---|---|---|---|
+| ADM-01 | 관리 현황 화면 | 🔴 필수 | 전체 현황과 현재 대여·반납 대기·연체를 실시간 조회 |
+| ADM-02 | 물품 관리 화면 | 🔴 필수 | items의 다섯 상태 조회, 관리번호·이름 검색 |
+| ADM-03 | 물품 등록 화면 | 🔴 필수 | 관리번호를 직접 입력해 등록하고 사진을 별도 추가 |
+| ADM-04 | 물품 상세·수정 화면 | 🔴 필수 | 관리자 공동 수정, 대여·상태 이력을 분리해 조회 |
+| ADM-05 | 대여 관리 화면 | 🔴 필수 | rentals와 현재 PENDING을 연결해 진행 상태 조회 |
+| ADM-06 | 대여 상세 화면 | 🔴 필수 | 대여 스냅샷, 신청 이력, 관리자 내부 메모 조회 |
+| ADM-07 | 반납 신청 관리 화면 | 🔴 필수 | 실물 확인 후 AVAILABLE 또는 REPAIR로 완료 |
+| ADM-08 | 연체 관리 화면 | 🔴 필수 | 실시간 연체 조회와 ADM-12의 집계 시각 구분 |
+| ADM-09 | 회원 관리 화면 | 🔴 필수 | members 조회, 정지와 연체를 별도 표시 |
+| ADM-10 | 회원 상세 화면 | 🔴 필수 | 회원 상태와 대여 이력 조회 |
+| ADM-11 | 통계 | 🟡 추가 | 인기 물품 등 별도 통계 화면은 확인되지 않음 |
+| ADM-12 | 연체·반납 임박 집계 | 🔵 도전 | Spring Batch → rental_attention_snapshots, 관리자 화면에서 조회 |
+| ADM-13 | 일별 통계 스냅샷 | 🔵 도전 | daily_rental_statistics 테이블만 정의. 실행 서비스·관리자 표 없음 |
+| ITM-01 | 물품 등록 | 🔴 필수 | items, 최초 item_status_history, 번역 작업을 함께 저장 |
+| ITM-02 | 물품 수정 | 🔴 필수 | 이름·설명 변경 시 원문 버전 증가. 관리번호·원문 언어는 고정 |
+| ITM-03 | 물품 목록 | 🔴 필수 | 회원에게 공개된 세 상태, 분류·검색·정렬과 번역명 지원 |
+| ITM-04 | 물품 상세 | 🔴 필수 | 현재 번역과 원문 조회. 작성자 정보는 응답에 없음 |
+| ITM-05 | 물품 폐기·삭제 제한 | 🔴 필수 | 이력 없는 물품도 사유를 남겨 DISPOSED로 전환. 물리 삭제 미제공 |
+| ITM-06 | 물품 사진 | 🔴 필수 | item_images의 슬롯 1~5, 입력 장당 20MB·합계 90MB, 저장 장당 5MB |
+| ITM-07 | 분류 관리 | ⚫ 제외 | 별도 관리 테이블 없이 고정 분류 선택 |
+| ITM-08 | 사진으로 물품 등록 | 🔴 필수 | 사진 한 장 → AI 초안 → 관리자 확인 후 등록 |
+| ITM-09 | 수리·분실 상태 변경 | 🔴 필수 | 대여 중 분실 시 미종료 유지, 대기 신청 자동 반려 |
+| ITM-10 | 물품 관리 기록 | 🔴 필수 | item_status_history에 처리자·사유·관련 대여 저장 |
+| ITM-11 | 분실·미회수 종료 | ⚫ 제외 | 분실로 대여를 종료하지 않음 |
+| MEM-01 | 회원가입 | 🔴 필수 | members에 정규화한 이메일 저장. 가입 성공 201 |
+| MEM-02 | 로그인 | 🔴 필수 | 비밀번호 확인 후 refresh_sessions에 세션 생성 |
+| MEM-03 | 로그아웃, 인증 만료 처리 | 🔴 필수 | 현재 세션만 종료. 갱신 시 기존 토큰 교체 |
+| MEM-04 | 권한 구분 | 🔴 필수 | MEMBER와 ADMIN 역할, 세션과 현재 회원 상태 확인 |
+| MEM-05 | 회원 목록·상세 | 🔴 필수 | 관리자 전용 조회. 회원은 본인 정보만 조회 |
+| MEM-06 | 내 정보 조회 | 🔴 필수 | 이름·프로필 사진 수정, 이메일과 역할 고정 |
+| MEM-07 | 소셜 로그인 | 🟡 추가 | Google만 연동. oauth_identities에서 계정 식별 |
+| MEM-08 | 연체 판정·대여 제한 | 🔴 필수 | 유효 신청 시각 또는 현재 시각을 기한과 비교해 새 대여 제한 |
+| MEM-09 | 비밀번호 변경·찾기 | 🔴 필수 | 본인 비밀번호로 변경하거나 메일 재설정. 전체 세션 폐기 |
+| MEM-10 | 회원 본인 탈퇴 | 🔴 필수 | 본인 재확인 후 WITHDRAWN. 미반납·관리자 탈퇴 거절, 세션·토큰·대기 무효화 |
+| MEM-11 | 이용 정지·해제 | 🟡 추가 | 관리자 사유와 처리자를 member_status_history에 기록 |
+| MEM-12 | 여러 단체 지원 | ⚫ 제외 | 단체별 분리 없음 |
+| NFR-01 | 기술 구성 | 🔴 필수 | Spring Boot, Vue, MySQL. [실행 안내](../../README.md) |
+| NFR-02 | 인증·비밀번호 보안 | 🔴 필수 | 비밀번호 해시, refresh·재설정 토큰 해시 저장 |
+| NFR-03 | 트랜잭션 처리 | 🔴 필수 | [잠금 순서 및 트랜잭션](TRANSACTIONS.md) |
+| NFR-04 | 동시 대여 자동 테스트 | 🔴 필수 | [동시 대여 시험](../test/RENTAL_CONCURRENCY.md) |
+| NFR-05 | 핵심 흐름 동작 검증 | 🔴 필수 | [UAT와 환경별 한계](../test/README.md) |
+| NFR-06 | 홈서버 배포 | 🔵 도전 | [Compose와 홈서버 배포](../deploy/README.md) |
+| NFR-07 | 서버 측 권한 검증 | 🔴 필수 | [역할과 소유권 검사](../api/ACCESS_CONTROL.md) |
+| NFR-08 | 입력값 검증 | 🔴 필수 | DTO 검증과 DB 제약. 분류 목록은 화면·AI에서 사용 |
+| NFR-09 | 시간 판정 기준 | 🔴 필수 | UTC 저장, 화면 한국 시간, 서버에서 기한 판정 |
+| NFR-10 | 상태 분리 | 🔴 필수 | 물품·대여·반납 신청 상태를 따로 관리 |
+| NFR-11 | 목록·처리 화면 동작 | 🔴 필수 | [목록·처리 화면](../frontend/README.md) |
+| NFR-12 | 이력 보존 | 🔴 필수 | 물품·회원 상태 이력, 대여 당시 이름·관리번호 보존 |
+| NFR-13 | 상태 전이 검증 | 🔴 필수 | 상태 전이 전 재확인, 허용되지 않는 변경은 거절 |
+| NFR-14 | 반응형·접근성 | 🔴 필수 | 반응형 화면과 키보드 검증 사례. [환경별 한계](../test/README.md) |
+| NFR-15 | 집계 기준 통일 | 🔴 필수 | 실시간·고정 시각 집계에 유효 반납 신청 기준 적용 |
+| RNT-01 | 즉시 대여 | 🔴 필수 | 오픈 시각 없는 AVAILABLE 물품, 1~7일 |
+| RNT-02 | 중복 대여 방지 | 🔴 필수 | active_item_id UNIQUE와 물품 잠금 |
+| RNT-03 | 연체자의 신규 대여 정책 | 🔴 필수 | 실시간 연체 시 신규 대여 차단, 반납 허용 |
+| RNT-04 | 내 대여 | 🔴 필수 | 본인 대여 목록과 요약 조회. 현재 번역명과 당시 이름 구분 |
+| RNT-05 | 반납 신청 | 🔴 필수 | 본인 미종료 대여당 PENDING 한 건 |
+| RNT-06 | 반납 확인·완료 | 🔴 필수 | 반납 인정 시각은 신청 시각, 처리 시각은 관리자 확인 시각 |
+| RNT-07 | 대여 연장 | ⚫ 제외 | 연장 없이 due_at 고정 |
+| RNT-08 | 개별 실물 선착순 대여 | 🔴 필수 | 실물 한 개에 미종료 대여 최대 한 건 |
+| RNT-09 | 시각 오픈 이벤트 | 🔵 도전 | available_from 이후 접수, rental_queue 순번에 따라 처리 |
+| RNT-10 | 사전 예약 | ⚫ 제외 | 반납 이후로 대기 요청을 넘기지 않음 |
+| RNT-11 | 보증금·결제 | ⚫ 제외 | 결제 정보 없음 |
+| RNT-12 | 외부 알림 | ⚫ 제외 | 대여 알림 제외. 비밀번호 재설정 메일은 별도 |
+| RNT-13 | 대여 상세·처리 결과 | 🔴 필수 | 신청 이력과 공개 사유. 내부 메모는 관리자에게만 제공 |
+| RNT-14 | 반납 신청 취소 | 🟡 추가 | 본인 PENDING의 대여·신청 번호를 대조해 CANCELLED로 전환 |
+| RNT-15 | 반납 반려·재신청 | 🟡 추가 | 분실 때만 자동 반려, 복원 후 재신청. 관리자 일반 반려 미제공 |
+| RNT-16 | 파손 반납 | ⚫ 제외 | 파손 전용 신청은 제외. 회수 시 REPAIR 선택 가능 |
+| RNT-17 | 연체·지연 반납 판정 | 🔴 필수 | 진행 중에는 유효 신청 또는 현재 시각, 완료 후에는 return_effective_at으로 판정 |

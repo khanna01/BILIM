@@ -1,5 +1,9 @@
 # 협업 규칙
 
+**2026-12-23 적용 현황**　[CI](https://github.com/khanna01/BILIM/blob/main/.github/workflows/ci.yml)는 PR과 main에서 백엔드 테스트와 이미지 빌드를 수행하며 main 성공 시 이미지를 게시합니다. [백엔드 pom.xml](../../backend/pom.xml)은 존재하고, Spotless 자동 실행은 현재 pom과 CI에서 확인되지 않습니다. 아래의 팀 결정과 미정 표시는 회의 당시 기록입니다.
+
+WBS 동기화 워크플로는 있으나 [12/23 실행 기록](https://github.com/khanna01/BILIM/actions/runs/51259219527/job/158337015200)에서는 `NOTION_TOKEN`이 설정되지 않아 동기화를 건너뛰었습니다. 실행 성공 표시만으로 WBS 반영을 판단할 수 없습니다.
+
 공용 물품 대여 프로젝트의 코드·Git·협업 규칙을 정리하는 문서입니다.
 
 - 문서 상태: C01, C24~C26만 미정. 삭제 항목을 제외한 나머지 규칙과 공통 용어는 확정
@@ -62,7 +66,7 @@
             └── spotless-plugin.xml
 ```
 
-`docs/collaboration`은 협업 규칙을 모아두는 제안 경로입니다. PR 템플릿은 규칙 폴더가 아니라 루트의 `.github`에 둡니다. 현재 파일은 회의용 문서와 템플릿이며, 브랜치 보호·CI·포매터가 자동 설정된 상태는 아닙니다.
+`docs/collaboration`은 협업 규칙을 모아두는 제안 경로입니다. PR 템플릿은 규칙 폴더가 아니라 루트의 `.github`에 둡니다. 회의 당시에는 브랜치 보호·CI·포매터 자동 설정이 없었습니다. 이후 도입한 CI는 문서 상단에서 구분합니다.
 
 ## 결정 기록
 

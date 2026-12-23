@@ -1,7 +1,7 @@
 # 물품 API
 
 물품 한 건은 실물 한 개입니다. 사진 파일 조회를 뺀 모든 요청에 `Authorization: Bearer <accessToken>`이 필요합니다([토큰 전달](AUTH.md), [권한 규칙](ACCESS_CONTROL.md)).
-요청·응답 필드는 서버를 켠 뒤 `/swagger-ui.html`에서도 볼 수 있습니다.
+요청·응답 필드는 백엔드를 직접 실행한 뒤 `/swagger-ui.html`에서도 볼 수 있습니다.
 
 | 권한 | 요청 | 설명 | 성공 |
 |---|---|---|---|
@@ -19,18 +19,23 @@
 | 관리자 | `PUT /api/v1/admin/items/{id}/images/{imageId}` | 사진 교체 | 200 |
 | 관리자 | `DELETE /api/v1/admin/items/{id}/images/{imageId}` | 사진 삭제 | 204 |
 | 관리자 | `POST /api/v1/admin/items/draft` | 사진으로 등록 초안 만들기 | 200 |
+| 관리자 | `GET /api/v1/admin/items/{id}/translations` | 재검토 대상 언어 | 200 |
+| 관리자 | `GET /api/v1/admin/items/{id}/translations/{locale}` | 언어별 번역·버전 조회 | 200 |
+| 관리자 | `POST /api/v1/admin/items/{id}/translations/{locale}/regenerate` | 번역 초안 생성, 저장 전 | 200 |
+| 관리자 | `PUT /api/v1/admin/items/{id}/translations/{locale}` | 교정본·자동 갱신 여부 저장 | 200 |
 | 로그인 없이 | `GET /api/v1/item-images/{파일 이름}` | 사진 파일 | 200 |
 
 상태 값은 `AVAILABLE`(대여 가능), `RENTED`(대여 중), `REPAIR`(수리 중), `LOST`(분실), `DISPOSED`(폐기)입니다.
 
 ## 물품 응답
 
-목록은 이 객체를 `items`에 담은 페이지 응답이고([목록 검색](#목록-검색)), 나머지는 이 객체 하나를 반환합니다.
+물품 목록은 이 객체를 `items`에 담은 페이지 응답입니다([목록 검색](#목록-검색)). 물품 상세·등록·정보 수정은 이 객체 하나를 반환합니다.
 
 ```json
 {
   "id": 3, "name": "전동드릴", "categoryName": "공구", "description": "18V 충전식",
   "managementCode": "DR-01", "status": "AVAILABLE", "availableFrom": null,
+  "sourceLocale": "ko", "sourceVersion": 1, "original": null, "manual": false,
   "images": [{"id": 8, "position": 1, "url": "/api/v1/item-images/5f0c6f0e-6a53-4c0e-9d0b-0f2f7f1f3a11.jpg"}]
 }
 ```
@@ -38,6 +43,10 @@
 `categoryName`이 `null`이면 화면에 「미분류」로 표시합니다.
 `availableFrom`은 시각 오픈 물품의 오픈 시각(오프셋 없는 UTC)입니다. `null`이면 바로 빌릴 수 있고, 값이 있으면 [대기열](RENTAL_QUEUE.md)로만 빌립니다.
 `images`는 `position` 오름차순이고 첫 번째가 대표 사진입니다. 사진이 없으면 빈 배열이며 화면에서 기본 이미지를 보여 줍니다.
+
+`sourceLocale`은 등록한 언어이고 `sourceVersion`은 물품명·설명이 바뀔 때 증가합니다. 회원용 목록·상세에서 `?locale=en`처럼 요청하면 최신 번역이 있을 때 `name`과 `description`에 번역을, `original`에 원문 두 필드를 담습니다. `manual`은 자동 갱신을 꺼 둔 관리자 교정본인지를 나타냅니다. 원문을 보여 줄 때 `original`은 `null`입니다. [번역과 교정](#물품명과-설명-번역-109)
+
+`ItemResponse`에는 작성자가 없습니다. 관리자만 [상태 이력](#물품-상태-이력)에서 등록을 처리한 사람을 확인할 수 있습니다.
 
 ## 목록 검색
 
@@ -47,7 +56,8 @@ GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE&page=1&siz
 
 | 요청 값 (모두 선택) | 설명 |
 |---|---|
-| `keyword` | 이름이나 관리번호에 포함된 글자. 영문 대소문자는 구분하지 않음 |
+| `keyword` | 원문명·해당 언어 번역명·관리번호 검색 |
+| `locale` | 회원용 목록·상세에서 선택. `ko`, `en`, `ja`, `zh-CN` |
 | `categoryName` | 정확히 같은 분류명 |
 | `status` | 물품 상태. 없는 값을 보내면 400 |
 | `page`, `size` | [목록 공통 형식](ADMIN.md#목록-공통-형식-c17-제안). 기본값 1, 20 |
@@ -65,20 +75,21 @@ GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE&page=1&siz
 ## 등록
 
 ```json
-{"name":"전동드릴","categoryName":"공구","description":"18V 충전식","managementCode":"dr-01","status":"AVAILABLE"}
+{"name":"전동드릴","sourceLocale":"ko","categoryName":"공구","description":"18V 충전식","managementCode":"dr-01","status":"AVAILABLE"}
 ```
 
 | 필드 | 조건 |
 |---|---|
 | `name` | 필수, 200자 이하 |
-| `categoryName` | 선택, 100자 이하. 공백뿐이면 `null`로 저장 |
+| `sourceLocale` | 생략 시 `ko`. `ko`·`en`·`ja`·`zh-CN` 중 하나이며 등록 후 고정 |
+| `categoryName` | 선택, 100자 이하. 공백뿐이면 `null`로 저장. 화면과 AI 초안은 9개 분류를 사용하며 API에서 목록 소속 여부를 검사하지 않음 |
 | `description` | 선택, 2,000자 이하 |
 | `managementCode` | 필수, 공백 없는 영문·숫자·특수문자 64자 이하. 대문자로 바꿔 저장하며 중복·변경 불가 |
 | `status` | 필수, `AVAILABLE`·`REPAIR`·`LOST` 중 하나 |
 
 ## 수정
 
-`name`, `categoryName`, `description`만 바뀝니다. 조건은 등록과 같고, 보내지 않은 분류명과 설명은 `null`이 됩니다. 관리번호와 상태를 함께 보내도 무시합니다.
+최초 등록자와 관계없이 관리자가 공동으로 수정합니다. `name`, `categoryName`, `description`만 바뀝니다. 조건은 등록과 같고, 보내지 않은 분류명과 설명은 `null`이 됩니다. 관리번호와 상태를 함께 보내도 무시합니다.
 
 ## 물품 상태 이력
 
@@ -134,7 +145,7 @@ GET /api/v1/items?keyword=드릴&categoryName=공구&status=AVAILABLE&page=1&siz
 ```
 
 `reason`은 필수이고 1,000자 이하입니다.
-`AVAILABLE`·`REPAIR`·`LOST`에서 `DISPOSED`로 바꿉니다. 되돌릴 수 없으며, 반납하지 않은 대여나 대기 중인 대여 요청이 있으면 거절합니다.
+관리자가 사유를 입력하고 확인하면 `AVAILABLE`·`REPAIR`·`LOST`에서 `DISPOSED`로 바꿉니다. 대여 이력이 없는 물품도 행은 보존합니다. 회원 목록과 상세에서는 제외하고, 관리자는 물품과 처리 이력을 계속 조회합니다. 사진 삭제는 별도 요청입니다. 되돌릴 수 없으며, 반납하지 않은 대여나 대기 중인 대여 요청이 있으면 거절합니다.
 
 ## 사진
 
@@ -218,7 +229,7 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 
 등록할 때 `sourceLocale`에 `ko`(기본), `en`, `ja`, `zh-CN` 중 하나를 보낸다. 등록 후에는 고정된다.
 회원 목록·상세에 `?locale=en`을 붙이면 그 언어의 최신 READY 번역을 name과 description으로 반환한다.
-번역을 표시한 경우 original에 원문 두 필드를 담으며 manual은 관리자 확인 여부다.
+번역을 표시한 경우 original에 원문 두 필드를 담으며 manual은 관리자가 자동 갱신을 끈 교정본인지 나타낸다.
 언어 미지정, 누락, 실패, 생성 중, 재검토 중이면 원문을 표시한다. 원문명·선택 언어 번역명·관리번호를 검색하고 이름순은 표시명 기준이다.
 내 대여 목록도 같은 locale을 받아 translatedName을 추가한다. itemName은 대여 당시 원문이다.
 비공개 물품의 현재 번역은 노출하지 않는다. 관리자 목록과 챗봇은 원문을 사용한다.
@@ -232,19 +243,19 @@ await api.post(`/api/v1/admin/items/${id}/images`, form)
 | PUT /{locale} | sourceVersion, revision, name(최대 200), description(최대 2000), autoUpdate(선택, 기본 false)를 보내 저장. 원문 설명이 있으면 번역 설명도 필수 |
 
 원문 언어로 번역 저장은 400, 이전 버전으로 저장은 409 TRANSLATION_CONFLICT다.
-등록과 원문 이름·설명 변경은 같은 트랜잭션에서 나머지 언어를 PENDING으로 예약한다.
+등록과 원문 이름·설명 변경은 같은 트랜잭션에서 자동 갱신 대상 언어를 PENDING으로 예약한다.
 관리자가 AI 초안의 이름과 설명을 그대로 저장하면 autoUpdate=true로 보내 해당 언어의 다음 원문 변경부터 자동 번역을 재개한다.
 재번역 버튼만 누르거나 생성을 취소·실패하면 기존 설정은 유지된다.
 직접 입력하거나 초안을 수정해 저장한 언어는 원문 변경 시 REVIEW로 보존한다. 새 원문과 비교해 저장해야 다시 표시된다.
 단일 서버의 전용 작업 스레드가 한 번에 한 언어씩 처리한다. 실패한 언어는 FAILED로 남겨 자동 재시도 비용을 막는다.
-여러 서버에서는 한 대만 작업을 켜고 나머지는 BILIM_TRANSLATIONS_ENABLED=false로 설정한다.
+여러 서버에서는 한 대만 작업을 켜고 나머지 서버의 백엔드 프로세스에 `BILIM_TRANSLATIONS_ENABLED=false`를 전달한다. 기본 Compose의 전달 범위는 [배포 문서](../deploy/README.md)를 참고한다.
 챗봇과 같은 AI 설정을 사용한다. 기본 모델(GMS_MODEL) 호출 오류·시간 초과·빈 응답 시 예비 키가 있으면 GEMINI_MODEL로 한 번 더 요청한다.
 두 모델에 전달되는 물품 데이터는 원문 이름과 설명이다. 응답이 비어 있지 않지만 JSON이 잘못된 경우에는 저장하지 않고 실패로 처리한다.
 자동 번역은 물품당 최대 3개 언어, 수동 생성은 클릭당 한 언어를 요청한다. 폴백이 발생하면 언어당 최대 두 번의 외부 호출이 발생한다.
 
 ### 기존 DB 적용
 
-1. 대상 DB와 백업을 확인한다. [기존 DB 변경 SQL](../database/109-translations.sql)을 새 서버 버전 시작 전에 한 번 적용한다. 신규 설치는 schema.sql만 사용한다.
+1. 대상 DB와 백업을 확인한다. [기존 DB 변경 SQL](../database/109-translations.sql)을 새 서버 버전 시작 전에 한 번 적용한다. 신규 설치는 schema.sql에 이미 번역이 포함되어 있다. 이어서 spring-batch-mysql.sql을 적용한다.
 2. 기존 원문 언어의 기본값은 ko다. 다른 언어로 등록한 물품은 번역 전에 source_locale을 확인해 맞춘다.
 3. AI 설정과 비용을 확인하고 [일괄 예약 SQL](../database/109-backfill.sql)의 ID 범위를 정한다. 공개 상태의 물품 중 번역 행이 없는 언어만 예약한다. 기본값은 0건이다.
 4. `SELECT state, COUNT(*) FROM item_translations GROUP BY state`로 확인한다. 배포를 되돌릴 때는 작업을 중지하고 이전 앱으로 복구한다. 기존 원문과 대여 기록은 그대로이며 교정본이 든 번역 테이블은 보존한다.

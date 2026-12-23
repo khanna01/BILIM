@@ -1,5 +1,7 @@
 # 동시 대여·반납 경합 테스트
 
+즉시 대여 경합과 조건을 바꾼 실험을 구분합니다. [시험 결과 모음](README.md)에서 시각 오픈 대여·부하 시험과 비교할 수 있습니다.
+
 같은 물품에 요청이 한꺼번에 몰려도 대여가 한 건만 만들어지는지 실제 MySQL에서 확인합니다.
 
 - 테스트: `backend/src/test/java/com/ssafy/bilim/rental/RentalConcurrencyTest.java`
