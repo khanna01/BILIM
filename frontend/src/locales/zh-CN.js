@@ -659,14 +659,12 @@ export default {
   // 会员页面右下角的聊天机器人(ChatBot.vue)
   chat: {
     open: '打开聊天机器人',
-    intro:
-      '选择主题，即可查看预先准备的回答。如果没有您要的答案，或想让我推荐物品，请在下方直接输入。',
+    intro: '请选择主题或在下方输入问题，也可以请我推荐物品。',
     faq: '常见问题',
     toChat: '查看对话',
     toTopics: '全部主题',
     savedAnswer: '这些是预先准备的回答，不会占用今天的提问次数。',
     askAi: '向 AI 提问',
-    memory: '可以接着最近五次的提问或推荐继续问。',
     exampleDue: '我借的物品什么时候要归还？',
     exampleRecommend: '我想拍摄演讲，用什么物品比较好？',
     me: '我',

@@ -9,7 +9,7 @@ export default {
       },
       search: {
         q: 'How do I find an item?',
-        a: 'In “Items”, search by part of a name or code, or filter by category and availability.',
+        a: 'In “Items”, search by part of a name or code. Choose a category first, as changing it clears your search. You can also filter by availability.',
       },
       categories: {
         q: 'What categories are there?',
@@ -252,6 +252,15 @@ export default {
       limit: {
         q: 'How many questions can I ask per day?',
         a: 'Each member can ask 20 questions a day. Reading these FAQs does not count. On busy days, the chatbot may close earlier for everyone.',
+      },
+    },
+  },
+  contact: {
+    title: 'Contact us',
+    items: {
+      email: {
+        q: 'How do I contact BILIM support?',
+        a: 'Email us at the address below.',
       },
     },
   },
