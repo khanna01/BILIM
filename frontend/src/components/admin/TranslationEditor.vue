@@ -21,6 +21,7 @@ const description = ref('')
 const draft = ref(false)
 const confirm = ref(false)
 const busy = ref(false)
+const generating = ref(false)
 const error = ref('')
 const saved = ref(false)
 const dirty = computed(() => draft.value || !!entry.value && (
@@ -84,7 +85,9 @@ function generate() {
 
 async function regenerate() {
   confirm.value = false
+  generating.value = true
   const data = await request(() => http.post(path + '/regenerate', null, { timeout: 90000 }))
+  generating.value = false
   if (!data) return
   name.value = data.text.name
   description.value = data.text.description ?? ''
@@ -118,10 +121,6 @@ watch(dirty, value => { if (value) saved.value = false })
         </span>
         <BaseButton v-if="entry.state === 'PENDING' && !editingPending" size="sm" :disabled="busy"
           @click="enterManually">{{ $t('translation.enter') }}</BaseButton>
-        <BaseButton v-else class="ai" variant="primary" size="sm" :disabled="busy" @click="generate">
-          <span aria-hidden="true">✦</span>
-          {{ $t(entry.text.name || draft ? 'translation.redo' : 'translation.generate') }}
-        </BaseButton>
       </div>
       <details>
         <summary>{{ $t('translation.original') }}</summary>
@@ -136,13 +135,17 @@ watch(dirty, value => { if (value) saved.value = false })
           <textarea v-model="description" v-bind="field" class="input" rows="7" maxlength="2000"
             :required="!!item.description?.trim()" :disabled="busy" />
         </FormField>
-        <div class="toolbar">
-          <span role="status">{{ saved ? $t('adminItem.saved') : '' }}</span>
-          <BaseButton type="submit" variant="primary" :loading="busy"
-            :disabled="!name.trim() || (!dirty && entry.state !== 'REVIEW')">
+        <div class="actions">
+          <BaseButton class="ai" variant="primary" :loading="generating" :disabled="busy" @click="generate">
+            <span aria-hidden="true">✦</span>
+            {{ $t(entry.text.name || draft ? 'translation.redo' : 'translation.generate') }}
+          </BaseButton>
+          <BaseButton type="submit" variant="primary" :loading="busy && !generating"
+            :disabled="busy || !name.trim() || (!dirty && entry.state !== 'REVIEW')">
             {{ $t('translation.save', { lang: label }) }}
           </BaseButton>
         </div>
+        <p v-if="saved" class="muted" role="status">{{ $t('adminItem.saved') }}</p>
       </template>
     </template>
     <span v-else-if="busy" role="status">{{ $t('common.loading') }}</span>
@@ -159,7 +162,7 @@ watch(dirty, value => { if (value) saved.value = false })
 </template>
 
 <style scoped>
-.translation { min-width: 0; overflow-wrap: anywhere; }
+.translation { container-type: inline-size; min-width: 0; overflow-wrap: anywhere; }
 .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .ai.button:not(:disabled) { background: var(--ai-gradient); }
 .ai.button:hover:not(:disabled) { filter: brightness(1.08); }
@@ -167,4 +170,8 @@ watch(dirty, value => { if (value) saved.value = false })
 .toolbar .review { color: var(--color-warning); }
 summary { cursor: pointer; color: var(--color-primary); padding-block: 8px; }
 details p { white-space: pre-line; }
+@container (max-width: 480px) {
+  .actions { flex-direction: column; }
+  .actions .button { width: 100%; white-space: normal; }
+}
 </style>
