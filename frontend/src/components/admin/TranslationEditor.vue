@@ -118,7 +118,8 @@ watch(dirty, value => { if (value) saved.value = false })
         </span>
         <BaseButton v-if="entry.state === 'PENDING' && !editingPending" size="sm" :disabled="busy"
           @click="enterManually">{{ $t('translation.enter') }}</BaseButton>
-        <BaseButton v-else size="sm" :disabled="busy" @click="generate">
+        <BaseButton v-else class="ai" variant="primary" size="sm" :disabled="busy" @click="generate">
+          <span aria-hidden="true">✦</span>
           {{ $t(entry.text.name || draft ? 'translation.redo' : 'translation.generate') }}
         </BaseButton>
       </div>
@@ -149,7 +150,9 @@ watch(dirty, value => { if (value) saved.value = false })
       <p>{{ $t('translation.overwrite') }}</p>
       <template #footer>
         <BaseButton @click="confirm = false">{{ $t('common.cancel') }}</BaseButton>
-        <BaseButton variant="primary" @click="regenerate">{{ $t('translation.redo') }}</BaseButton>
+        <BaseButton class="ai" variant="primary" @click="regenerate">
+          <span aria-hidden="true">✦</span> {{ $t('translation.redo') }}
+        </BaseButton>
       </template>
     </BaseModal>
   </form>
@@ -158,7 +161,9 @@ watch(dirty, value => { if (value) saved.value = false })
 <style scoped>
 .translation { min-width: 0; overflow-wrap: anywhere; }
 .toolbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.toolbar span { font-size: 14px; color: var(--color-muted); }
+.ai.button:not(:disabled) { background: var(--ai-gradient); }
+.ai.button:hover:not(:disabled) { filter: brightness(1.08); }
+.toolbar > span { font-size: 14px; color: var(--color-muted); }
 .toolbar .review { color: var(--color-warning); }
 summary { cursor: pointer; color: var(--color-primary); padding-block: 8px; }
 details p { white-space: pre-line; }
