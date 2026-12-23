@@ -3,6 +3,15 @@ import faq from './faq/zh-CN.js'
 
 export default {
   translation: {
+    languages: { ko: '韩语', 'zh-CN': '中文', ja: '日语', en: '英语' },
+    progress: {
+      PENDING: '正在生成{lang}译文…',
+      READY: '{lang}翻译已完成',
+      FAILED: '{lang}翻译失败，请切换到该语言后重试。',
+      REVIEW: '已保留{lang}修改，请复核。',
+      UNAVAILABLE: '无法获取{lang}翻译状态。',
+      STALE: '原文已变更，请刷新后查看{lang}译文。',
+    },
     enter: '手动输入',
     original: '查看原文',
     back: '查看译文',

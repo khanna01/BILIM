@@ -4,6 +4,15 @@ import faq from './faq/ko.js'
 
 export default {
   translation: {
+    languages: { ko: '한국어', 'zh-CN': '중국어', ja: '일본어', en: '영어' },
+    progress: {
+      PENDING: '{lang} 번역 생성 중…',
+      READY: '{lang} 번역 생성을 완료했습니다',
+      FAILED: '{lang} 번역 생성 실패 · 해당 언어에서 다시 시도해 주세요',
+      REVIEW: '{lang} 교정본 보존 · 재검토가 필요합니다',
+      UNAVAILABLE: '{lang} 번역 상태를 불러오지 못했습니다',
+      STALE: '원문이 변경되어 {lang} 번역을 다시 확인해야 합니다',
+    },
     enter: '직접 입력',
     original: '원문 보기',
     back: '번역 보기',

@@ -3,6 +3,15 @@ import faq from './faq/ja.js'
 
 export default {
   translation: {
+    languages: { ko: '韓国語', 'zh-CN': '中国語', ja: '日本語', en: '英語' },
+    progress: {
+      PENDING: '{lang}の翻訳を生成中…',
+      READY: '{lang}の翻訳が完了しました',
+      FAILED: '{lang}の翻訳に失敗しました。言語タブから再試行してください。',
+      REVIEW: '{lang}の修正を保持しています。再確認してください。',
+      UNAVAILABLE: '{lang}の翻訳状況を取得できませんでした。',
+      STALE: '原文が変更されました。再読み込みして{lang}の翻訳を確認してください。',
+    },
     enter: '手入力',
     original: '原文を見る',
     back: '翻訳を見る',

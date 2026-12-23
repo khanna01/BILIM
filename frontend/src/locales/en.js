@@ -3,6 +3,15 @@ import faq from './faq/en.js'
 
 export default {
   translation: {
+    languages: { ko: 'Korean', 'zh-CN': 'Chinese', ja: 'Japanese', en: 'English' },
+    progress: {
+      PENDING: 'Generating the {lang} translation…',
+      READY: '{lang} translation complete',
+      FAILED: '{lang} translation failed. Open the language tab to try again.',
+      REVIEW: '{lang} edits preserved. Review required.',
+      UNAVAILABLE: 'Could not load the {lang} translation status.',
+      STALE: 'The original changed. Reload to check the {lang} translation.',
+    },
     enter: 'Enter manually',
     original: 'View original',
     back: 'View translation',

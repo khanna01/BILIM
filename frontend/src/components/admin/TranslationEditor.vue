@@ -13,7 +13,6 @@ const props = defineProps({
   target: { type: String, required: true },
   label: { type: String, required: true },
 })
-const emit = defineEmits(['saved'])
 const path = `/admin/items/${props.item.id}/translations/${props.target}`
 const entry = ref(null)
 const name = ref('')
@@ -113,7 +112,6 @@ async function save() {
   apply(data)
   editingPending.value = false
   saved.value = true
-  emit('saved')
 }
 
 watch(dirty, value => { if (value) saved.value = false })
