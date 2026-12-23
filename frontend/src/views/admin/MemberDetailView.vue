@@ -6,9 +6,10 @@ import { fetchAdminRentals } from '@/api/adminRentals'
 import MemberBadges from '@/components/admin/MemberBadges.vue'
 import MemberStatusManager from '@/components/admin/MemberStatusManager.vue'
 import RentalTable from '@/components/admin/RentalTable.vue'
+import StatusJump from '@/components/admin/StatusJump.vue'
 import ResultNotice from '@/components/admin/ResultNotice.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
-import BaseButton from '@/components/common/BaseButton.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import FilterChips from '@/components/common/FilterChips.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -95,14 +96,19 @@ const emptyText = computed(() => {
 <template>
   <div class="stack">
     <PageHeader :title="$t('page.adminMemberDetail')">
-      <BaseButton :to="{ name: 'admin-members' }">{{ $t('common.backToList') }}</BaseButton>
+      <template #back>
+        <BackToListButton :to="{ name: 'admin-members' }">{{ $t('page.adminMembers') }}</BackToListButton>
+      </template>
     </PageHeader>
     <ResultNotice :message="message" />
 
     <AsyncState :loading="loading" :error="error" @retry="retry">
       <template v-if="member">
         <section class="card">
-          <h2>{{ member.name }} <MemberBadges :member="member" /></h2>
+          <div class="member-heading">
+            <h2>{{ member.name }} <MemberBadges :member="member" /></h2>
+            <StatusJump target="member-status-title">{{ $t('memberStatus.title') }}</StatusJump>
+          </div>
           <p class="muted">{{ description }}</p>
         </section>
         <div class="grid-3">
@@ -146,6 +152,14 @@ const emptyText = computed(() => {
 </template>
 
 <style scoped>
+.member-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
 h2 {
   display: flex;
   flex-wrap: wrap;

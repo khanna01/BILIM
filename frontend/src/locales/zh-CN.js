@@ -14,7 +14,7 @@ export default {
     checkError: '正在重新检查申请资格。',
   },
   app: { name: 'BILIM' },
-  language: { label: '界面语言', auto: '自动（跟随系统）' },
+  language: { label: '语言', auto: '自动（跟随系统）' },
   display: {
     title: '显示设置',
     theme: '主题',
@@ -32,7 +32,6 @@ export default {
     close: '关闭',
     cancel: '取消',
     save: '保存',
-    backToList: '返回列表',
     all: '全部',
     search: '搜索',
     keyword: '关键词',
@@ -73,7 +72,6 @@ export default {
     adminRole: '管理员',
     userName: '{name}',
     profileMenu: '{name}的菜单',
-    loanStatus: '借用情况',
     logout: '退出登录',
   },
 
@@ -117,8 +115,9 @@ export default {
     showPassword: '显示',
     hidePassword: '隐藏',
     password: '密码',
-    passwordPlaceholder: '请输入密码',
     passwordConfirm: '确认密码',
+    passwordPlaceholder: '请输入密码',
+    confirmPlaceholder: '请再次输入密码',
     passwordRule: '8至20个字符',
     passwordLength: '密码长度须为8至20个字符。',
     passwordCharacters: '密码只能包含英文字母、数字和符号。',
@@ -219,7 +218,8 @@ export default {
     description: '共同使用我们空间的物品，并请按时归还。',
     status: '借用状态',
     allStatuses: '全部状态',
-    clearFilter: '清除条件',
+    seeAll: '查看全部物品',
+    firstPage: '返回第一页',
     detail: '查看详情',
     detailOf: '查看{name}的详情',
     totalCount: '共 {n} 件',
@@ -392,6 +392,7 @@ export default {
   },
 
   dashboard: {
+    current: '当前借还情况',
     title: '今日管理概览',
     description: '{date} · 以下事项需要优先处理。',
     returnPending: '待确认的归还申请',
@@ -515,7 +516,6 @@ export default {
   adminRental: {
     description: '查看当前借用和历史记录。',
     keyword: '用户姓名、物品名称、物品编号或借用编号',
-    subtitle: '借用编号 {id} · {name}',
     unknownMember: '用户 {id}',
     period: '借用时长',
     rentedAt: '借出时间',
@@ -624,7 +624,6 @@ export default {
   // 会员页面右下角的聊天机器人(ChatBot.vue)
   chat: {
     open: '打开聊天机器人',
-    title: 'BILIM 聊天机器人',
     intro:
       '选择主题，即可查看预先准备的回答。如果没有您要的答案，或想让我推荐物品，请在下方直接输入。',
     faq: '常见问题',
@@ -640,7 +639,9 @@ export default {
     question: '问题',
     placeholder: '请输入问题',
     send: '发送',
-    waiting: ['正在准备回答', '正在撰写回答', '请稍候', '正在整理回答'],
+    expand: '放大聊天窗口',
+    restore: '恢复原大小',
+    waiting: ['正在准备回答', '还需要一点时间', '仍在生成回答'],
     noticeSummary: '使用外部 AI · 请勿输入个人信息',
     more: '详情',
     excluded: '推荐的物品已不可借用。',
@@ -660,7 +661,7 @@ export default {
   },
   serverError: {
     title: '无法连接到服务器',
-    description: '请稍后重试。您仍处于登录状态。',
+    description: '请稍后重试。',
   },
   placeholder: '该页面正在准备中。',
   leaveConfirm: '有未保存的内容，确定要离开吗？',

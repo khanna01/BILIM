@@ -4,6 +4,7 @@ import { fetchItem } from '@/api/items'
 import { fetchRental } from '@/api/rentals'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import RentalBadges from '@/components/rental/RentalBadges.vue'
@@ -51,6 +52,18 @@ watch(rental, async (detail, _, onCleanup) => {
 
 const returning = ref(false)
 
+// 반납이 끝나면 기한은 일반 정보로 남기고 실제 반납 시각을 강조한다.
+const details = computed(() => {
+  const { managementCode, rentalDays, rentedAt, dueAt, returnedAt } = rental.value
+  const rows = [
+    { label: t('item.managementCode'), value: managementCode },
+    { label: t('rental.period'), value: t('unit.days', rentalDays) },
+    { label: t('rental.rentedAt'), value: formatDateTime(rentedAt) },
+  ]
+  if (returnedAt) rows.push({ label: t('rental.dueAt'), value: formatDateTime(dueAt) })
+  return rows
+})
+
 // 처리된 신청의 제목(문구의 key)
 const RESOLVED_LABELS = {
   COMPLETED: 'rental.returnedAt',
@@ -88,7 +101,9 @@ function onRequested() {
 <template>
   <div class="stack">
     <PageHeader class="rental-header" :title="$t('page.rentalDetail')" :description="$t('rental.number', { id })">
-      <BaseButton :to="{ name: 'rentals' }">{{ $t('common.backToList') }}</BaseButton>
+      <template #back>
+        <BackToListButton :to="{ name: 'rentals' }">{{ $t('page.rentals') }}</BackToListButton>
+      </template>
     </PageHeader>
 
     <AsyncState :loading="loading" :error="error" @retry="load">
@@ -109,20 +124,14 @@ function onRequested() {
               </h2>
               <RentalBadges :rental="rental" />
             </div>
-            <InfoList
-              :items="[
-                { label: $t('item.managementCode'), value: rental.managementCode },
-                { label: $t('rental.period'), value: $t('unit.days', rental.rentalDays) },
-                { label: $t('rental.rentedAt'), value: formatDateTime(rental.rentedAt) },
-              ]"
-            />
-            <div class="deadline">
-              <span>{{ $t('rental.dueAt') }}</span>
-              <strong>{{ formatDateTime(rental.dueAt) }}</strong>
-              <small v-if="!rental.returnedAt">{{ relativeDue(rental.dueAt) }}</small>
-            </div>
-            <InfoList v-if="rental.returnedAt"
-              :items="[{ label: $t('rental.returnedAt'), value: formatDateTime(rental.returnedAt) }]" />
+            <InfoList :items="details" />
+            <dl class="deadline">
+              <dt>{{ $t(rental.returnedAt ? 'rental.returnedAt' : 'rental.dueAt') }}</dt>
+              <dd>
+                <strong>{{ formatDateTime(rental.returnedAt || rental.dueAt) }}</strong>
+                <small v-if="!rental.returnedAt">{{ relativeDue(rental.dueAt) }}</small>
+              </dd>
+            </dl>
           </section>
           <section class="card">
             <h3>{{ $t('rental.timeline') }}</h3>
@@ -139,12 +148,12 @@ function onRequested() {
                 <p v-if="step.note" class="note muted">{{ step.note }}</p>
               </li>
             </ol>
+            <div v-if="!rental.returnedAt && !rental.returnPending" class="actions">
+              <BaseButton variant="primary" @click="returning = true">
+                {{ $t('rental.requestReturn') }}
+              </BaseButton>
+            </div>
           </section>
-        </div>
-        <div v-if="!rental.returnedAt && !rental.returnPending" class="actions">
-          <BaseButton variant="primary" @click="returning = true">
-            {{ $t('rental.requestReturn') }}
-          </BaseButton>
         </div>
       </div>
     </AsyncState>
@@ -160,7 +169,6 @@ function onRequested() {
 
 <style scoped>
 h2 {
-  margin-bottom: 14px;
   font-size: 19px;
 }
 
@@ -202,6 +210,10 @@ h3 {
   z-index: 1;
 }
 
+.timeline li:last-child > b {
+  color: var(--color-primary);
+}
+
 .timeline li:not(:last-child)::after {
   content: '';
   position: absolute;
@@ -237,12 +249,62 @@ h3 {
   white-space: pre-line;
 }
 
-.rental-header :deep(div), .item-heading, .deadline {
-  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+.rental-header :deep(h1),
+.rental-header :deep(p) {
+  display: inline-block;
 }
-.item-heading { justify-content: space-between; margin-bottom: 16px; }
-.deadline { margin: 10px 0; font-size: 14px; }
-.deadline span { min-width: 114px; color: var(--color-muted); }
-.deadline small { color: var(--color-primary); }
-@media (max-width: 720px) { .actions :deep(.button) { width: 100%; } }
+
+.rental-header :deep(h1) {
+  margin-inline-end: 8px;
+}
+
+.item-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.item-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.deadline {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.deadline dt {
+  color: var(--color-muted);
+}
+
+.deadline small {
+  display: block;
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.actions {
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .rental-header {
+    align-items: flex-start;
+    min-height: 48px;
+    gap: 8px;
+  }
+
+  .rental-header :deep(h1) {
+    display: block;
+  }
+
+  .actions :deep(.button) {
+    width: 100%;
+  }
+}
 </style>

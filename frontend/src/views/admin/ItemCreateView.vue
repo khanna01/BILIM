@@ -5,6 +5,7 @@ import { addItemImages, createItem, draftItem } from '@/api/adminItems'
 import { toApiError } from '@/api/errors'
 import ItemFields from '@/components/admin/ItemFields.vue'
 import NewItemPhotos from '@/components/admin/NewItemPhotos.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NoticeBox from '@/components/common/NoticeBox.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -113,7 +114,9 @@ async function uploadPhotos(itemId) {
 <template>
   <div class="stack">
     <PageHeader :title="$t('page.adminItemNew')" :description="$t('itemCreate.description')">
-      <BaseButton :to="{ name: 'admin-items' }">{{ $t('common.backToList') }}</BaseButton>
+      <template #back>
+        <BackToListButton :to="{ name: 'admin-items' }">{{ $t('page.adminItems') }}</BackToListButton>
+      </template>
     </PageHeader>
 
     <form ref="formElement" class="stack" novalidate @submit.prevent="submit">
@@ -125,16 +128,18 @@ async function uploadPhotos(itemId) {
           </div>
           <NewItemPhotos v-model="photos" :disabled="submitting || drafting">
             <BaseButton
+              v-if="photos.length"
+              class="draft"
               variant="primary"
               :loading="drafting"
-              :disabled="photos.length === 0 || submitting"
+              :disabled="submitting"
               @click="fillDraft"
             >
               <span aria-hidden="true">✦</span> {{ $t('itemCreate.draft') }}
             </BaseButton>
           </NewItemPhotos>
-          <div role="status">
-            <p v-if="drafting" class="analysis">
+          <div role="status" :class="{ silent: !drafting && !draftNotice }">
+            <p v-if="drafting" class="ai-wait">
               <span aria-hidden="true">✦</span> {{ $t('itemCreate.drafting') }}
             </p>
             <NoticeBox v-if="draftNotice" :tone="draftNotice.tone">{{ draftNotice.text }}</NoticeBox>
@@ -155,30 +160,17 @@ async function uploadPhotos(itemId) {
 </template>
 
 <style scoped>
-.analysis {
-  padding: 12px;
-  border-radius: var(--radius);
-  background: var(--color-primary-soft);
-  color: var(--color-on-primary-soft);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .analysis {
-    animation: glow 2s ease-in-out infinite;
-  }
-
-  .analysis span {
-    display: inline-block;
-    animation: sparkle 2s ease-in-out infinite;
-  }
+.silent {
+  position: absolute;
+  clip-path: inset(50%);
 }
 
-@keyframes glow {
-  50% { text-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 50%, transparent); }
+.draft.button:not(:disabled) {
+  background: var(--ai-gradient);
 }
 
-@keyframes sparkle {
-  0%, 100% { transform: scale(0.85); opacity: 0.6; }
-  50% { transform: scale(1.25) rotate(15deg); }
+.draft.button:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 h2 {

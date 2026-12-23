@@ -83,12 +83,11 @@ async function submit() {
           autofocus
         />
       </FormField>
-      <FormField v-slot="field" :label="$t('changePassword.new') + ' · ' + $t('auth.passwordRule')" :error="errors.newPassword">
+      <FormField v-slot="field" :label="$t('changePassword.new')" :hint="$t('auth.passwordRule')" :error="errors.newPassword">
         <PasswordInput
           v-model="form.newPassword"
           v-bind="field"
           class="input"
-          :placeholder="$t('auth.passwordPlaceholder')"
           autocomplete="new-password"
         />
       </FormField>

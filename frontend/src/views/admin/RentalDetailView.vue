@@ -6,6 +6,7 @@ import RentalStatusBadges from '@/components/admin/RentalStatusBadges.vue'
 import ResultNotice from '@/components/admin/ResultNotice.vue'
 import ReturnConfirmModal from '@/components/admin/ReturnConfirmModal.vue'
 import AsyncState from '@/components/common/AsyncState.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import InfoList from '@/components/common/InfoList.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -85,20 +86,22 @@ const timeline = computed(() => [
   <div class="stack">
     <PageHeader
       :title="$t('page.rentalDetail')"
-      :description="
-        rental ? $t('adminRental.subtitle', { id: rental.rentalId, name: rental.memberName }) : ''
-      "
+      :description="rental ? $t('rental.number', { id: rental.rentalId }) : ''"
     >
-      <BaseButton :to="{ name: 'admin-rentals' }">{{ $t('common.backToList') }}</BaseButton>
+      <template #back>
+        <BackToListButton :to="{ name: 'admin-rentals' }">{{ $t('page.adminRentals') }}</BackToListButton>
+      </template>
     </PageHeader>
     <ResultNotice :message="message" />
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <template v-if="rental">
-        <RentalStatusBadges :rental="rental" />
         <div class="detail-columns">
           <section class="card stack">
-            <h2>{{ rental.itemName }}</h2>
+            <div class="item-heading">
+              <h2>{{ rental.itemName }}</h2>
+              <RentalStatusBadges :rental="rental" />
+            </div>
             <p class="links">
               <RouterLink :to="{ name: 'admin-member-detail', params: { id: rental.memberId } }">
                 {{ $t('adminRental.viewMember', { name: rental.memberName }) }}
@@ -144,6 +147,13 @@ const timeline = computed(() => [
 </template>
 
 <style scoped>
+.item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 h2 {
   font-size: 20px;
 }
@@ -203,6 +213,10 @@ h3 {
 .timeline li:last-child::before {
   background: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.timeline li:last-child > b {
+  color: var(--color-primary);
 }
 
 .timeline li:not(:last-child)::after {

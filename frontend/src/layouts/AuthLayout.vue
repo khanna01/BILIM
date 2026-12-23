@@ -174,4 +174,12 @@ h1 {
   .form :deep(.button.block) { min-height: 54px; border-radius: 99px; }
   .form :deep(input.input) { min-height: 50px; }
 }
+
+@media (max-width: 720px) and (max-height: 740px) {
+  .auth { gap: 12px; padding-block: 16px; }
+  .intro { gap: 8px; }
+  .brand :deep(.logo) { width: 104px; height: 36px; }
+  .slogan { font-size: 18px; margin-bottom: 0; }
+  .form { padding-block: 16px; }
+}
 </style>

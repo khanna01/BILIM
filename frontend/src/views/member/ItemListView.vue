@@ -17,6 +17,7 @@ import { CATEGORIES, categoryLabel } from '@/constants/categories'
 import { MEMBER_ITEM_STATUSES, STATUS } from '@/constants/status'
 import { t } from '@/i18n'
 import { formatDateTime, parseUtc } from '@/utils/datetime'
+import { compactQuery } from '@/utils/query'
 
 // 검색 조건은 주소(?keyword=…&status=…)에서 온다. memberRoutes.js가 props로 넘겨 준다.
 const props = defineProps({
@@ -66,17 +67,21 @@ watch(
 )
 
 // 조건을 바꾸면 1쪽부터 다시 본다. 빈 조건은 주소에서 뺀다.
-function changeFilter(changes = {}) {
+function listQuery(changes = {}) {
   const next = {
     keyword: keywordInput.value,
     status: props.status,
     category: props.category,
     sort: props.sort,
-    size: props.size === 12 ? undefined : props.size,
+    size: props.size,
     ...changes,
   }
-  const query = Object.fromEntries(Object.entries(next).filter(([, value]) => value))
-  router.push({ query })
+  if (next.size === 12) delete next.size
+  return compactQuery(next)
+}
+
+function changeFilter(changes) {
+  router.push({ query: listQuery(changes) })
 }
 
 // 정해진 시각에 선착순으로 열리는 물품인데 아직 열리지 않았다.
@@ -88,6 +93,15 @@ const emptyText = computed(() => {
   return hasFilter.value ? t('item.emptyFiltered') : t('item.emptyAll')
 })
 
+const searchBar = ref(null)
+const pinned = ref(false)
+function updatePinned() {
+  const bar = searchBar.value
+  if (!bar) return
+  const style = getComputedStyle(bar)
+  pinned.value = style.position === 'sticky' && bar.getBoundingClientRect().top <= parseFloat(style.top) + 1
+}
+
 const chips = ref(null)
 const moreLeft = ref(false)
 const moreRight = ref(false)
@@ -97,13 +111,34 @@ function updateEdges() {
   moreLeft.value = row.scrollLeft > 1
   moreRight.value = row.scrollWidth - row.clientWidth - row.scrollLeft > 1
 }
+// scrollIntoView는 문서까지 움직이므로 가로 목록 안에서만 보정한다.
+function revealCategory() {
+  const row = chips.value?.$el
+  const selected = row?.querySelector('[aria-pressed="true"]')
+  if (selected && row.scrollWidth > row.clientWidth) {
+    const left = selected.getBoundingClientRect().left - row.getBoundingClientRect().left
+    if (left < 28 || left + selected.offsetWidth > row.clientWidth - 28) {
+      row.scrollLeft += left - (row.clientWidth - selected.offsetWidth) / 2
+    }
+  }
+  updateEdges()
+}
+watch(() => props.category, revealCategory, { flush: 'post' })
 let observer
 onMounted(() => {
-  observer = new ResizeObserver(updateEdges)
+  window.addEventListener('scroll', updatePinned, { passive: true })
+  observer = new ResizeObserver(() => {
+    revealCategory()
+    updatePinned()
+  })
+  observer.observe(searchBar.value)
   observer.observe(chips.value.$el)
   for (const chip of chips.value.$el.children) observer.observe(chip)
 })
-onUnmounted(() => observer?.disconnect())
+onUnmounted(() => {
+  observer?.disconnect()
+  window.removeEventListener('scroll', updatePinned)
+})
 </script>
 
 <template>
@@ -130,43 +165,44 @@ onUnmounted(() => observer?.disconnect())
       </div>
 
       <div class="results">
-        <SearchBar
-          v-model="keywordInput"
-          class="search"
-          primary
-          :placeholder="$t('adminItem.keyword')"
-          @search="changeFilter()"
-        >
+        <div ref="searchBar" class="search-wrap" :class="{ pinned }">
+          <SearchBar
+            v-model="keywordInput"
+            class="search"
+            primary
+            :placeholder="$t('adminItem.keyword')"
+            @search="changeFilter()"
+          >
+            <template #before>
+              <select
+                class="input"
+                :aria-label="$t('itemList.status')"
+                :value="status"
+                @change="changeFilter({ status: $event.target.value })"
+              >
+                <option value="">{{ $t('itemList.allStatuses') }}</option>
+                <option v-for="value in MEMBER_ITEM_STATUSES" :key="value" :value="value">
+                  {{ STATUS.item[value].label }}
+                </option>
+              </select>
+            </template>
+          </SearchBar>
+        </div>
+
+        <div class="toolbar">
+          <p class="total-count" role="status">
+            <template v-if="data && !loading && !error">{{ $t('itemList.totalCount', data.total) }}</template>
+            <span v-else-if="loading" class="count-placeholder" aria-hidden="true" />
+          </p>
           <select
             class="input"
-            :aria-label="$t('itemList.status')"
-            :value="status"
-            @change="changeFilter({ status: $event.target.value })"
+            :aria-label="$t('itemList.sort')"
+            :value="sort"
+            @change="changeFilter({ sort: $event.target.value })"
           >
-            <option value="">{{ $t('itemList.allStatuses') }}</option>
-            <option v-for="value in MEMBER_ITEM_STATUSES" :key="value" :value="value">
-              {{ STATUS.item[value].label }}
-            </option>
-          </select>
-        </SearchBar>
-
-        <div v-if="(data && !loading && !error) || hasFilter" class="toolbar">
-          <p v-if="data && !loading && !error" class="total-count">
-            {{ $t('itemList.totalCount', data.total) }}
-          </p>
-          <span v-else />
-          <select class="input" :aria-label="$t('itemList.sort')" :value="sort"
-                  @change="changeFilter({ sort: $event.target.value })">
             <option value="">{{ $t('itemList.latest') }}</option>
             <option value="name">{{ $t('itemList.byName') }}</option>
           </select>
-          <select class="input" :aria-label="$t('itemList.size')" :value="size"
-                  @change="changeFilter({ size: $event.target.value })">
-            <option v-for="n in [12, 24, 48]" :key="n" :value="n">{{ $t('itemList.perPage', { n }) }}</option>
-          </select>
-          <BaseButton v-if="hasFilter" variant="ghost" size="sm" :to="{ name: 'items' }">
-            {{ $t('itemList.clearFilter') }}
-          </BaseButton>
         </div>
 
         <AsyncState
@@ -191,8 +227,21 @@ onUnmounted(() => observer?.disconnect())
               </ul>
             </MemberSkeleton>
           </template>
-          <template v-if="hasFilter" #empty-action>
-            <BaseButton size="sm" :to="{ name: 'items' }">{{ $t('itemList.clearFilter') }}</BaseButton>
+          <template #empty-action>
+            <BaseButton
+              v-if="data?.total > 0"
+              size="sm"
+              :to="{ name: 'items', query: listQuery({ keyword }) }"
+            >
+              {{ $t('itemList.firstPage') }}
+            </BaseButton>
+            <BaseButton
+              v-else-if="hasFilter"
+              size="sm"
+              :to="{ name: 'items', query: listQuery({ keyword: '', status: '', category: '' }) }"
+            >
+              {{ $t('itemList.seeAll') }}
+            </BaseButton>
           </template>
           <ul class="items">
             <li
@@ -215,7 +264,7 @@ onUnmounted(() => observer?.disconnect())
                 <p class="category">
                   <span>{{ categoryLabel(item.categoryName) }}</span>
                   <span class="sep" aria-hidden="true">·</span>
-                  <span class="code">{{ item.managementCode }}</span>
+                  <span class="code" :title="item.managementCode">{{ item.managementCode }}</span>
                 </p>
                 <ItemStatusText class="status" :value="item.status" />
                 <p v-if="isUpcoming(item)" class="open-at">
@@ -226,13 +275,23 @@ onUnmounted(() => observer?.disconnect())
           </ul>
         </AsyncState>
 
-        <BasePagination
-          v-if="data && !error"
-          :page="page"
-          :size="data.size"
-          :total="data.total"
-          @update:page="router.push({ query: { ...$route.query, page: $event } })"
-        />
+        <!-- 한 쪽으로 줄어도 페이지 크기는 다시 선택할 수 있다. -->
+        <div v-if="data && !loading && !error && data.items.length" class="paging">
+          <BasePagination
+            :page="page"
+            :size="data.size"
+            :total="data.total"
+            @update:page="router.push({ query: { ...$route.query, page: $event } })"
+          />
+          <select
+            class="input"
+            :aria-label="$t('itemList.size')"
+            :value="size"
+            @change="changeFilter({ size: Number($event.target.value) })"
+          >
+            <option v-for="n in [12, 24, 48]" :key="n" :value="n">{{ $t('itemList.perPage', { n }) }}</option>
+          </select>
+        </div>
       </div>
     </div>
   </div>
@@ -323,24 +382,54 @@ onUnmounted(() => observer?.disconnect())
   min-width: 0;
 }
 
-.toolbar select {
-  width: auto;
-  max-width: 100%;
-  min-height: 36px;
-  font-size: 14px;
-}
-.toolbar {
-  flex-wrap: wrap;
+.toolbar,
+.paging {
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+
+.toolbar {
   justify-content: space-between;
-  gap: 12px;
-  min-height: 36px;
   margin-top: -4px;
 }
 
+.paging {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 8px;
+  margin-top: 8px;
+}
+
+.toolbar select,
+.paging select {
+  width: auto;
+  min-height: 40px;
+  padding-block: 6px;
+  font-size: 14px;
+}
+
+.toolbar select {
+  flex: none;
+  border-color: transparent;
+  background-color: transparent;
+  font-weight: 600;
+}
+
+.toolbar select:hover {
+  background-color: var(--color-surface-soft);
+}
+
+.count-placeholder {
+  display: block;
+  width: 4em;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+}
+
 .total-count {
-  margin-right: auto;
+  min-width: 5em;
   color: var(--color-muted);
   font-size: 14px;
   font-weight: 500;
@@ -385,6 +474,7 @@ li:not(.skeleton-card):hover .picture {
 
 .body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   padding-top: 10px;
   font-size: 14px;
@@ -417,12 +507,17 @@ li:not(.skeleton-card):hover h2 {
 }
 
 .category {
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
   color: var(--color-muted);
   font-size: 13px;
+}
+
+.category > :first-child {
+  flex: none;
+  max-width: 55%;
 }
 
 .sep {
@@ -430,11 +525,14 @@ li:not(.skeleton-card):hover h2 {
 }
 
 .code {
+  min-width: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .status {
@@ -541,11 +639,35 @@ li:not(.skeleton-card):hover h2 {
   }
 
   .summary {
+    gap: 28px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+@media (max-width: 720px) and (min-height: 540px) {
+  .search-wrap {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 5;
+    margin: -6px -16px;
+    padding: 6px 16px;
+    background: var(--color-page);
+  }
+
+  .search-wrap.pinned {
+    box-shadow: 0 1px var(--color-border), 0 5px 10px -5px rgb(0 0 0 / 20%);
+  }
+
+  .browse :deep(:focus-visible) {
+    scroll-margin-top: calc(var(--header-height) + 72px);
+  }
+}
+
 @media (max-width: 720px) {
+  .catalog { gap: 12px; }
+  .catalog :deep(.page-header h1) { margin-bottom: 0; }
+  .catalog :deep(.page-header .muted) { font-size: 14px; }
+
   .browse {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -560,7 +682,7 @@ li:not(.skeleton-card):hover h2 {
   .summary {
     order: -3;
     grid-template-columns: repeat(3, 1fr);
-    padding: 14px 12px;
+    padding: 9px 10px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     background: var(--color-surface);
@@ -583,7 +705,7 @@ li:not(.skeleton-card):hover h2 {
     flex: none;
     padding: 6px 14px;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-pill);
     background: var(--color-surface);
     color: var(--color-muted);
     font-size: 14px;
@@ -598,8 +720,8 @@ li:not(.skeleton-card):hover h2 {
   .categories.moreLeft { --start: transparent; }
   .categories.moreRight { --end: transparent; }
   .results { display: contents; }
+  .search-wrap { order: -2; }
   .search {
-    order: -2;
     flex-wrap: nowrap;
     align-items: center;
     gap: 2px;
@@ -608,13 +730,10 @@ li:not(.skeleton-card):hover h2 {
     background: var(--color-surface);
     padding: 4px;
   }
-  .search :deep(.input) { background: transparent; border: 0; min-width: 0; padding: 6px 9px; }
+  .search :deep(.input) { background-color: transparent; border: 0; min-width: 0; padding: 6px 9px; }
   .search :deep(input.input) { flex: 1 1 0; border-radius: 99px; }
-  .search select.input { flex: 0 1 auto; max-width: 39%; font-size: 14px; }
+  .search select.input { flex: 0 1 auto; max-width: 39%; padding-right: 28px; font-size: 14px; }
   .search :deep(.button) { flex: none; padding: 8px 13px; }
-  .toolbar { min-height: 24px; }
-  .categories :deep(button) { border-radius: 99px; }
-
 
   .items {
     display: block;

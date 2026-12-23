@@ -149,10 +149,41 @@ h2 {
   font-size: 19px;
 }
 
-.actions :deep(.button) { flex: 1; white-space: normal; }
-.account-actions { display: grid; justify-items: center; gap: 10px; }
+.actions :deep(.button) {
+  white-space: normal;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
 .withdraw {
-  border: 0; padding: 12px; font-size: 13px; background: transparent; color: var(--color-muted);
-  text-decoration: underline; cursor: pointer;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.withdraw:hover,
+.withdraw:focus-visible {
+  color: var(--color-danger);
+}
+
+@media (max-width: 720px) {
+  .actions :deep(.button) {
+    flex: 1;
+    padding-inline: 10px;
+  }
 }
 </style>

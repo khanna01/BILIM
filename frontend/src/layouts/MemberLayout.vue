@@ -1,15 +1,25 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import ChatBot from '@/components/chat/ChatBot.vue'
 import AppLogo from '@/components/common/AppLogo.vue'
 import DisplaySettings from '@/components/common/DisplaySettings.vue'
 import ProfileMenu from '@/components/member/ProfileMenu.vue'
-import { useAuthStore } from '@/stores/auth'
 
 const chatOpen = ref(false)
-const auth = useAuthStore()
 const route = useRoute()
+
+// 언어나 글자 크기가 달라져도 목록 검색창이 헤더와 겹치지 않게 한다.
+const header = ref(null)
+const headerHeight = ref(0)
+let observer
+onMounted(() => {
+  observer = new ResizeObserver(() => {
+    headerHeight.value = header.value.offsetHeight
+  })
+  observer.observe(header.value)
+})
+onUnmounted(() => observer?.disconnect())
 
 const menus = [
   { path: '/items', label: 'page.items' },
@@ -19,7 +29,7 @@ const menus = [
 </script>
 
 <template>
-  <header class="topbar">
+  <header ref="header" class="topbar">
     <RouterLink to="/items" class="brand-link"><AppLogo /></RouterLink>
     <nav :aria-label="$t('nav.member')">
       <!-- 상세 화면(/items/3)에서도 메뉴가 켜져 있도록 경로 앞부분으로 판단한다 -->
@@ -33,12 +43,11 @@ const menus = [
       </RouterLink>
     </nav>
     <div class="util">
-      <span v-if="auth.user" class="user muted">{{ $t('nav.userName', { name: auth.user.name }) }}</span>
       <DisplaySettings />
       <ProfileMenu />
     </div>
   </header>
-  <main class="content" :class="{ 'chat-open': chatOpen }">
+  <main class="content" :class="{ 'chat-open': chatOpen }" :style="{ '--header-height': headerHeight + 'px' }">
     <RouterView />
     <ChatBot v-model:open="chatOpen" />
   </main>
@@ -103,17 +112,8 @@ nav a.active {
   margin-left: auto;
 }
 
-.util > :not(.user) {
+.util > :first-child {
   flex: none;
-}
-
-/* 남는 폭만 쓰고 넘치면 줄인다. 긴 이름이 오른쪽 버튼을 밀지 않게 한다 */
-.user {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .content {
@@ -148,12 +148,13 @@ nav a.active {
   }
 
   .brand-link {
-    margin: 10px 0 10px 16px;
+    margin: 6px 0 6px 16px;
   }
 
   .util {
     gap: 8px;
-    margin: 10px 16px 10px auto;
+    max-width: calc(100% - 140px);
+    margin: 6px 16px 6px auto;
   }
 
   /* 좁은 화면의 세 메뉴 */
@@ -163,7 +164,7 @@ nav a.active {
     gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
-    padding: 4px 12px 10px;
+    padding: 2px 12px 6px;
   }
 
   nav::-webkit-scrollbar {
@@ -173,7 +174,7 @@ nav a.active {
   nav a {
     flex: 1;
     justify-content: center;
-    padding: 10px 6px;
+    padding: 9px 6px;
     font-size: 14px;
     border: 0;
     border-radius: var(--radius-pill);

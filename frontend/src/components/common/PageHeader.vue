@@ -9,6 +9,7 @@ defineProps({
 <template>
   <header class="page-header">
     <div>
+      <slot name="back" />
       <h1>{{ title }}</h1>
       <p v-if="description" class="muted">{{ description }}</p>
     </div>

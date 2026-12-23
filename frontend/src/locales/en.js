@@ -14,7 +14,7 @@ export default {
     checkError: 'Could not check eligibility. Retrying…',
   },
   app: { name: 'BILIM' },
-  language: { label: 'Display language', auto: 'Auto (device)' },
+  language: { label: 'Language', auto: 'Auto (device)' },
   display: {
     title: 'Display settings',
     theme: 'Theme',
@@ -32,7 +32,6 @@ export default {
     close: 'Close',
     cancel: 'Cancel',
     save: 'Save',
-    backToList: 'Back to list',
     all: 'All',
     search: 'Search',
     keyword: 'Keyword',
@@ -73,7 +72,6 @@ export default {
     adminRole: 'Admin',
     userName: '{name}',
     profileMenu: 'Menu for {name}',
-    loanStatus: 'Loan status',
     logout: 'Log out',
   },
 
@@ -117,8 +115,9 @@ export default {
     showPassword: 'Show',
     hidePassword: 'Hide',
     password: 'Password',
-    passwordPlaceholder: 'Enter your password',
     passwordConfirm: 'Confirm password',
+    passwordPlaceholder: 'Enter your password',
+    confirmPlaceholder: 'Re-enter your password',
     passwordRule: '8 to 20 characters',
     passwordLength: 'Password must be 8 to 20 characters long.',
     passwordCharacters: 'Password can only contain English letters, numbers and symbols.',
@@ -224,7 +223,8 @@ export default {
     description: 'Share the items in our space and return them on time.',
     status: 'Availability',
     allStatuses: 'Any status',
-    clearFilter: 'Clear filters',
+    seeAll: 'See all items',
+    firstPage: 'Go to first page',
     detail: 'View details',
     detailOf: 'View details of {name}',
     totalCount: '{n} item | {n} items',
@@ -408,6 +408,7 @@ export default {
   },
 
   dashboard: {
+    current: 'Current loans and returns',
     title: "Today's overview",
     description: '{date} · Tasks that need your attention first.',
     returnPending: 'Pending returns',
@@ -535,7 +536,6 @@ export default {
   adminRental: {
     description: 'Check current loans and past records.',
     keyword: 'Member, item, code or rental ID',
-    subtitle: 'Loan no. {id} · {name}',
     unknownMember: 'Member {id}',
     period: 'Loan period',
     rentedAt: 'Borrowed',
@@ -645,7 +645,6 @@ export default {
   // Chatbot at the bottom right of member pages (ChatBot.vue)
   chat: {
     open: 'Open chatbot',
-    title: 'BILIM chatbot',
     intro:
       'Choose a topic to see ready-made answers right away. If you cannot find an answer, or want an item suggestion, type your question below.',
     faq: 'FAQ',
@@ -661,7 +660,9 @@ export default {
     question: 'Question',
     placeholder: 'Type your question',
     send: 'Send',
-    waiting: ['Preparing your answer', 'Writing a response', 'Thanks for waiting', 'Putting the answer together'],
+    expand: 'Expand chat',
+    restore: 'Restore size',
+    waiting: ['Preparing your answer', 'This is taking a little longer', 'Still working on your answer'],
     noticeSummary: 'External AI · No personal info',
     more: 'Details',
     excluded: 'The suggested items are no longer available.',
@@ -681,7 +682,7 @@ export default {
   },
   serverError: {
     title: 'Cannot reach the server',
-    description: 'Please try again in a moment. You are still logged in.',
+    description: 'Please try again in a moment.',
   },
   placeholder: 'This page is not ready yet.',
   leaveConfirm: 'You have unsaved changes. Leave this page?',

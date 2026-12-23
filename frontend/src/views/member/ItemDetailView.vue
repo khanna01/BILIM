@@ -1,6 +1,6 @@
 <script setup>
 import { watch } from 'vue'
-import BaseButton from '@/components/common/BaseButton.vue'
+import BackToListButton from '@/components/common/BackToListButton.vue'
 import { findMyCurrentRental } from '@/api/rentals'
 import { fetchItem } from '@/api/items'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -35,20 +35,22 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 <template>
   <div class="stack detail">
     <div>
-      <BaseButton v-if="cameFromList" @click="$router.back()">{{ $t('common.backToList') }}</BaseButton>
-      <BaseButton v-else :to="{ name: 'items' }">{{ $t('common.backToList') }}</BaseButton>
+      <BackToListButton v-if="cameFromList" @click="$router.back()">{{ $t('page.items') }}</BackToListButton>
+      <BackToListButton v-else :to="{ name: 'items' }">{{ $t('page.items') }}</BackToListButton>
     </div>
 
     <AsyncState :loading="loading" :error="error" @retry="load">
       <div v-if="item" class="overview" :class="{ timed: item.availableFrom, placeholder: !item.images?.length }">
         <ItemGallery :key="item.id" :item="item" />
         <div class="summary">
-          <h1>{{ item.name }}</h1>
+          <div class="heading">
+            <h1>{{ item.name }}</h1>
+            <ItemStatusText v-if="!item.availableFrom" :value="item.status" />
+          </div>
           <p class="meta">
             <span>{{ categoryLabel(item.categoryName) }}</span>
             <span class="code">{{ item.managementCode }}</span>
           </p>
-          <ItemStatusText v-if="!item.availableFrom" class="status" :value="item.status" />
           <p v-if="item.description" class="description">{{ item.description }}</p>
           <p class="limit">{{ $t('itemDetail.maxDays') }} <b>{{ $t('unit.days', 7) }}</b></p>
           <div class="rental">
@@ -95,10 +97,10 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
 .overview {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  background: var(--color-picture);
   box-shadow: var(--shadow-sm);
 }
 
@@ -107,13 +109,21 @@ const cameFromList = /^\/items(\?|$)/.test(window.history.state?.back ?? '')
   flex-direction: column;
   min-width: 0;
   padding: clamp(20px, 2.4vw, 36px);
+  background: var(--color-surface);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
 
 .meta {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin-bottom: 6px;
+  margin-top: 6px;
   color: var(--color-muted);
   font-size: 13px;
 }
@@ -139,9 +149,7 @@ h1 {
   font-size: 24px;
 }
 
-.status { align-self: flex-start; margin-top: 10px; }
 .limit { display: flex; justify-content: space-between; margin-top: 16px; font-size: 14px; }
-.meta { margin-top: 6px; }
 
 /* 관리자가 넣은 줄바꿈을 그대로 보여 준다 */
 .description {
@@ -162,6 +170,15 @@ h1 {
 
 .rental :deep(.button.block:not(.apply)) {
   min-height: 52px;
+}
+
+/* 긴 설명을 읽을 때 사진과 순번이 카드 아래로 밀리지 않게 한다. */
+@container detail (width > 656px) {
+  .overview .gallery {
+    position: sticky;
+    top: var(--header-height);
+    max-height: max(320px, min(50cqw, 75svh));
+  }
 }
 
 @container detail (656px < width <= 820px) {
@@ -185,9 +202,11 @@ h1 {
   .overview.placeholder .gallery { height: 150px; aspect-ratio: auto; }
 }
 @media (max-width: 720px) {
-  .summary { padding: 18px; }
+  .detail { gap: 12px; }
+  .summary { padding: 16px; }
   h1 { font-size: 22px; }
-  .rental { padding-top: 16px; }
+  .description, .limit { margin-top: 10px; }
+  .rental { padding-top: 12px; }
   .timed .description { order: 1; }
 }
 </style>

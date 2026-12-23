@@ -15,7 +15,7 @@ export default {
     checkError: '신청 자격을 확인하지 못했습니다. 다시 확인하고 있습니다.',
   },
   app: { name: '빌림' },
-  language: { label: '화면 언어', auto: '자동 (기기 설정)' },
+  language: { label: '언어', auto: '자동 (기기 설정)' },
   // 화면 설정 메뉴(DisplaySettings.vue)
   display: {
     title: '화면 설정',
@@ -35,7 +35,6 @@ export default {
     close: '닫기',
     cancel: '취소',
     save: '저장',
-    backToList: '목록',
     all: '전체',
     search: '검색',
     keyword: '검색어',
@@ -77,7 +76,6 @@ export default {
     adminRole: '관리자',
     userName: '{name} 님',
     profileMenu: '{name} 님의 메뉴',
-    loanStatus: '대여 현황',
     logout: '로그아웃',
   },
 
@@ -122,8 +120,9 @@ export default {
     showPassword: '표시',
     hidePassword: '숨김',
     password: '비밀번호',
-    passwordPlaceholder: '비밀번호를 입력하세요',
     passwordConfirm: '비밀번호 확인',
+    passwordPlaceholder: '비밀번호를 입력하세요',
+    confirmPlaceholder: '비밀번호를 다시 입력하세요',
     passwordRule: '8~20자',
     passwordLength: '비밀번호는 8자 이상 20자 이하로 입력해주세요.',
     passwordCharacters: '비밀번호에는 영문, 숫자, 특수문자만 사용할 수 있습니다.',
@@ -227,7 +226,8 @@ export default {
     description: '우리 공간의 물품을 함께 사용하고, 정해진 시간에 돌려주세요.',
     status: '대여 상태',
     allStatuses: '모든 상태',
-    clearFilter: '조건 지우기',
+    seeAll: '전체 물품 보기',
+    firstPage: '첫 페이지로',
     detail: '상세 보기',
     detailOf: '{name} 상세 보기',
     totalCount: '총 {n}개',
@@ -405,6 +405,7 @@ export default {
   },
 
   dashboard: {
+    current: '현재 대여·반납 현황',
     title: '오늘의 관리 현황',
     description: '{date} · 먼저 확인이 필요한 업무입니다.',
     returnPending: '반납 신청 대기',
@@ -530,7 +531,6 @@ export default {
   adminRental: {
     description: '현재 대여와 과거 이용 기록을 확인하세요.',
     keyword: '회원명, 물품명, 관리번호 또는 대여번호',
-    subtitle: '대여번호 {id} · {name}',
     unknownMember: '회원 {id}',
     period: '선택 기간',
     rentedAt: '대여 일시',
@@ -640,7 +640,6 @@ export default {
   // 회원 화면 오른쪽 아래의 챗봇(ChatBot.vue)
   chat: {
     open: '챗봇 열기',
-    title: '빌림 챗봇',
     intro:
       '주제를 누르면 미리 적어 둔 답을 바로 볼 수 있습니다. 찾는 답이 없거나 물품을 추천받고 싶으면 아래에 직접 적어 주세요.',
     faq: '자주 묻는 질문',
@@ -656,7 +655,9 @@ export default {
     question: '질문',
     placeholder: '질문을 입력해 주세요',
     send: '보내기',
-    waiting: ['답변을 준비하고 있어요', '답변을 작성하고 있어요', '조금만 기다려 주세요', '답변을 다듬고 있어요'],
+    expand: '챗봇 확대',
+    restore: '원래 크기로',
+    waiting: ['답변을 준비하고 있어요', '조금 더 시간이 필요해요', '아직 답변을 만들고 있어요'],
     noticeSummary: '외부 AI 전송 · 개인정보 입력 금지',
     more: '자세히',
     excluded: '답변을 준비하는 동안 추천한 물품을 빌릴 수 없게 됐어요.',
@@ -676,7 +677,7 @@ export default {
   },
   serverError: {
     title: '서버에 연결할 수 없습니다',
-    description: '잠시 후 다시 시도해 주세요. 로그인 상태는 그대로 유지됩니다.',
+    description: '잠시 후 다시 시도해 주세요.',
   },
   placeholder: '준비 중인 화면입니다.',
   leaveConfirm: '저장하지 않은 내용이 있습니다. 나갈까요?',

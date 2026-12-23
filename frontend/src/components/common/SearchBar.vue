@@ -12,6 +12,7 @@ defineEmits(['search'])
 
 <template>
   <form class="search" role="search" @submit.prevent="$emit('search')">
+    <slot name="before" />
     <input
       v-model.trim="keyword"
       class="input"

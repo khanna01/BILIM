@@ -86,18 +86,19 @@ async function submit() {
           maxlength="254"
         />
       </FormField>
-      <FormField v-slot="field" :label="$t('auth.password') + ' · ' + $t('auth.passwordRule')" :error="errors.password">
+      <FormField v-slot="field" :label="$t('auth.password')" inline-hint :hint="$t('auth.passwordRule')" :error="errors.password">
         <PasswordInput
           v-model="form.password"
+          :placeholder="$t('auth.passwordPlaceholder')"
           v-bind="field"
           class="input"
-          :placeholder="$t('auth.passwordPlaceholder')"
           autocomplete="new-password"
         />
       </FormField>
       <FormField v-slot="field" :label="$t('auth.passwordConfirm')" :error="errors.passwordConfirm">
         <PasswordInput
           v-model="form.passwordConfirm"
+          :placeholder="$t('auth.confirmPlaceholder')"
           v-bind="field"
           class="input"
           autocomplete="new-password"
@@ -141,5 +142,10 @@ form {
   margin-top: 6px;
   color: var(--color-muted);
   text-align: center;
+}
+
+@media (max-width: 720px) and (max-height: 740px) {
+  form { margin-top: 16px; gap: 14px; }
+  .buttons { gap: 6px; }
 }
 </style>

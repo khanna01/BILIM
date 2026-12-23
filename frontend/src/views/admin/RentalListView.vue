@@ -59,6 +59,7 @@ const emptyText = computed(() =>
   <div class="stack">
     <PageHeader :title="$t('page.adminRentals')" :description="$t('adminRental.description')" />
     <SearchBar
+      class="loan-search"
       v-model="keywordInput"
       :placeholder="$t('adminRental.keyword')"
       @search="changeFilter()"
@@ -87,3 +88,13 @@ const emptyText = computed(() =>
     />
   </div>
 </template>
+
+<style scoped>
+/* 이 화면은 검색창 뒤에 선택란이 없어 작은 화면에서도 버튼을 바로 옆에 둔다. */
+@media (max-width: 720px) {
+  .loan-search :deep(input) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+</style>

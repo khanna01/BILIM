@@ -49,10 +49,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
       :aria-controls="panelId"
       @click="open = !open"
     >
+      <span class="user muted">{{ $t('nav.userName', { name: auth.user.name }) }}</span>
       <ProfileAvatar :name="auth.user.name" :url="auth.user.profileImageUrl" />
     </button>
     <div v-show="open" :id="panelId" class="panel">
-      <RouterLink :to="{ name: 'rentals' }" @click="close">{{ $t('nav.loanStatus') }}</RouterLink>
+      <strong class="account">{{ $t('nav.userName', { name: auth.user.name }) }}</strong>
+      <RouterLink :to="{ name: 'rentals' }" @click="close">{{ $t('page.rentals') }}</RouterLink>
       <!-- edit이 있으면 내 정보 화면이 수정 창을 바로 연다 -->
       <RouterLink :to="{ name: 'me', query: { edit: '1' } }" @click="close">
         {{ $t('myInfo.edit') }}
@@ -65,16 +67,28 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 <style scoped>
 .profile {
   position: relative;
+  min-width: 54px;
 }
 
 .toggle {
-  display: block;
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0 0 0 10px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   background: none;
   cursor: pointer;
   transition: box-shadow var(--ease);
+}
+
+.user {
+  max-width: 16ch;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .toggle:hover,
@@ -114,6 +128,22 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 
 .panel > :deep(:hover) {
   background: var(--color-surface-soft);
+}
+
+.account { display: none; }
+
+@media (max-width: 720px) {
+  .profile { min-width: 0; }
+  .user { display: none; }
+  .toggle { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .panel > .account {
+    display: block;
+    overflow-wrap: anywhere;
+    cursor: default;
+    font-weight: 700;
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

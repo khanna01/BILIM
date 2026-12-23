@@ -1,6 +1,6 @@
 <script setup>
 import PasswordInput from '@/components/common/PasswordInput.vue'
-import { computed, reactive, ref, useTemplateRef } from 'vue'
+import { computed, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { resetPassword } from '@/api/auth'
 import { toApiError } from '@/api/errors'
@@ -26,6 +26,17 @@ const form = reactive({ newPassword: '', newPasswordConfirm: '' })
 const errors = ref({})
 const errorMessage = ref('')
 const submitting = ref(false)
+const invalidLink = ref(false)
+const canReset = computed(() => token.value && !invalidLink.value)
+
+// 같은 탭에서 새 메일의 링크를 열면 이전 링크의 오류와 입력값을 지운다.
+watch(token, () => {
+  invalidLink.value = false
+  errorMessage.value = ''
+  errors.value = {}
+  form.newPassword = ''
+  form.newPasswordConfirm = ''
+})
 
 function validate() {
   const result = {}
@@ -40,7 +51,7 @@ function validate() {
 }
 
 async function submit() {
-  if (submitting.value) return
+  if (submitting.value || !canReset.value) return
   errorMessage.value = ''
   errors.value = validate()
   if (Object.keys(errors.value).length > 0) {
@@ -48,14 +59,17 @@ async function submit() {
     return
   }
 
+  const submittedToken = token.value
   submitting.value = true
   try {
-    await resetPassword({ token: token.value, newPassword: form.newPassword })
+    await resetPassword({ token: submittedToken, newPassword: form.newPassword })
     // 서버가 모든 로그인을 끊었으므로 이 브라우저에 남은 토큰도 지운다.
     auth.clear()
     router.replace({ name: 'login', query: { passwordChanged: '1' } })
   } catch (error) {
+    if (token.value !== submittedToken) return
     const { code, message } = toApiError(error)
+    invalidLink.value = code === 'INVALID_RESET_TOKEN'
     // 서버는 바꿨는데 응답만 받지 못했을 수 있다.
     errorMessage.value = code === 'NETWORK_ERROR' ? t('resetPassword.noResponse') : message
   } finally {
@@ -65,18 +79,17 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout :title="$t('resetPassword.title')" :description="$t('resetPassword.description')">
+  <AuthLayout :title="$t('resetPassword.title')" :description="canReset ? $t('resetPassword.description') : ''">
     <form ref="formElement" class="stack" novalidate @submit.prevent="submit">
       <NoticeBox v-if="!token" tone="danger">{{ $t('resetPassword.noToken') }}</NoticeBox>
       <NoticeBox v-else-if="errorMessage" tone="danger">{{ errorMessage }}</NoticeBox>
 
-      <template v-if="token">
-        <FormField v-slot="field" :label="$t('changePassword.new') + ' · ' + $t('auth.passwordRule')" :error="errors.newPassword">
+      <template v-if="canReset">
+        <FormField v-slot="field" :label="$t('changePassword.new')" :hint="$t('auth.passwordRule')" :error="errors.newPassword">
           <PasswordInput
             v-model="form.newPassword"
             v-bind="field"
             class="input"
-            :placeholder="$t('auth.passwordPlaceholder')"
             autocomplete="new-password"
           />
         </FormField>
@@ -88,14 +101,16 @@ async function submit() {
             autocomplete="new-password"
           />
         </FormField>
-      </template>
-
-      <div class="buttons">
-        <BaseButton v-if="token" type="submit" variant="primary" block :loading="submitting">
+        <BaseButton type="submit" variant="primary" block :loading="submitting">
           {{ $t('resetPassword.submit') }}
         </BaseButton>
-        <BaseButton :to="{ name: 'forgot-password' }" block>{{ $t('resetPassword.again') }}</BaseButton>
-      </div>
+        <RouterLink class="text-link" :to="{ name: 'forgot-password' }">
+          {{ $t('resetPassword.again') }}
+        </RouterLink>
+      </template>
+      <BaseButton v-else :to="{ name: 'forgot-password' }" variant="primary" block>
+        {{ $t('resetPassword.again') }}
+      </BaseButton>
     </form>
   </AuthLayout>
 </template>
@@ -105,8 +120,8 @@ form {
   margin-top: 24px;
 }
 
-.buttons {
-  display: grid;
-  gap: 14px;
+.text-link {
+  align-self: center;
+  padding: 8px;
 }
 </style>

@@ -14,7 +14,7 @@ export default {
     checkError: '申込資格を再確認しています。',
   },
   app: { name: 'BILIM' },
-  language: { label: '表示言語', auto: '自動（端末の設定）' },
+  language: { label: '言語', auto: '自動（端末の設定）' },
   display: {
     title: '表示設定',
     theme: 'テーマ',
@@ -32,7 +32,6 @@ export default {
     close: '閉じる',
     cancel: 'キャンセル',
     save: '保存',
-    backToList: '一覧へ',
     all: 'すべて',
     search: '検索',
     keyword: 'キーワード',
@@ -73,7 +72,6 @@ export default {
     adminRole: '管理者',
     userName: '{name}さん',
     profileMenu: '{name}さんのメニュー',
-    loanStatus: '貸出状況',
     logout: 'ログアウト',
   },
 
@@ -117,8 +115,9 @@ export default {
     showPassword: '表示',
     hidePassword: '隠す',
     password: 'パスワード',
-    passwordPlaceholder: 'パスワードを入力',
     passwordConfirm: 'パスワード（確認）',
+    passwordPlaceholder: 'パスワードを入力',
+    confirmPlaceholder: 'パスワードを再入力',
     passwordRule: '8文字以上20文字以下',
     passwordLength: 'パスワードは8文字以上20文字以下で入力してください。',
     passwordCharacters: 'パスワードに使えるのは半角の英字・数字・記号のみです。',
@@ -221,7 +220,8 @@ export default {
     description: '備品をみんなで使い、期限までに返却してください。',
     status: '貸出状態',
     allStatuses: '状態不問',
-    clearFilter: '条件をクリア',
+    seeAll: 'すべての備品を見る',
+    firstPage: '最初のページへ',
     detail: '詳細を見る',
     detailOf: '{name}の詳細を見る',
     totalCount: '全{n}件',
@@ -398,6 +398,7 @@ export default {
   },
 
   dashboard: {
+    current: '現在の貸出・返却状況',
     title: '今日の概要',
     description: '{date} · 優先して確認が必要な業務です。',
     returnPending: '返却申請の確認待ち',
@@ -524,7 +525,6 @@ export default {
   adminRental: {
     description: '現在の貸出と過去の利用記録を確認できます。',
     keyword: '会員名、備品名、管理番号または貸出番号',
-    subtitle: '貸出番号 {id} · {name}',
     unknownMember: '会員 {id}',
     period: '貸出期間',
     rentedAt: '貸出日時',
@@ -634,7 +634,6 @@ export default {
   // 会員画面の右下のチャットボット(ChatBot.vue)
   chat: {
     open: 'チャットボットを開く',
-    title: 'BILIM チャットボット',
     intro:
       'テーマを選ぶと、用意された回答をすぐに見られます。知りたい回答がない場合や、備品をおすすめしてほしい場合は、下に直接入力してください。',
     faq: 'よくある質問',
@@ -650,7 +649,9 @@ export default {
     question: '質問',
     placeholder: '質問を入力してください',
     send: '送信',
-    waiting: ['回答を準備しています', '回答を作成しています', '少々お待ちください', '回答をまとめています'],
+    expand: 'チャットを拡大',
+    restore: '元のサイズに戻す',
+    waiting: ['回答を準備しています', 'もう少し時間がかかります', '引き続き回答を作成しています'],
     noticeSummary: '外部AIへ送信・個人情報は入力禁止',
     more: '詳細',
     excluded: 'おすすめした備品は貸出できなくなりました。',
@@ -670,7 +671,7 @@ export default {
   },
   serverError: {
     title: 'サーバーに接続できません',
-    description: 'しばらくしてからもう一度お試しください。ログイン状態は維持されます。',
+    description: 'しばらくしてからもう一度お試しください。',
   },
   placeholder: '準備中の画面です。',
   leaveConfirm: '保存していない内容があります。このページを離れますか？',

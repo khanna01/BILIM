@@ -49,8 +49,10 @@ function isActive(path) {
         :class="{ active: isActive(menu.path) }"
       >
         <span>{{ $t(menu.label) }}</span>
-        <span v-if="menu.path === '/admin/returns' && counts.pendingReturns" class="count-badge">
-          {{ counts.pendingReturns }}
+        <span v-if="menu.path === '/admin/returns' && counts.pendingReturns" class="count-badge"
+              :class="{ multiple: counts.pendingReturns > 9 }"
+              :aria-label="String(counts.pendingReturns)">
+          {{ counts.pendingReturns > 99 ? '99+' : counts.pendingReturns }}
         </span>
       </RouterLink>
     </nav>
@@ -186,6 +188,21 @@ main {
   }
 }
 
+/* 표가 카드로 바뀌면 상세와 이용 상태 관리 버튼의 크기를 맞춘다. */
+@media (max-width: 920px) {
+  main :deep(td.action .button),
+  main :deep(.member-status > .actions .button) {
+    min-width: 96px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 15px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (max-width: 720px) {
   .topbar {
     /* 언어에 따라 버튼 글자가 길어져 한 줄에 안 들어가면 다음 줄 오른쪽에 놓는다 */
@@ -226,6 +243,24 @@ main {
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: center;
+  }
+
+  /* 글자는 열 중앙에 두고 숫자는 오른쪽에 붙인다. 폭이 부족할 때만 양옆을 줄인다. */
+  nav a:has(.count-badge) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  nav a:has(.count-badge) > :first-child { grid-column: 2; }
+  .count-badge { justify-self: start; white-space: nowrap; padding-inline: 4px; }
+
+  /* 매우 좁거나 건수가 길면 글자 아래로 옮겨 이웃 메뉴와 겹치지 않게 한다. */
+  @media (max-width: 319px) {
+    nav a:has(.count-badge) { display: flex; flex-direction: column; gap: 2px; }
+  }
+  @media (max-width: 359px) {
+    nav a:has(.count-badge.multiple) { display: flex; flex-direction: column; gap: 2px; }
   }
 
   main {
