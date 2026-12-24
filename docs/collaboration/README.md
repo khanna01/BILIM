@@ -2,7 +2,7 @@
 
 **2026-12-23 적용 현황**　[CI](https://github.com/khanna01/BILIM/blob/main/.github/workflows/ci.yml)는 PR과 main에서 백엔드 테스트와 이미지 빌드를 수행하며 main 성공 시 이미지를 게시합니다. [백엔드 pom.xml](../../backend/pom.xml)은 존재하고, Spotless 자동 실행은 현재 pom과 CI에서 확인되지 않습니다. 아래의 팀 결정과 미정 표시는 회의 당시 기록입니다.
 
-WBS 동기화 워크플로는 있으나 [12/23 실행 기록](https://github.com/khanna01/BILIM/actions/runs/51259219527/job/158337015200)에서는 `NOTION_TOKEN`이 설정되지 않아 동기화를 건너뛰었습니다. 실행 성공 표시만으로 WBS 반영을 판단할 수 없습니다.
+WBS 동기화 워크플로는 있으나 [12/23 실행 기록](https://github.com/khanna01/BILIM/actions/runs/51259219527/job/158337015200)에서는 `NOTION_TOKEN`이 설정되지 않아 동기화를 건너뛰었습니다. 실행 성공 표시만으로 WBS 반영을 판단할 수 없습니다. main 브랜치 보호(Git 컨벤션 G15)도 저장소에는 설정하지 않았습니다.
 
 공용 물품 대여 프로젝트의 코드·Git·협업 규칙을 정리하는 문서입니다.
 
@@ -10,7 +10,7 @@ WBS 동기화 워크플로는 있으나 [12/23 실행 기록](https://github.com
 - 작성일: 2026-12-08
 - 규칙 확정 반영일: 2026-12-09
 - 템플릿 갱신일: 2026-12-11
-- 참여자: 미정
+- 참여자: 김한나·김태엽
 
 ## 문서 목록
 

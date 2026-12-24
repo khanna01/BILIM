@@ -73,7 +73,7 @@ public RentalResponse getMine(Long rentalId, Long memberId) {
 }
 ```
 
-**제안 정책**은 타인 소유와 미존재를 같은 404로 처리하는 것이다. 위의 `RENTAL_NOT_FOUND`는 대여 기능에서 정의할 예시 코드다. [OwnershipTest](../../backend/src/test/java/com/ssafy/bilim/global/security/OwnershipTest.java)는 메모리 데이터로 Service 비교 방식을 보여 준다. 같은 기록을 소유자는 읽고 다른 회원은 소유자의 ID를 쿼리에 넣어도 읽지 못한다.
+**제안 정책**은 타인 소유와 미존재를 같은 404로 처리하는 것이었다. 실제 회원 대여 상세는 없는 대여에 `RENTAL_NOT_FOUND`(404), 타인 소유에 `FORBIDDEN`(403)으로 응답한다([ReturnRequestValidator](../../backend/src/main/java/com/ssafy/bilim/rental/service/ReturnRequestValidator.java)). [OwnershipTest](../../backend/src/test/java/com/ssafy/bilim/global/security/OwnershipTest.java)는 메모리 데이터로 Service 비교 방식을 보여 준다. 같은 기록을 소유자는 읽고 다른 회원은 소유자의 ID를 쿼리에 넣어도 읽지 못한다.
 
 목록·건수 쿼리에도 소유자 조건을 적용한다. 변경은 트랜잭션 안에서 소유권과 현재 상태를 검사하고 갱신 결과를 확인한다. 관리자 조회는 별도 권한 경로와 조회 메서드를 사용한다. 회원 요청에서 memberId가 빠졌다고 전체 조회로 전환하지 않는다.
 
@@ -95,7 +95,7 @@ JWT 필터는 인증 중 발생한 DB 예외를 `HandlerExceptionResolver`를 �
 
 ## NFR-07 기능별 검증 체크리스트
 
-기능 이슈에 해당 항목과 이 문서 링크를 복사하고 실제 API 테스트 결과를 기록한다. 공통 필터 테스트만으로 NFR-07 전체를 완료 처리하지 않는다.
+기능을 만들기 전에 정한 검증 항목이다. 기능 이슈에 해당 항목과 이 문서 링크를 복사하고 실제 API 테스트 결과를 기록하기로 했다. 공통 필터 테스트만으로 NFR-07 전체를 완료 처리하지 않는다. 기능은 모두 병합됐지만 아래 체크는 항목별로 채우지 않았다. 권한과 소유권을 확인한 결과는 [시험 문서](../test/README.md)와 각 통합 테스트에 있다.
 
 - [ ] [물품 #7](https://github.com/khanna01/BILIM/issues/7) — MEMBER의 등록·수정·폐기·관리자 조회를 차단하고 회원 조회에서 LOST·DISPOSED와 내부 사유를 숨긴다.
 - [ ] 대여 — ADMIN 직접 호출을 거절한다. 정지·실시간 연체·물품 상태·오픈 시각·대기열 우선권을 서버에서 재검사하고 중복 대여는 한 건만 성공하는지 확인한다.
@@ -104,4 +104,3 @@ JWT 필터는 인증 중 발생한 DB 예외를 `HandlerExceptionResolver`를 �
 - [ ] 시각 오픈 대기열 — 오픈 전 우회와 타인 결과 조회를 차단한다. 동일 회원의 중복 WAITING, 순번, 처리 직전 자격·물품 상태 재검사를 검증한다.
 - [ ] [회원 #23](https://github.com/khanna01/BILIM/issues/23) — 내 정보의 신원 조작과 탈퇴 후 접근을 거절한다. 비밀번호 변경·재설정·탈퇴 후 모든 기기의 기존 토큰을 거절한다. 내 정보와 비밀번호 변경은 [MyInfoIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MyInfoIntegrationTest.java)에서, 탈퇴는 [WithdrawalIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/WithdrawalIntegrationTest.java)에서 확인했다. 재설정은 [PasswordResetIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/auth/PasswordResetIntegrationTest.java)에서 확인했다. 이용 정지·해제의 관리자 전용 접근은 [MemberStatusIntegrationTest](../../backend/src/test/java/com/ssafy/bilim/member/MemberStatusIntegrationTest.java)에서 확인했다.
 
-대여·반납·대기열·회원 후속 이슈가 생성되면 해당 항목에 번호와 검증 결과 링크를 추가한다.
